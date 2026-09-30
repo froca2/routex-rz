@@ -91,8 +91,13 @@ out-of-band).
 ### Avahi y rpcbind: falta comprobarlo en un equipo
 
 Quitados de la imagen el 2026-09-30 (ver `trabajo-hecho.md` §8). Falta confirmar en un equipo
-con la imagen nueva que `netstat -tuln` ya no muestra el 5353/udp ni el 111. Los dos commits
-de `meta-noxium` están sin subir: el push pide credenciales y lo hace el usuario.
+con la imagen nueva que `netstat -tuln` ya no muestra el 5353/udp ni el 111.
+
+### Push de `meta-noxium` pendiente
+
+Tres commits locales en luna sin subir (el push pide credenciales y lo hace el usuario):
+`55850c9` (fuera zeroconf), `52a9a38` (fuera nfs) y `d9cce6a` (plantilla `TEMPLATECONF` en
+`meta-routex/conf/templates/routex`).
 
 ### Cosas pequeñas apuntadas
 
