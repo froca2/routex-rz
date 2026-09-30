@@ -1,0 +1,14 @@
+- [Read-only suggestions, no direct edits](feedback_read_only_suggestions.md) — default to diffs; apply directly only once user approves that specific change (edit mirror → scp → rsync verify)
+- [wanvisor source of truth](project_wanvisor_source_of_truth.md) — luna's /nox/sbox/apps copy is stale; real app sources are on the SDK VM only
+- [shmem volatile cast](feedback_shmem_volatile_cast.md) — pshmem is volatile; cast (void *) before passing its addresses to libc calls (inet_ntop, memcpy...)
+- [WAN iface naming direction](project_wan_iface_naming_direction.md) — nombres WAN reales vía shmem; renombrado y NXSET_RENAME_WAN eliminados del todo
+- [Capas Yocto](project_yocto_layer_cherry_pick.md) — fase A: poky/meta-oe/meta-arm en rama scarthgap-2026-09 (tmp = rollback); fase B (kernel meta-renesas) pendiente
+- [Macro STRNCPY](feedback_strncpy_macro.md) — usar STRNCPY(dst,src) en vez de fun_strncpy con sizeof escrito a mano
+- [Ficheros CRLF](feedback_crlf_files.md) — puede haber ficheros CRLF; sed con $ falla en silencio, editar en binario y verificar
+- [NTP con autenticación](project_ntp_auth.md) — cliente NTPv4 con claves MD5/SHA1 vía busybox; zcrond, consola y webif hechos y probados; pendiente el parche de busybox
+- [Secretos en webif](feedback_webif_secret_fields.md) — cry con el argumento entre comillas y _old tomado de lo guardado; partir de protocols-ntp.sh
+- [Requisitos funcionales](project_functional_requirements.md) — lista R.49..R.88 del cliente (red, QoS, seguridad, AAA); estado solo de lo verificado
+- [Rutado con FRR](project_frr_routing.md) — Quagga→FRR 9.1.3: RIP fuera, estáticas en staticd, texto nativo en base64; netmng, webif y consola hechos y probados
+- [URC del módem](project_modem_urc.md) — parser_cr3 se traga las URC; mitigado desactivándolas alrededor de los comandos vulnerables
+- [SAVA-RC2100](project_sava_rc2100.md) — APARCADO 2026-09-28 (CGDCONT/CGAUTH exigen CPIN READY); comandos AT, PIDs USB, manuales
+- [Módem en modo QMI](project_modem_qmi_registration.md) — auth/ip-type en la llamada QMI; el MBN borra el contexto al cambiar de SIM; una SIM concreta no registra con este módulo (aparcado)

@@ -1,0 +1,178 @@
+# Pendiente, decisiones y trampas
+
+## 1. Abierto ahora mismo
+
+### Integración del SAVA-RC2100 — APARCADA (2026-09-28)
+
+**Aparcada** en el hilo "SAVA-RC2100 integración en wanvisor": el módem rechaza
+`AT+CGDCONT`/`AT+CGAUTH` hasta tener `+CPIN: READY` (intencionado según UTA), lo que obliga a
+cambiar la máquina de estados de wanvisor. Retomar solo si el usuario lo pide. Detalle y
+comandos AT en `memoria/project_sava_rc2100.md`. Lo de abajo es lo que quedó hecho y lo que
+falta.
+
+Empezado en `wanvisor/source/mdm_models.c`: `utaw_rc2_ppp()` con fabricante
+`UTA Wireless` / `MDM_MANU_UTAW`, modelo `SAVA-RC2100` / `MDM_UTAW_RC2_PPP`, 5G y 4G sí,
+3G y 2G no; ttys `ttyUSB1` GNSS, `ttyUSB2` AT, `ttyUSB3` PDP; `tty_qmi = NULL`,
+`data_mode = WAN_DATA_PPP`, `ifname = ppp0`; cids 1..15, `cid_reg = cid_ppp = 1`.
+Detección por USB VID `3910` PID `9074` en `identify_modem_model()`.
+En el código queda marcado `KIMO-ToDo: averiguar los tty del segundo modem SAVA-RC2100`
+(con `id != 0` devuelve -1).
+
+**Lo que falta**: todas las funciones que despachan por fabricante están escritas solo para
+Quectel y Fibocom, así que el SAVA cae en el `default`:
+
+| Función | Fichero:línea | Qué hace hoy con UTAW |
+|---|---|---|
+| `mdm_setne_gen` (RAT) | `wanvisor/source/mdm_cmds_device.c:272` | aviso + `-1` |
+| `mdm_setne_ims_disable` | `wanvisor/source/mdm_cmds_device.c:142` | aviso + `-1` |
+| `mdm_setne_roaming` | `wanvisor/source/mdm_cmds_device.c:208` | aviso + `0` |
+| `mdm_get_net_cell_info` | `wanvisor/source/mdm_cmds_net.c:594` | aviso + `-1` |
+| `mdm_get_sim_iccid` | `wanvisor/source/mdm_cmds_sim.c:111` | rama `_other` genérica |
+| `mdm_setne_sim_detection_mode` | `wanvisor/source/mdm_cmds_sim.c:142` | `-1` (solo Quectel) |
+| `mdm_setne_dual_sim_switch` | `wanvisor/source/mdm_cmds_sim.c:172` | `-1` (solo Fibocom) |
+| `mdm_send_sms_segment` | `wanvisor/source/mdm_cmds_sms.c:201` | `-1` (solo Quectel) |
+| `mdm_setne_context` | `wanvisor/source/mdm_cmds_context.c:189` | genérica: `AT+CGDCONT` + `AT+CGAUTH` |
+
+Hay manuales en `/nox/yocto-routex-rz6`:
+`SAVA-RC2 Series_AT Commands Manual_(UTD-04022501) (1).pdf` y
+`SAVA-RC2 Series_Linux USB_User Guide_(UTD-04022502)_R02.pdf`.
+
+### Registro de una SIM concreta con el FG132-GL
+
+Una SIM de la VPN TGEL del cliente (Vodafone GDSP, IMSI `901280027191726`, APN
+`iot.tgel.es`) **no consigue registrarse**: acampa en celdas de 214-01 con `+CEREG: 3,2`
+indefinidamente y **sin ninguna causa de rechazo** (nadie la rechaza; el módulo descarta la
+red). La misma SIM registra bien en otros equipos del laboratorio con módulos distintos, y
+otras SIM del mismo cliente registran bien en este equipo.
+
+Descartado: el APN de attach (con el cid 1 correcto sigue igual), el roaming
+(`Roaming preference` sale `(null)`, o sea 0x00, un campo heredado de CDMA sin uso en 3GPP;
+`Registration restriction: unrestricted`), las PLMN prohibidas (el propio código borra
+EF_FPLMN cada 180 s) y el modo voz/datos (`AT+CEMODE=0` se acepta y no cambia nada — aunque
+quedó sin confirmar con `qmicli --nas-get-system-selection-preference` si
+`Usage preference` pasa realmente de `voice-centric` a `data-centric`, que puede necesitar
+`AT+CFUN=1,1`).
+
+**Estado: a la espera del fabricante.** El 2026-09-25 se pidió asistencia técnica a Fibocom
+preguntando (a) cómo desactivar la carga automática de perfiles de operador (el equivalente
+de `AT+QMBNCFG="AutoSel",0` de Quectel), (b) cómo desactivar IMS/VoIP, y (c) cómo
+activar/desactivar roaming.
+
+Sin ejecutar todavía, por si se retoma: `qmicli --nas-network-scan` (da
+`forbidden/home/roaming` por PLMN), `--nas-get-serving-system`, `at+cops=1,2,"21401"`,
+`at+ceer`.
+
+### Direccionamiento IPv6
+
+Implementados el reenvío y las rutas estáticas, pero **no el direccionamiento**: sin una IPv6
+global en el enlace, las estáticas IPv6 se quedan `inactive`.
+- `nnet_ifa_add_address()` es solo IPv4 (pasa por `nnet_ipmask_to_hostcidr`).
+- Falta IPv6 en la LAN y en la WAN, RA/radvd y DHCPv6.
+- **Decisión sin tomar**: prefijo fijo ULA (RFC 4193) para la LAN frente a delegación por
+  DHCPv6-PD. El 3GPP da **un `/64` por contexto PDP**, que no se puede reutilizar en la LAN
+  tal cual; las alternativas son DHCPv6-PD si el operador lo ofrece, ULA estable, o NPTv6
+  (RFC 6296) como último recurso. Está sin determinar si el operador da IPv6/PD: la APN de
+  datos de Digi parece solo IPv4, aunque el bearer de IMS sí tiene dirección global.
+
+### Fase B de la actualización de capas
+
+`meta-renesas` sigue en la rama `tmp`, 128 commits por detrás de `origin/scarthgap/rz`, que
+sube el kernel de 6.12.43-cip7 a 6.12.59-cip14. Se dejó aparte **a propósito**: es donde una
+regresión cuesta más de localizar, y exige revalidar hardware (GPIO, pinctrl, switch DSA,
+módem USB, SFP).
+
+### Requisitos sin empezar
+
+De la lista del cliente (ver `memoria/project_functional_requirements.md`): R.50 (L2TPv3),
+R.60 (VRF), R.63-65 (QoS: clases, colas WFQ, multi-bearer), R.72 (root of trust hardware),
+R.74 (monitor de túnel/interfaz, encaja con `bfdd`), R.75 (802.1X), R.78 (gestión
+out-of-band).
+
+### Avahi (2026-09-28)
+
+Ningún requisito pide mDNS/zeroconf y R.82 aconseja la mínima superficie expuesta: el usuario
+quiere quitarlo. Antes, comprobar en solo lectura: servicios en `/etc/avahi/services/`, quién
+lo arrastra (`grep -r avahi` en las capas, dependencias de `libavahi-client`), `mdns4` en
+`/etc/nsswitch.conf`, y quitarlo en la imagen (`packagegroup-nox-*`, `DISTRO_FEATURES`
+`zeroconf`), no solo en un equipo.
+
+### Cosas pequeñas apuntadas
+
+- `wanvisor/source/mdm_cmds_context.c:140` pregunta **`AT+CGAUTHT?`** — sobra la T. El módem
+  contesta ERROR, la comprobación de "ya está bien" nunca casa y se reescribe el `CGAUTH` en
+  cada arranque. Inocuo pero conviene arreglarlo.
+- `AT+CEMODE` no se usa en ninguna parte del árbol.
+- `wanvisor/source/wan_eth.c:307` — `simActive = 1` escrito a mano.
+- `ztest.c:137` — mezcla convenciones de numeración de SIM.
+- `console` — `route_str.ifname[8]` se queda corto para nombres de interfaz.
+- Los nombres de puerto del modo switch no están en shmem.
+- Selectores `br0|lan0..` fijos en la webif.
+- Parche de endurecimiento del `ntpd` de busybox: pendiente.
+- Decisión pendiente sobre el respaldo por NITZ para la hora.
+- QA de `packagegroup-nox-apps` con cligen (el usuario lo canceló) y `TMPDIR` en los
+  buildpaths de clixon.
+
+---
+
+## 2. Decisiones tomadas y por qué
+
+- **FRR en vez de Quagga**, estáticas en `staticd`, y "modo experto" en base64 antes que la
+  parte modelada: ver `trabajo-hecho.md` §1. El motivo del base64 es que cabe en una opción
+  UCI y es idéntico por consola (`cry_b64_encode`) y por web (`base64 -w 0`).
+- **`frr.conf` es generado**: se acepta a cambio de que la configuración viva en UCI como todo
+  lo demás. Consecuencia que hay que recordar: `vtysh write memory` no sirve de nada.
+- **Actualizar toda la rama estable en vez de seguir con cherry-picks**: los cherry-picks solo
+  tapaban lo que se veía (net-snmp, FRR) y dejaban abierta la deuda de seguridad de más de un
+  año; el requisito R.82 pide seguridad al día. El kernel se separa en una fase B.
+- **`debug-tweaks` se mantiene**: se quitó, se explicó qué implica (root sin contraseña,
+  login de root permitido) y el usuario prefirió conservarlo porque la cuenta de root se
+  normaliza en el primer arranque.
+- **`keyid` del NTP configurable**, no fijo a 1.
+- **Autenticación NTP con claves simétricas MD5/SHA1** tal cual la da busybox: el requisito
+  (R.57) es escueto y si el cliente espera algo más moderno (AES-CMAC de la RFC 8573, o NTS
+  de la RFC 8915, que necesitaría chrony) se cambiará entonces.
+- **`accept_ra=2` solo en la WAN**: en la LAN se dejan ignorados los RA a propósito, para que
+  un RA ajeno no instale una ruta por defecto en el router.
+- **`V4V6` se pide como `ip-type=4` en QMI**: una sesión WDS lleva una sola familia y el doble
+  stack necesitaría dos sesiones; además el `worker_qmi.sh` solo sabe parsear los settings
+  IPv4.
+- **Reverificar el contexto también en `STATE_NOWAN`, pero solo en PPP**: en QMI da igual
+  porque la APN va en la llamada `qmicli`.
+- **El firewall no se reprograma en `make_bridge_up`**: su función es protegernos de la WAN y
+  hacer los NAT, así que mientras la WAN no esté arriba no merece la pena reprogramar reglas
+  de acceso desde la LAN. Queda una incoherencia conocida y asumida.
+
+---
+
+## 3. Trampas encontradas — no repetir
+
+- **Las fuentes de las apps en luna (`/nox/sbox/apps`) están viejas.** La única fuente válida
+  es la VM, espejada en `~/sbox-apps`. Hay que hacer `rsync` **antes** de citar o parchear un
+  fichero, incluso si ya se leyó antes en la misma sesión: la copia de la VM cambia a menudo.
+  Se dio una sugerencia sobre `ifas.c` basada en una versión recordada que ya no existía.
+- **La IP de la VPN del PC que da acceso a la VM cambia entre sesiones.** Ante
+  "No route to host", preguntarla y volver a aceptar la clave de host para la IP nueva.
+- **Hay ficheros con finales CRLF** en el árbol de apps (lo era `zcrond/Makefile`). Un
+  `sed 's/…$/…/'` **no casa y no da error**: el fichero sale igual y se llega a subir sin
+  cambios. Comprobar con `od -c` y editar en binario conservando el CRLF.
+- **`STRNCPY` con un cast en el primer argumento** rompe el `sizeof` (ver §7 de
+  `trabajo-hecho.md`). Por eso el cast se metió dentro de la macro.
+- **`pshmem` es `volatile`**: hay que castear a `(void *)` antes de pasar sus direcciones a
+  funciones de libc (`inet_ntop`, `memcpy`…).
+- **`proc_noshell` / `proc_noshell_args` son síncronos** (fork + waitpid), no asíncronos.
+- **La carrera de `zserv.api` en FRR 9.1**: el hilo del dataplane subía privilegios durante el
+  bind y el socket quedaba de root en vez de de `frr`. Arreglado en 9.1.3 dividiendo
+  `zserv_open()` (temprano, monohilo) de `zserv_start()`. Llegó con la fase A; no escribir un
+  parche propio.
+- **`apply_mask()` de FRR normaliza los bits de host**, así que FRR no rechaza un prefijo con
+  bits de host puestos (yo afirmé lo contrario y era falso).
+- **`AT+CGDCONT` programado en la ventana de `CFUN=0` se pierde** cuando el módem cambia de
+  configuración de operador al detectar una SIM nueva. La tabla de contextos es del módulo
+  (MBN seleccionado por el IMSI), **no de la SIM**. Solo muerde en el primer arranque tras
+  conmutar de SIM.
+- **Las URC del módem se las traga `parser_cr3`**. Mitigado desactivándolas alrededor de los
+  comandos vulnerables; queda riesgo residual en el `AT+CSQ` periódico.
+- **Antes de actualizar capas**, comprobar los `.bbappend` atados a una versión concreta
+  contra la receta de la punta nueva: es la causa típica de "No recipes available for".
+- Al compilar apps en la VM hay que exportar `PHOME` y `SDK_SUBNAME`: sin ellos el Makefile
+  busca `/apps/zlib/output/zlib-.a` y falla con "No rule to make target".

@@ -1,0 +1,219 @@
+# Trabajo hecho (sesión del 2026-09-11 al 2026-09-30)
+
+Rutas de apps relativas a `/home/noxium/sbox/apps` en la VM (espejo `~/sbox-apps` en luna).
+Rutas de Yocto relativas a `/nox/yocto-routex-rz6` en luna.
+
+---
+
+## 1. Sustitución de Quagga por FRR (requisitos R.54 OSPF y R.55 BGP)
+
+Quagga estaba declarado en el código pero **ya no existía en la imagen** (scarthgap no trae
+receta de quagga). Se pasó a **FRR 9.1.3**.
+
+### Lado Yocto
+
+- `frr` se declara en `meta-noxium/meta-routex/recipes-core/packagegroups/packagegroup-nox-core.bb`.
+  La receta es la de la capa de terceros:
+  `meta-openembedded/meta-networking/recipes-protocols/frr/frr_9.1.3.bb`.
+  **No hay bbappend propio de frr**, se usa tal cual.
+- `RM_WORK_EXCLUDE += "... frr ..."` en `build/conf/local.conf` (y en
+  `meta-noxium/meta-routex/conf/templates/local.conf.sample`) para poder mirar su `work/`.
+- La versión 9.1.3 llegó con la actualización de capas (punto 6); con FRR 9.1 había una
+  carrera al crear `zserv.api`, ver `pendiente.md`.
+
+### Decisiones de diseño (las tomó el usuario)
+
+1. **RIP se elimina** por completo: no está en los requisitos y el código estaba muerto.
+2. **Las rutas estáticas pasan a `staticd`** dentro de `frr.conf`, en lugar de instalarse con
+   `ip route ... proto nox`. Así `redistribute static` es exacto y sale IPv6 gratis.
+3. **Configuración híbrida, empezando por el "modo experto"**: un bloque de texto FRR nativo
+   que el usuario escribe tal cual, guardado en **base64** en la opción UCI
+   `routing.@frr[0].config`. La parte modelada (OSPF/BGP con campos) se hará después.
+   Límite: `WUCI_MAX_VALUE_SIZE` = 16384 → unos 12 KB de texto.
+
+### Backend: `netmng/source/routing.c` (reescrito)
+
+Genera y valida la configuración; **`frr.conf` pasa a ser un fichero generado**, así que lo
+que se guarde con `vtysh write memory` se pierde en la siguiente regeneración.
+
+- Ficheros que produce: `/etc/frr/frr.conf` y `/etc/frr/daemons`
+  (constantes `FRR_CNF_FILE`, `FRR_DAEMONS_FILE`, modo `0640` propietario `frr:frr`, como los
+  instala el paquete).
+- `frr_raw_decode()` — saca el texto nativo del base64 de UCI.
+- `frr_conf_write()` — escribe las estáticas como `ip route <cidr> <gw> [ifname]` o
+  `ipv6 route …` según la familia del destino (`chk_is_cidr6()`), normaliza `/32` y `/128`,
+  y descarta con aviso en syslog las rutas cuyo destino y gateway no son de la misma familia.
+- `frr_daemons_detect()` / `frr_daemons_write()` — decide qué daemons arrancar mirando los
+  bloques `router …` del texto nativo: `ospfd`, `ospf6d`, `bgpd`, y `bfdd` si hay cualquiera
+  de ellos. `zebra`, `staticd` y `mgmtd` arrancan siempre (`frrcommon.sh`).
+- **Validación previa con `vtysh -C -f <fichero>`** (`FRR_VTYSH = /usr/bin/vtysh`) antes de
+  instalar nada: no hace falta que los daemons estén corriendo.
+- `routing_start()` — instala solo si algo cambió y **solo entonces** reinicia FRR con
+  `/etc/init.d/frr`. Sin estáticas ni texto nativo, para FRR. La supervisión la hace
+  `watchfrr`, no `zinit`.
+- Mantiene el `ip route replace 127.0.0.0/24` que ya había.
+
+### Consola: `console/source/mod_routing.c`
+
+- Fuera todo RIP: structs, listas, secciones y entradas de ayuda de comandos que además
+  nunca se habían implementado en `mod_cmds` (418 → 314 líneas), y luego +FRR (552).
+- Comandos nuevos: `frr show`, `frr clear`, `frr paste`, `frr load zmodem`, `frr save zmodem`.
+- `frr paste` usa `fgets`, **no** `zmod_read_line()`, que devuelve 0 también ante una línea
+  vacía o que empiece por `#`. Terminador: una línea con un solo `.`.
+- El ZMODEM está calcado de `save_cmds` de `mod_root`.
+- Todo cambio se valida con `vtysh -C` antes de aceptarse, y el base64 de la consola
+  (`cry_b64_encode`) es intercambiable con el de la webif (`base64 -w 0`).
+- Las rutas estáticas admiten IPv4 e IPv6, con `chk_is_route_pair()` para la familia.
+
+### Web: `webif/files/www/cgi-bin/protocols-routing.sh`
+
+- Área de texto para la configuración FRR nativa: guarda en base64 con `/bin/base64 -w 0`
+  quitando los CR que mete el navegador, y pinta con `/usr/bin/html_escape`
+  (el contenido se imprime **fuera** del heredoc).
+- `validate_frr()` **valida con `vtysh -C` antes de guardar**, de modo que el error sale en la
+  página y no solo en el syslog. Límite 12000 bytes.
+- Tipos de ruta `cidr` e `ipv4v6`, con comprobación de que destino y gateway son de la misma
+  familia; el error se engancha en `rc` (`route_err`).
+- Al guardar cualquier cosa de routing se ejecuta `webif/files/usr/lib/webif/apply.sh`, que
+  lanza `netmng routing restart`.
+
+### Validadores y limpieza
+
+- `webif/source/revalidate.c` — tipo nuevo `cidr`.
+- `include/chk_n.h`:
+  ```c
+  #define chk_is_route_target(s)   (chk_is_cidr4(s)||chk_is_cidr6(s))
+  #define chk_is_route_gateway(s)  (chk_is_ipv4(s)||chk_is_ipv6(s))
+  #define chk_is_route_pair(t,g)   ((chk_is_cidr4(t)&&chk_is_ipv4(g))||(chk_is_cidr6(t)&&chk_is_ipv6(g)))
+  ```
+- **`zinit/source/init_quagga.c` borrado** y símbolos RIP fuera de `include/nxset.h` y
+  `include/chk_n.h`.
+
+### Estado
+
+Probado en placa: estáticas instaladas por `staticd` (`S>*` en `show ip route`), OSPF activo,
+`/etc/frr/daemons` generado, reinicio solo cuando cambia algo, `zserv.api` con propietario
+`frr`. Webif y consola probadas. Falta la parte modelada (OSPF/BGP con campos).
+
+---
+
+## 2. IPv6: estáticas y reenvío
+
+- Las estáticas ya admiten las dos familias (arriba).
+- `netmng/source/network.c` — activa `net.ipv6.conf.all.forwarding=1`.
+- `zlib/source/nnet/nnet_ifa_accept_ra.c` (**nuevo**) + declaración en `include/nnet.h`:
+  `nnet_ifa_accept_ra(ifa, valor)` escribe `/proc/sys/net/ipv6/conf/<if>/accept_ra`.
+  Se pone a **2 solo en la WAN** (`wanvisor/source/wan_eth.c` y
+  `wanvisor/source/scripts/worker_qmi.sh`): con el reenvío activo el kernel ignora los RA
+  salvo que valga 2, y en la LAN se dejan ignorados a propósito para que un RA ajeno no
+  instale una ruta por defecto.
+
+Pendiente: el direccionamiento IPv6 en sí (LAN/WAN), ver `pendiente.md`.
+
+---
+
+## 3. NTPv4 con autenticación (requisito R.57)
+
+- `meta-noxium/meta-routex/recipes-core/busybox/configs/ntpd.cfg`:
+  `CONFIG_NTPD=y`, `CONFIG_FEATURE_NTPD_SERVER=y`, `CONFIG_FEATURE_NTPD_CONF=y`,
+  **`CONFIG_FEATURE_NTP_AUTH=y`**. Lo monta `busybox_%.bbappend`.
+- `zcrond/source/sched_task_sync.c` — `ntp_auth_keyfile()` escribe
+  `/var/run/ntp-client.keys` con modo 0600, lanza
+  `ntpd -n -q -k <fichero> -p keyno:<N>:<servidor>` y **borra el fichero después**.
+  Traza `NTP sync (authenticated, key %d)` o `NTP sync skipped: invalid authentication settings`.
+- `zcrond/Makefile` — `LIBS = $(ZLIB) -lcrypto`.
+- `include/chk_n.h` — `chk_is_ntp_keyid/keytype/key_md5/key_sha1/key`.
+- `console/source/mod_ntp.c` y `webif/files/www/cgi-bin/protocols-ntp.sh` — campos de clave
+  (id, tipo MD5/SHA1, clave) con validación cruzada. `webif/source/revalidate.c`: tipos
+  `ntpkey-md5` y `ntpkey-sha1`.
+- Solo claves simétricas MD5/SHA1, que es lo que sabe el `ntpd` de busybox. El `keyid` queda
+  configurable (decisión explícita del usuario, no se fija a 1).
+
+Probado en placa, caso positivo y negativo (con clave mal, falla).
+
+---
+
+## 4. Nombres de interfaz WAN por memoria compartida
+
+Se eliminó el renombrado de interfaces (`ppp0`, `wwan0`… ya no se renombran) y los nombres
+reales se publican en shmem:
+
+- `wanvisor/source/ifas.c` — reescrito, guiado por nombre (`ifa_id_by_name()`), un solo
+  `ifas_addr()`, nombre tomado de `/proc/net/dev` hasta el `:`.
+- `wanvisor/source/wan_mob.c` — `mob_shm_wan_ifname_update()` y `mob_firewall_restart()`.
+- `wanvisor/source/wan_eth.c` — publica los nombres reales y limpia nombre y gateway de los
+  huecos no usados.
+- `netmng/source/firewall.c` — toma los nombres de shmem con `STRNCPY`, ya sin `iface_fmt`.
+- `console/source/mod_status.c` — WAN por `ip.valid` + nombres de shmem, LAN por `lan.ifa[]`;
+  arreglado `pid_ok`, que daba "not running" siendo falso.
+- `inadyn` ya no usa `WAN0`: se eliminó `NXSET_WAN_INTERFACE_ROOT`.
+
+Probado en placa (`lan0..lan3`, `ppp0`).
+
+---
+
+## 5. Módem: QMI, contextos y arreglos varios
+
+- **`wanvisor/source/mdm_qmi.c`** — `conf_qmi()` escribe también `AUTH` e `IPTYPE` en
+  `/etc/qmi/qmi_mdm<N>.conf`, con dos conversores nuevos (`auth2qmi`, `pdp2qmi`).
+  Verificado contra las fuentes de libqmi 1.34.0: `auth` solo admite `PAP|CHAP|BOTH|NONE`
+  (de ahí que `WAN_CNF_AUTH_AUTO` → `both`) e `ip-type` solo **4 o 6**, nunca dual, así que
+  `V4V6` se pide como 4.
+- **`wanvisor/source/scripts/worker_qmi.sh`** — `AUTH` pasa a ser el protocolo y las opciones
+  se acumulan en `OPTS`; la llamada queda
+  `--wds-start-network="apn=${APN},ip-type=${IPTYPE:-4}${OPTS}"`.
+- **APN que no seguía a la SIM**: `mdm_qmi.c` y `mdm_ppp.c` usaban un campo muerto
+  (`pmdm->shm->apnActive`); ahora `apn_cnf_ptr (pmdm, pmdm->apn.selected)`.
+- **`wanvisor/source/wan_mob.c`** — `apn_context_check()` nuevo: reprograma el contexto si el
+  módem se lo ha llevado por delante al cargar su configuración de operador. Se llama a los
+  10 s de entrar en `STATE_NOREG` (usando `state_step`, que `goto_state()` pone a 0 en cada
+  estado) y en `STATE_NOWAN` antes de `mdm_wan_start()` **solo en modo PPP** (en QMI la APN
+  viaja en la llamada `qmicli`; en PPP se marca `ATD*99***<cid>#`, o sea con el contexto tal
+  cual esté en el módem). Probado en placa.
+- **GPIO** (`zlib/source/gpinn/attr_lines_config.c`, `attr_inv.c`) — fallo generalizado
+  `GPIO_GET_LINE_IOCTL failed: 22`: en el uAPI v2 un atributo `GPIO_V2_LINE_ATTR_ID_FLAGS`
+  **sustituye** por completo a `config->flags` en sus líneas (el kernel hace `return`, no
+  `|=`), así que los atributos por línea tienen que heredar los flags base.
+- **`zlib/source/keep/keep.c`** — `keep_init: stack size=65536 failed`: en aarch64
+  `PTHREAD_STACK_MIN` es 131072 (en armv5e, 16384). Ahora
+  `#define KEEP_THREAD_STACKSIZE ((size_t)PTHREAD_STACK_MIN + 0x8000)`.
+- **SNMP** — el error de `/proc/net/snmp` de snmpd se arregló trayendo los commits de
+  net-snmp de scarthgap, que luego quedaron absorbidos por la actualización de capas.
+
+---
+
+## 6. Actualización de las capas Yocto (fase A)
+
+Se descartó seguir haciendo cherry-picks y se actualizó la rama estable entera, en dos fases:
+
+- **Fase A, hecha y validada en placa (2026-09-23)**: `poky`, `meta-openembedded` y `meta-arm`
+  en una rama nueva **`scarthgap-2026-09`** creada desde la punta de `origin/scarthgap`
+  (poky `cbd62bb2a9`, 106 commits por encima de `yocto-5.0.20`). **La rama `tmp` se conserva
+  intacta en las tres como vuelta atrás.** Trae FRR 9.1.3, OpenSSL 3.2.4 → 3.5.8, glibc,
+  `ca-certificates` de 2021 a 2026 y los commits de net-snmp antes cherry-pickeados.
+  Build limpio (1 aviso).
+- En `local.conf` se quitó `tools-profile` (lttng no sirve sin `CONFIG_TRACEPOINTS`) y se
+  añadió `rm_work` + `RM_WORK_EXCLUDE`. `debug-tweaks` se quitó y **se volvió a poner** a
+  propósito.
+- `meta-noxium` se puso bajo git el 2026-09-22 (remoto en luna).
+- Se liberaron ~240 GB borrando `tmp` de builds viejos, después de que el usuario copiara las
+  imágenes a `/home/froca`.
+
+---
+
+## 7. Otros arreglos transversales
+
+- **`include/macros.h`** — `STRNCPY`/`STRNCAT` hacen el cast dentro de la macro:
+  `#define STRNCPY(d,o) fun_strncpy((char *)(d),sizeof(d),o)`. Antes, un `(char *)` en el
+  primer argumento convertía el `sizeof` en el de un puntero (8 en aarch64, 4 en armv5e) y
+  truncaba de forma dependiente de la plataforma.
+- **Secretos en la webif** — dos fallos copiados en casi todas las páginas
+  (DDNS, APN, WAN, SNMP, IKEv2, DMVPN, RADIUS/TACACS+, servidor remoto):
+  1. el argumento de `cry` sin comillas (`$(/usr/bin/cry pwd cipher "$var")`) partía un
+     secreto con espacios y lo guardaba **vacío**, sin error visible;
+  2. el campo oculto `_old` se pintaba desde `$FORM_x` en vez de desde lo guardado, así que
+     un guardado fallido repintaba el secreto nuevo como referencia y el siguiente envío
+     parecía "sin cambios". 15 llamadas a `cry` arregladas.
+- **`include/syslogn.h`** — `syslogn` con `__attribute__((format(printf,3,4)))`.
+- **`apps/Makefile`** — objetivo `backup` (tar con fecha en `/home/noxium/sbox`, excluyendo
+  `output` y `*.o`).

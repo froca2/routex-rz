@@ -1,0 +1,86 @@
+# Routex RZ/G2UL — guía para Claude Code
+
+Router industrial con radio móvil sobre Renesas RZ/G2UL (Cortex-A55). Dos mitades con reglas
+distintas: la **imagen Yocto scarthgap** (en luna) y las **aplicaciones propias** (en la VM
+del SDK, en el PC de la oficina). Esta carpeta no tiene código: es el contexto del proyecto,
+compartido por git entre los PC del usuario.
+
+## Al empezar un hilo
+
+1. `git pull` en esta carpeta (el usuario trabaja desde dos PC: oficina y casa).
+2. Leer `notas/memoria/INDICE.md` y abrir solo las notas que toquen al tema del hilo.
+   Detalle amplio en `notas/proyecto.md`, `notas/trabajo-hecho.md` y `notas/pendiente.md`.
+
+## Al cerrar un tema
+
+Proponer al usuario qué guardar y, con su visto bueno, actualizar `notas/` (una nota por
+tema en `notas/memoria/` con su línea en `INDICE.md`; estado en `pendiente.md`), y después
+commit + push. **El contexto duradero va en `notas/`, no en la memoria privada de Claude**,
+que es local a cada PC. La memoria privada solo para cosas de ese PC concreto.
+
+## Cómo trabajar
+
+- **Proponer, no editar** el código del proyecto (recetas, defconfig, parches, fuentes de
+  apps): enseñar el diff y que lo aplique el usuario. Solo aplicar directamente cuando haya
+  aprobado **ese** cambio concreto en la conversación. Investigar en solo lectura (grep,
+  find, dmesg, qmicli…) siempre está bien. Las notas de esta carpeta sí se editan libremente.
+- Contestar en castellano.
+- Citar el requisito del cliente (R.xx) que cubre cada trabajo; lista en
+  `notas/memoria/project_functional_requirements.md`.
+
+## Acceso a las máquinas
+
+- **luna**: `ssh froca@luna.local` (desde casa, por VPN). Autorizada la clave de FOX-PC-05;
+  la del PC de casa hay que añadirla. En luna también trabaja una sesión de Claude como
+  usuario `noxium`; su espejo de apps está en `/home/noxium/sbox-apps`.
+- **VM del SDK**: `ssh -p 22222 noxium@<host>` (port-forward de VirtualBox en el PC que la
+  aloja). Desde luna, `<host>` es la IP VPN del PC, que **cambia entre sesiones**: ante
+  "No route to host", preguntarla y volver a aceptar la clave de host. Desde el propio PC
+  que aloja la VM debería valer `localhost` (sin verificar todavía).
+- Previsto: llevar SDK y apps a luna (ya existe algo así para el Routex antiguo i.MX287).
+  Cuando se haga, actualizar esta sección.
+
+## Yocto (en luna)
+
+Raíz `/nox/yocto-routex-rz6`. `poky`, `meta-openembedded` y `meta-arm` en la rama
+**`scarthgap-2026-09`** (la rama `tmp` se conserva como vuelta atrás); `meta-renesas` sigue
+en `tmp` a propósito (kernel = fase B, pendiente); capa propia `meta-noxium` (git, remoto
+`http://luna.local/git/Noxium/meta-noxium-rz.git`) con `meta-routex` y
+`meta-upgrades-scarthgap`.
+
+```sh
+cd /nox/yocto-routex-rz6 && . poky/oe-init-build-env build
+bitbake routex-image      # salida en build/tmp/deploy/images/routex-w5/
+bitbake -p                # solo parsear
+```
+
+`MACHINE = routex-w5`, `DISTRO = routex`. Qué entra en la imagen:
+`meta-noxium/meta-routex/recipes-core/packagegroups/packagegroup-nox-*.bb`. El `.manifest` de
+`deploy/images/routex-w5/` dice la versión de cada paquete. `debug-tweaks` se mantiene **a
+propósito**.
+
+## Aplicaciones propias
+
+No las construye bitbake: SDK + `apps/Makefile` (`build`, `pack`, `install`, `backup`).
+- **Fuente de verdad: la VM**, `/home/noxium/sbox/apps`. Espejo de lectura en luna
+  `/home/noxium/sbox-apps` (rsync desde la VM). **Releer tras rsync antes de citar o
+  parchear**: la copia cambia a menudo. **`/nox/sbox/apps` en luna está viejo: no usar.**
+- Compilar en la VM: `export PHOME=/home/noxium/sbox SDK_SUBNAME=rzg2ul`,
+  `. /opt/routex/1.0/environment-setup-cortexa55-poky-linux`, `make` en la app.
+  Sin `PHOME`/`SDK_SUBNAME` falla. `-Werror` activo.
+
+## Convenciones de código (resumen; detalle en `notas/memoria/feedback_*`)
+
+Tabuladores; comentarios en castellano sin acentos. `STRNCPY`/`STRNCAT` en vez de
+`fun_strncpy` con `sizeof` a mano, sin cast en el primer argumento. `pshmem` es `volatile`:
+`(void *)` antes de pasar direcciones a libc. `proc_noshell*` son síncronos. Secretos en la
+webif: `cry` con comillas y `_old` desde lo guardado. Puede haber ficheros **CRLF**: un `sed`
+con `$` falla en silencio.
+
+## Estado en una línea (2026-09-30)
+
+FRR 9.1.3 sustituye a Quagga (estáticas en `staticd`, texto nativo en base64, `frr.conf`
+generado: `vtysh write memory` no sirve); falta la parte modelada de OSPF/BGP, VRF (R.60) y
+monitor de caminos (R.74). NTPv4 autenticado hecho. Nombres WAN por shmem. IPv6 con reenvío
+y estáticas, **sin direccionamiento**. SAVA-RC2100 **aparcado**. SIM TGEL con FG132-GL a la
+espera de Fibocom. Avahi: se quiere quitar. Ver `notas/pendiente.md`.
