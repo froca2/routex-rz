@@ -150,7 +150,7 @@ lo arrastra (`grep -r avahi` en las capas, dependencias de `libavahi-client`), `
   es la VM, espejada en `~/sbox-apps`. Hay que hacer `rsync` **antes** de citar o parchear un
   fichero, incluso si ya se leyó antes en la misma sesión: la copia de la VM cambia a menudo.
   Se dio una sugerencia sobre `ifas.c` basada en una versión recordada que ya no existía.
-- **La IP de la VPN del PC que da acceso a la VM cambia entre sesiones.** Ante
+- **La IP de la VPN del PC que aloja la VM (FOX-PC-05, VM `sbox-rz`) cambia entre sesiones.** Ante
   "No route to host", preguntarla y volver a aceptar la clave de host para la IP nueva.
 - **Hay ficheros con finales CRLF** en el árbol de apps (lo era `zcrond/Makefile`). Un
   `sed 's/…$/…/'` **no casa y no da error**: el fichero sale igual y se llega a subir sin

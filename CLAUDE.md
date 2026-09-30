@@ -33,10 +33,13 @@ que es local a cada PC. La memoria privada solo para cosas de ese PC concreto.
 - **luna**: `ssh froca@luna.local` (desde casa, por VPN). Autorizada la clave de FOX-PC-05;
   la del PC de casa hay que añadirla. En luna también trabaja una sesión de Claude como
   usuario `noxium`; su espejo de apps está en `/home/noxium/sbox-apps`.
-- **VM del SDK**: `ssh -p 22222 noxium@<host>` (port-forward de VirtualBox en el PC que la
-  aloja). Desde luna, `<host>` es la IP VPN del PC, que **cambia entre sesiones**: ante
-  "No route to host", preguntarla y volver a aceptar la clave de host. Desde el propio PC
-  que aloja la VM debería valer `localhost` (sin verificar todavía).
+- **VM del SDK**: VM de VirtualBox `sbox-rz` (hostname `sbox`) en **FOX-PC-05** (oficina),
+  port-forward `22222 → 22`. Desde FOX-PC-05: `ssh sbox-rz` (alias en `~/.ssh/config` con
+  `HostKeyAlias sbox-rz`, porque otras VM de ese PC también usan `localhost:22222` y chocan
+  en `known_hosts`; solo una de ellas puede estar encendida a la vez). Si la VM no está
+  encendida: `VBoxManage startvm sbox-rz --type headless`. Desde luna:
+  `ssh -p 22222 noxium@<IP VPN de FOX-PC-05>`, que **cambia entre sesiones**: ante
+  "No route to host", preguntarla y volver a aceptar la clave de host.
 - Previsto: llevar SDK y apps a luna (ya existe algo así para el Routex antiguo i.MX287).
   Cuando se haga, actualizar esta sección.
 
