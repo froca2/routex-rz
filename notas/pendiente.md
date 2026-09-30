@@ -95,9 +95,6 @@ con la imagen nueva que `netstat -tuln` ya no muestra el 5353/udp ni el 111.
 
 ### Cosas pequeñas apuntadas
 
-- `wanvisor/source/mdm_cmds_context.c:140` pregunta **`AT+CGAUTHT?`** — sobra la T. El módem
-  contesta ERROR, la comprobación de "ya está bien" nunca casa y se reescribe el `CGAUTH` en
-  cada arranque. Inocuo pero conviene arreglarlo.
 - `AT+CEMODE` no se usa en ninguna parte del árbol.
 - `wanvisor/source/wan_eth.c:307` — `simActive = 1` escrito a mano.
 - `ztest.c:137` — mezcla convenciones de numeración de SIM.
