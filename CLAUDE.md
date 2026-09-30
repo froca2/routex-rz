@@ -86,4 +86,5 @@ FRR 9.1.3 sustituye a Quagga (estáticas en `staticd`, texto nativo en base64, `
 generado: `vtysh write memory` no sirve); falta la parte modelada de OSPF/BGP, VRF (R.60) y
 monitor de caminos (R.74). NTPv4 autenticado hecho. Nombres WAN por shmem. IPv6 con reenvío
 y estáticas, **sin direccionamiento**. SAVA-RC2100 **aparcado**. SIM TGEL con FG132-GL a la
-espera de Fibocom. Avahi: se quiere quitar. Ver `notas/pendiente.md`.
+espera de Fibocom. Avahi y rpcbind fuera de la
+imagen (sin probar en equipo). Ver `notas/pendiente.md`.

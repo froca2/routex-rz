@@ -88,13 +88,11 @@ R.60 (VRF), R.63-65 (QoS: clases, colas WFQ, multi-bearer), R.72 (root of trust 
 R.74 (monitor de túnel/interfaz, encaja con `bfdd`), R.75 (802.1X), R.78 (gestión
 out-of-band).
 
-### Avahi (2026-09-28)
+### Avahi y rpcbind: falta comprobarlo en un equipo
 
-Ningún requisito pide mDNS/zeroconf y R.82 aconseja la mínima superficie expuesta: el usuario
-quiere quitarlo. Antes, comprobar en solo lectura: servicios en `/etc/avahi/services/`, quién
-lo arrastra (`grep -r avahi` en las capas, dependencias de `libavahi-client`), `mdns4` en
-`/etc/nsswitch.conf`, y quitarlo en la imagen (`packagegroup-nox-*`, `DISTRO_FEATURES`
-`zeroconf`), no solo en un equipo.
+Quitados de la imagen el 2026-09-30 (ver `trabajo-hecho.md` §8). Falta confirmar en un equipo
+con la imagen nueva que `netstat -tuln` ya no muestra el 5353/udp ni el 111. Los dos commits
+de `meta-noxium` están sin subir: el push pide credenciales y lo hace el usuario.
 
 ### Cosas pequeñas apuntadas
 
@@ -152,6 +150,13 @@ lo arrastra (`grep -r avahi` en las capas, dependencias de `libavahi-client`), `
   Se dio una sugerencia sobre `ifas.c` basada en una versión recordada que ya no existía.
 - **La IP de la VPN del PC que aloja la VM (FOX-PC-05, VM `sbox-rz`) cambia entre sesiones.** Ante
   "No route to host", preguntarla y volver a aceptar la clave de host para la IP nueva.
+- **Commits en `meta-noxium` como `froca`**: el árbol es de `noxium`. Usar
+  `git -c safe.directory='*' -c user.name=froca -c user.email=francisco.caceres@noxium.es`
+  (en luna `froca` no tiene identidad global) y después
+  `find .git -user froca -exec chgrp noxium {} +`: si no, `index`, `refs/heads/main` y los
+  objetos nuevos se quedan con grupo `froca` y `noxium` ya no puede hacer commits. El push a
+  `luna.local/git` pide credenciales HTTP: lo hace el usuario. Bitbake se lanza como `noxium`
+  (`sudo -u noxium`), para no dejar ficheros de `froca` en `tmp/` ni en sstate.
 - **Hay ficheros con finales CRLF** en el árbol de apps (lo era `zcrond/Makefile`). Un
   `sed 's/…$/…/'` **no casa y no da error**: el fichero sale igual y se llega a subir sin
   cambios. Comprobar con `od -c` y editar en binario conservando el CRLF.

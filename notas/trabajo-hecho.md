@@ -217,3 +217,20 @@ Se descartó seguir haciendo cherry-picks y se actualizó la rama estable entera
 - **`include/syslogn.h`** — `syslogn` con `__attribute__((format(printf,3,4)))`.
 - **`apps/Makefile`** — objetivo `backup` (tar con fecha en `/home/noxium/sbox`, excluyendo
   `output` y `*.o`).
+
+---
+
+## 8. Fuera avahi y rpcbind de la imagen (R.82, 2026-09-30)
+
+Venían de los `DISTRO_FEATURES` que `routex.conf` hereda de poky: con `zeroconf` y `nfs`,
+`core-image` → `packagegroup-base-extended` metía `packagegroup-base-zeroconf`
+(`avahi-daemon`, `libnss-mdns`) y `packagegroup-base-nfs` (`rpcbind`, `libtirpc`). Ninguna
+capa ni app propia los usaba y `/etc/avahi/services/` estaba vacío. Además `libnss-mdns`
+ponía `mdns4_minimal [NOTFOUND=return]` en `nsswitch.conf`, así que los nombres `.local`
+nunca llegaban al DNS.
+
+Arreglo: añadir `zeroconf nfs` a `DISTRO_FEATURES:remove` en
+`meta-noxium/meta-routex/conf/distro/routex.conf` (commits `55850c9` y `52a9a38` de
+`meta-noxium`). Solo se reconstruyen unas 40 tareas. Comprobado en la imagen
+`rootfs-20260930171640`: ni el manifest ni el rootfs tienen avahi, mDNS, rpcbind o libtirpc,
+y queda `hosts: files dns`. Falta comprobarlo en un equipo (ver `pendiente.md`).
