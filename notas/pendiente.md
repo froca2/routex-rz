@@ -154,7 +154,8 @@ con la imagen nueva que `netstat -tuln` ya no muestra el 5353/udp ni el 111.
   (en luna `froca` no tiene identidad global) y después
   `find .git -user froca -exec chgrp noxium {} +`: si no, `index`, `refs/heads/main` y los
   objetos nuevos se quedan con grupo `froca` y `noxium` ya no puede hacer commits. El push a
-  `luna.local/git` pide credenciales HTTP: lo hace el usuario. Bitbake se lanza como `noxium`
+  `luna.local/git` pide credenciales HTTP: lo hace el usuario, y después hay que repetir el
+  `chgrp` (deja `FETCH_HEAD` y `refs/remotes/origin/main` con grupo `froca`). Bitbake se lanza como `noxium`
   (`sudo -u noxium`), para no dejar ficheros de `froca` en `tmp/` ni en sstate.
 - **Hay ficheros con finales CRLF** en el árbol de apps (lo era `zcrond/Makefile`). Un
   `sed 's/…$/…/'` **no casa y no da error**: el fichero sale igual y se llega a subir sin
