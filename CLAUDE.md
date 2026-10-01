@@ -59,8 +59,8 @@ bitbake -p                # solo parsear
 
 Para crear un `build/` nuevo, usar la plantilla de la capa (la ruta tiene que ser absoluta):
 `TEMPLATECONF=$PWD/meta-noxium/meta-routex/conf/templates/routex . poky/oe-init-build-env build`.
-En luna, bitbake se lanza como `noxium` y los commits de `meta-noxium` se hacen como `froca`
-(procedimiento en `notas/pendiente.md` §3).
+En luna todo (bitbake y git) se ejecuta como `noxium`, como hace `sdk 7`; los commits con la
+identidad `froca` (procedimiento en `notas/pendiente.md` §3).
 
 `MACHINE = routex-w5`, `DISTRO = routex`. Qué entra en la imagen:
 `meta-noxium/meta-routex/recipes-core/packagegroups/packagegroup-nox-*.bb`. El `.manifest` de

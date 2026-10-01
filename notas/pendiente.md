@@ -146,14 +146,17 @@ con la imagen nueva que `netstat -tuln` ya no muestra el 5353/udp ni el 111.
   Se dio una sugerencia sobre `ifas.c` basada en una versión recordada que ya no existía.
 - **La IP de la VPN del PC que aloja la VM (FOX-PC-05, VM `sbox-rz`) cambia entre sesiones.** Ante
   "No route to host", preguntarla y volver a aceptar la clave de host para la IP nueva.
-- **Commits en `meta-noxium` como `froca`**: el árbol es de `noxium`. Usar
-  `git -c safe.directory='*' -c user.name=froca -c user.email=francisco.caceres@noxium.es`
-  (en luna `froca` no tiene identidad global) y después
-  `find .git -user froca -exec chgrp noxium {} +`: si no, `index`, `refs/heads/main` y los
-  objetos nuevos se quedan con grupo `froca` y `noxium` ya no puede hacer commits. El push a
-  `luna.local/git` pide credenciales HTTP: lo hace el usuario, y después hay que repetir el
-  `chgrp` (deja `FETCH_HEAD` y `refs/remotes/origin/main` con grupo `froca`). Bitbake se lanza como `noxium`
-  (`sudo -u noxium`), para no dejar ficheros de `froca` en `tmp/` ni en sstate.
+- **En luna todo se hace como `noxium`, nunca como `froca` directamente**: el árbol Yocto es
+  de `noxium`. El usuario entra con `sdk 7` (`/nox/scripts/sdk.sh`): hace `sudo -u noxium`,
+  saca de `/nox/scripts/gitusers` la identidad de git (`froca` →
+  `froca <francisco.caceres@noxium.es>`) para el alias `git` del `.bashrc` de `noxium`, y abre
+  una shell con `oe-init-build-env build` cargado. Claude no puede usar `sdk 7` (es
+  interactivo), así que hace lo mismo en una línea:
+  `sudo -u noxium bash -c 'cd /nox/yocto-routex-rz6 && . poky/oe-init-build-env build >/dev/null && bitbake …'`
+  y `sudo -u noxium git -C /nox/yocto-routex-rz6/meta-noxium -c user.name=froca -c user.email=francisco.caceres@noxium.es commit …`.
+  El 2026-09-30 se hicieron los commits como el usuario `froca` y dejaron `index`, refs y
+  objetos de `.git` con grupo `froca` (hubo que arreglarlo con `chgrp noxium`): no repetir.
+  El push a `luna.local/git` pide credenciales HTTP: lo hace el usuario, desde `sdk 7`.
 - **Hay ficheros con finales CRLF** en el árbol de apps (lo era `zcrond/Makefile`). Un
   `sed 's/…$/…/'` **no casa y no da error**: el fichero sale igual y se llega a subir sin
   cambios. Comprobar con `od -c` y editar en binario conservando el CRLF.
