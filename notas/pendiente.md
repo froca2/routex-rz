@@ -98,7 +98,6 @@ con la imagen nueva que `netstat -tuln` ya no muestra el 5353/udp ni el 111.
 - `AT+CEMODE` no se usa en ninguna parte del árbol.
 - `wanvisor/source/wan_eth.c:307` — `simActive = 1` escrito a mano.
 - `ztest.c:137` — mezcla convenciones de numeración de SIM.
-- `console` — `route_str.ifname[8]` se queda corto para nombres de interfaz.
 - Los nombres de puerto del modo switch no están en shmem.
 - Selectores `br0|lan0..` fijos en la webif.
 - Parche de endurecimiento del `ntpd` de busybox: pendiente.

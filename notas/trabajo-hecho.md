@@ -215,6 +215,10 @@ Se descartó seguir haciendo cherry-picks y se actualizó la rama estable entera
      un guardado fallido repintaba el secreto nuevo como referencia y el siguiente envío
      parecía "sin cambios". 15 llamadas a `cry` arregladas.
 - **`include/syslogn.h`** — `syslogn` con `__attribute__((format(printf,3,4)))`.
+- **`console/source/mod_routing.c`** (2026-10-01) — `route_str.ifname` pasa de `[8]` a
+  `[SHM_IFA_NAME_SIZE]` (16, `IFNAMSIZ`), igual que en `netmng/source/routing.c`. Hoy solo se
+  admiten `lanN`/`brN` (consola y webif), pero un nombre más largo en UCI se habría truncado
+  al leerlo y reescrito truncado al guardar. Compilado; sin probar en equipo.
 - **`apps/Makefile`** — objetivo `backup` (tar con fecha en `/home/noxium/sbox`, excluyendo
   `output` y `*.o`).
 
