@@ -2,6 +2,32 @@
 
 ## 1. Abierto ahora mismo
 
+### Integración del Quectel RG255C-GL (M.2) — EN CURSO (2026-10-01)
+
+Detalle técnico en `memoria/project_rg255c.md`. **Hecho:** kernel (`0009` en meta-noxium,
+`qmi_wwan` + `option`), imagen construida e instalada en el equipo de pruebas: puertos
+correctos y módem registrado en LTE. En la VM, `quectel_rg255c_gl()` ya existe en
+`mdm_models.c` (provisional: con `manun`/`modeln` de Fibocom) y wanvisor lleva el modo de
+prueba `POWERON_ONLY` con P14_2 fijado a mano en alto.
+
+**Diffs propuestos al usuario, sin aplicar** (están en la conversación del 2026-10-01; si no
+se tiene, rehacerlos con esta descripción):
+1. `pwkey_level` (campo nuevo en `wan.h`): con 1, `modem_pwrkey_pulse_on/off()` dejan la
+   línea en `PINN_ON`/`PINN_OFF` en vez de dar pulsos, y `state_powering_up()` la fija en
+   `PINN_ON` en cuanto `mdm_model_find()` identifica el modelo (el primer pulso de 500 ms basta
+   para arrancarlo; 16 s con la línea en bajo no le afectan, probado). `quectel_rg255c_gl()`
+   pone `pwkey_level = 1`. Sin esto, quitar `POWERON_ONLY` vuelve a apagar el módem a los 69 s.
+2. `CREG` solo si `has2G` (en `mdm_unset_urc()`, `mdm_set_urc()` y `mdm_reg_now()`), y
+   `reg_urc_mode` (campo nuevo, 3 por defecto en el bucle de `wan_mob.c`, 2 en el RG255C) para
+   `AT+CEREG=n` / `AT+C5GREG=n`. Además `+C5GREG:` en la detección de URC de
+   `mdm_drv_flush()` (`mdm_com.c`, **CRLF**).
+
+**Lo que falta después:** despacho propio del RG255C dentro de Quectel (`manun =
+MDM_MANU_QUECTEL` y un `MDM_QUECTEL_RG255C`): modo de red (`mode_pref`), roaming
+(`data_roaming`, lógica invertida), IMS (sin comando; decidir), ICCID, `QMBNCFG`, SMS largo
+(no hay `AT+QCMGS`), análisis de la celda NR5G-SA en `AT+QENG`, `AT+CGAUTH` (no existe; en QMI
+la autenticación va en `qmicli`). Comprobar también `AT+QUIMSLOT` para la doble SIM.
+
 ### Integración del SAVA-RC2100 — APARCADA (2026-09-28)
 
 **Aparcada** en el hilo "SAVA-RC2100 integración en wanvisor": el módem rechaza
@@ -134,10 +160,22 @@ con la imagen nueva que `netstat -tuln` ya no muestra el 5353/udp ni el 111.
 - **El firewall no se reprograma en `make_bridge_up`**: su función es protegernos de la WAN y
   hacer los NAT, así que mientras la WAN no esté arriba no merece la pena reprogramar reglas
   de acceso desde la LAN. Queda una incoherencia conocida y asumida.
+- **3G no se tiene en cuenta en wanvisor** (2026-10-01): está apagado en nuestros mercados.
+  Las decisiones por tecnología miran `has2G`, `has4G` y `has5G`, nunca `has3G`.
+- **RG255C con el `qmi_wwan` de serie, no con el `qmi_wwan_q` de Quectel**: el de Quectel
+  fuerza QMAP en ese PID y no encaja con `worker_qmi.sh` (ver `memoria/project_rg255c.md`).
 
 ---
 
 ## 3. Trampas encontradas — no repetir
+
+- **Comprobar el formato del módulo antes de leer su Hardware Design** (2026-10-01): con el
+  RG255C se leyó el del LGA (PWRKEY por pulso) cuando el equipo lleva el M.2
+  (`FULL_CARD_POWER_OFF#` por nivel), y se diagnosticó mal un apagado a los 69 s.
+- **El wanvisor de prueba en `pause()` ignora `SIGTERM`**: `/etc/init.d/wanvisor restart` deja
+  el viejo vivo y el nuevo sale con `EBUSY` en los GPIO. Usar `kill -9` y luego `start`.
+- **No escribir en `/dev/ttyUSBx` desde un script sin comprobar `[ -c … ]`**: si el nodo no
+  existe se crea un fichero normal que impide que aparezca el dispositivo.
 
 - **Las fuentes de las apps en luna (`/nox/sbox/apps`) están viejas.** La única fuente válida
   es la VM, espejada en `~/sbox-apps`. Hay que hacer `rsync` **antes** de citar o parchear un

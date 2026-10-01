@@ -1,0 +1,56 @@
+---
+name: project-rg255c
+description: "Quectel RG255C-GL (M.2, 2c7c:0316, QMI) en wanvisor: encendido por nivel, kernel con qmi_wwan de serie, puertos, comandos AT que fallan y diffs pendientes"
+metadata:
+  type: project
+---
+
+**Integración empezada el 2026-10-01.** Kernel hecho y probado en placa; wanvisor a medias
+(diffs propuestos, sin aplicar: ver `notas/pendiente.md`).
+
+**Es un M.2, no el LGA.** Se enciende y apaga con `FULL_CARD_POWER_OFF#` (pin 6) **por
+nivel**: alto = encendido, bajo o al aire = apagado. No tiene PWRKEY. `RESET#` no está
+cableado al conector en nuestra placa (pull-up interno del módulo). Con el pulso de 500 ms de
+wanvisor el módulo arranca, pero con la línea vuelta a bajo **se apaga solo a los ~69 s de
+enumerar** (84 s tras el pulso), siempre igual, también con `AT+CFUN=4`. Con la línea fija en
+alto aguanta (probado más de 5 min). Hay dos Hardware Design en luna: el de la serie (LGA,
+habla de PWRKEY) **no aplica**; el bueno es `Quectel_RG255C-GL_M.2_Hardware_Design_V1.0.pdf`.
+
+**Pines en la placa (RZ/G2UL, `/usr/local/files/hw4_pinn`):** `mdm1_pwr` = línea 113 (P14_1),
+`mdm1_pkey` = línea 114 (P14_2) → `FULL_CARD_POWER_OFF#`, `mdm1_reset` = `dummy-out`.
+`hw3_pinn` tiene todo en `dummy`: no es el de este equipo.
+
+**Kernel (meta-noxium, `0009-Add-support-Quectel-RG255C-GL.patch`, commits `4a22f40` y
+`2efc822`):** `qmi_wwan.c` con `QMI_QUIRK_SET_DTR(0x2c7c, 0x0316, 3)` y `option.c` con las
+interfaces `ff/ff/30`, `ff/ff/40` y `ff/00/00`. **No** se usa el `qmi_wwan_q.c` de Quectel:
+fuerza QMAP en este PID y deja el carrier caído hasta que alguien escribe en `link_state`
+(lo hace `quectel-CM`), lo que no encaja con `worker_qmi.sh`; además se pisaba con
+`qmi_wwan` en los PID del EC25/EC21. Resultado: `ttyUSB0` DIAG, `ttyUSB1` GNSS, `ttyUSB2` AT,
+interfaz 3 → `wwan0` + `/dev/cdc-wdm0`. `AT+QCFG="usbnet"` ya viene a 0 (RmNet).
+
+**Comandos AT (firmware `RG255CGLABR01A05M4G`), probados en placa:**
+- `ERROR`: `AT+CREG` (no existe, ni `=?`), `AT+CAVIMS?`, `AT+CGAUTH?`.
+- `AT+CEREG` y `AT+C5GREG` solo admiten `<n>` 0-2 (wanvisor usa 3).
+- Funcionan aunque el manual no los cite: `AT+CSQ`, `AT+QCCID`, `AT+QCFG="ims"`,
+  `AT+QMBNCFG="AutoSel"`, `AT+CCLK?`.
+- Equivalentes a los del EC25: RAT → `AT+QNWPREFCFG="mode_pref",AUTO|LTE|NR5G` (sin comillas,
+  guarda en NVM); roaming → `AT+QNWCFG="data_roaming",n` con **0 = activado, 1 = desactivado**;
+  ICCID también con `AT+ICCID`; IMS sin comando documentado (`ue_usage_setting` 0/1 voz/datos).
+- `AT+QENG="servingcell"` en LTE tiene el mismo orden de campos que el EC25 (`srxlev` llega
+  como `-`); la línea NR5G-SA es distinta y aún no se ha visto en real.
+- Cobertura: `AT+QCSQ` → `"LTE",rssi,rsrp,sinr,rsrq` o `"NR5G",rsrp,sinr,rsrq`.
+
+**Manuales** en luna, `/nox/yocto-routex-rz6/`: AT Commands V1.1, Network Registration and
+Dial-up V1.0, Linux USB Driver V3.4 y los dos Hardware Design. Texto extraído con pypdf
+(`PYTHONPATH=/tmp/pdfx python3`), que puede desaparecer de `/tmp`.
+
+**Pruebas en el equipo:** `ssh -i ~/root-key root@192.168.12.1` desde FOX-PC-05 (clave en
+`C:\Users\froca\root-key`). Cada imagen nueva cambia la clave de host de dropbear. El
+wanvisor de prueba (`POWERON_ONLY`) se queda en `pause()` e **ignora `SIGTERM`**: para
+reiniciarlo, `kill -9` y luego `/etc/init.d/wanvisor start`; si no, el nuevo sale con
+`EBUSY` en los GPIO. Ojo al escribir en `/dev/ttyUSBx` desde un script: si el nodo no
+existe se crea un fichero normal que tapa el dispositivo.
+
+**Why:** se perdió media sesión buscando un PWRKEY que no existe por leer el Hardware Design
+equivocado. **How to apply:** antes de tocar encendido o puertos, partir de esta nota. Ver
+[[project-modem-qmi-registration]] y [[project-sava-rc2100]].

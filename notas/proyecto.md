@@ -21,6 +21,8 @@ del SDK, sin git todavía).
   - Quectel EC25 / EC21 / EC200A (VID `2c7c`) — PPP.
   - Fibocom FG132-GL (VID `2cb7`, PID `0108` y `0112`) — **QMI**.
   - UTA Wireless SAVA-RC2100 (VID `3910`, PID `9074`) — PPP, **integración a medias**.
+  - Quectel RG255C-GL M.2 (VID `2c7c`, PID `0316`) — **QMI**, integración en curso
+    (`memoria/project_rg255c.md`).
 - Doble SIM (conmutación por GPIO y por `AT+GTDUALSIM` en Fibocom), switch DSA en la LAN,
   SFP, GPIOs por el uAPI v2 de Linux.
 
