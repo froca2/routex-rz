@@ -7,20 +7,32 @@
 Detalle técnico en `memoria/project_rg255c.md`. **Hecho:** kernel (`0009` en meta-noxium,
 `qmi_wwan` + `option`), imagen construida e instalada en el equipo de pruebas: puertos
 correctos y módem registrado en LTE. En la VM, `quectel_rg255c_gl()` ya existe en
-`mdm_models.c` (provisional: con `manun`/`modeln` de Fibocom) y wanvisor lleva el modo de
-prueba `POWERON_ONLY` con P14_2 fijado a mano en alto.
+`mdm_models.c` (provisional: con `manun`/`modeln` de Fibocom). `POWERON_ONLY` sigue a 1 en
+`wan_mob.c:29`.
 
-**Diffs propuestos al usuario, sin aplicar** (están en la conversación del 2026-10-01; si no
-se tiene, rehacerlos con esta descripción):
-1. `pwkey_level` (campo nuevo en `wan.h`): con 1, `modem_pwrkey_pulse_on/off()` dejan la
-   línea en `PINN_ON`/`PINN_OFF` en vez de dar pulsos, y `state_powering_up()` la fija en
-   `PINN_ON` en cuanto `mdm_model_find()` identifica el modelo (el primer pulso de 500 ms basta
-   para arrancarlo; 16 s con la línea en bajo no le afectan, probado). `quectel_rg255c_gl()`
-   pone `pwkey_level = 1`. Sin esto, quitar `POWERON_ONLY` vuelve a apagar el módem a los 69 s.
-2. `CREG` solo si `has2G` (en `mdm_unset_urc()`, `mdm_set_urc()` y `mdm_reg_now()`), y
-   `reg_urc_mode` (campo nuevo, 3 por defecto en el bucle de `wan_mob.c`, 2 en el RG255C) para
-   `AT+CEREG=n` / `AT+C5GREG=n`. Además `+C5GREG:` en la detección de URC de
-   `mdm_drv_flush()` (`mdm_com.c`, **CRLF**).
+**Aplicado por el usuario (2026-10-02):**
+- Campo `mdm_m2` en `sysi_hw_str` (`include/sysi.h`), a 1 solo en `SYSI_HWID_4S_0C_0`
+  (routex-w5), leído con `sysi_hw_mdm_m2()`; en wanvisor `pmdm->m2` (se rellena en
+  `rtx_init()`). Con `m2`, `modem_pwrkey_on/off()` ponen la línea en `PINN_ON`/`PINN_OFF`
+  (nivel) en vez de pulsar. `state_powering_up()` reescrito: alimenta, llama siempre a
+  `modem_pwrkey_on()` y busca el modelo hasta 15 veces cada 5 s.
+- `mbn_check_sec` por modelo (0 = sin recomprobar el contexto en `STATE_NOREG`; 10 en los FG132).
+- `CREG` solo si `has2G` (`mdm_unset_urc()`, `mdm_set_urc()`, `mdm_reg_now()`); `CREG`,
+  `CEREG` y `C5GREG` en modo 2 para todos; `+C5GREG:` en `mdm_drv_flush()` (`mdm_com.c`, que
+  ahora es LF).
+
+**Propuesto el 2026-10-02, sin aplicar:**
+1. En placas sin M.2, pulsar solo si el módem está apagado:
+   `if (pmdm->m2 || mdm_model_find (pmdm) != 0) modem_pwrkey_on (pmdm);`. Hoy se pulsa siempre,
+   también a un LGA ya encendido al reiniciar wanvisor.
+2. Pedir `mdm1_pkey`/`mdm2_pkey` en `gpio_init()` con `mob->mdm[i].m2 ? PINN_IVAL1 : PINN_IVAL0`,
+   para que un M.2 ya encendido no vea un bajo al arrancar wanvisor (`rtx_init()` va antes).
+3. `mbn_check_sec` del RG255C está a 0, pero en placa `AT+QMBNCFG="AutoSel"` responde **1**:
+   o se desactiva `AutoSel` en su despacho Quectel o se pone 10 como en el FG132.
+
+**Prueba pendiente con `POWERON_ONLY = 0`:** arranque en frío; reinicio de wanvisor con el
+módem encendido (`kill -9` + `start`); en los dos casos pasar de los 69 s, registrar y
+conectar por QMI.
 
 **Lo que falta después:** despacho propio del RG255C dentro de Quectel (`manun =
 MDM_MANU_QUECTEL` y un `MDM_QUECTEL_RG255C`): modo de red (`mode_pref`), roaming
@@ -162,6 +174,12 @@ con la imagen nueva que `netstat -tuln` ya no muestra el 5353/udp ni el 111.
   de acceso desde la LAN. Queda una incoherencia conocida y asumida.
 - **3G no se tiene en cuenta en wanvisor** (2026-10-01): está apagado en nuestros mercados.
   Las decisiones por tecnología miran `has2G`, `has4G` y `has5G`, nunca `has3G`.
+- **En routex-w5 todos los módems son M.2 y se encienden por nivel** (`FULL_CARD_POWER_OFF#`):
+  SAVA-RC2100, RG255C-GL y FG132-GL. El manual del FG132 lo documenta como pulso, pero el
+  usuario lo ha probado por nivel y funciona. Por eso el modo nivel va por placa
+  (`mdm_m2` en `sysi_hw_str`), no por modelo.
+- **`mdm2_pwr` se pide a 0 en `gpio_init()` a propósito** (y `mdm1_pwr` a 1): para que los dos
+  módems no arranquen a la vez, porque la fuente sufre con los picos simultáneos. No igualarlos.
 - **RG255C con el `qmi_wwan` de serie, no con el `qmi_wwan_q` de Quectel**: el de Quectel
   fuerza QMAP en ese PID y no encaja con `worker_qmi.sh` (ver `memoria/project_rg255c.md`).
 

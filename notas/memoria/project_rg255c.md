@@ -6,7 +6,9 @@ metadata:
 ---
 
 **Integración empezada el 2026-10-01.** Kernel hecho y probado en placa; wanvisor a medias
-(diffs propuestos, sin aplicar: ver `notas/pendiente.md`).
+(estado y diffs pendientes en `notas/pendiente.md`). El encendido por nivel quedó resuelto
+por placa, no por modelo: campo `mdm_m2` en `sysi_hw_str` → `pmdm->m2` en wanvisor
+(2026-10-02), porque en routex-w5 los tres módems (SAVA, RG255C, FG132) son M.2.
 
 **Es un M.2, no el LGA.** Se enciende y apaga con `FULL_CARD_POWER_OFF#` (pin 6) **por
 nivel**: alto = encendido, bajo o al aire = apagado. No tiene PWRKEY. `RESET#` no está
