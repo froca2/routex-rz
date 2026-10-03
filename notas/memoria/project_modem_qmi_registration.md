@@ -25,6 +25,9 @@ dos caminos**): se llama a los 10 s de entrar en `STATE_NOREG` —usando `state_
 porque si el registro llega antes de los 10 s se sale de NOREG sin comprobar nada, y PPP
 marca con `ATD*99***<cid>#`, o sea con el contexto tal cual este en el modem; en QMI da igual
 porque la APN viaja en la llamada `qmicli`.
+**Actualizado el 2026-10-03:** el usuario lo ha rehecho: `apn_reg_context_check()` cada 10 s
+mientras se está en `STATE_NOREG` (para todos los módems) y, para PPP, dentro de
+`mdm_ppp_start()`; la llamada en `STATE_NOWAN` ya no existe.
 
 **SIM del cliente que no registra (aparcado el 2026-09-24):** IMSI 901280027191726 = **Vodafone GDSP**,
 APN `iot.tgel.es`. Acampa en celdas de 214-01 (Vodafone ES) con `+CEREG: 3,2` eterno y **sin

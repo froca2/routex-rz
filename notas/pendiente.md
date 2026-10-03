@@ -2,43 +2,48 @@
 
 ## 1. Abierto ahora mismo
 
-### Integración del Quectel RG255C-GL (M.2) — EN CURSO (2026-10-01)
+### Quectel RG255C-GL (M.2) — FUNCIONANDO (2026-10-03)
 
-Detalle técnico en `memoria/project_rg255c.md`. **Hecho:** kernel (`0009` en meta-noxium,
-`qmi_wwan` + `option`), imagen construida e instalada en el equipo de pruebas: puertos
-correctos y módem registrado en LTE. En la VM, `quectel_rg255c_gl()` ya existe en
-`mdm_models.c` (provisional: con `manun`/`modeln` de Fibocom). `POWERON_ONLY` sigue a 1 en
-`wan_mob.c:29`.
+Detalle técnico en `memoria/project_rg255c.md`. Kernel (`0009` en meta-noxium, `qmi_wwan` +
+`option`) e imagen hechos. Con el wanvisor normal (`POWERON_ONLY = 0`) el usuario lo da por
+bueno: registra, conecta por QMI y las conmutaciones de SIM son muy rápidas. Visto en el
+equipo de pruebas el 2026-10-03: unas 14 h encendido, `wwan0` con IP y ruta por defecto,
+P14_2 en alto.
 
-**Aplicado por el usuario (2026-10-02):**
-- Campo `mdm_m2` en `sysi_hw_str` (`include/sysi.h`), a 1 solo en `SYSI_HWID_4S_0C_0`
-  (routex-w5), leído con `sysi_hw_mdm_m2()`; en wanvisor `pmdm->m2` (se rellena en
-  `rtx_init()`). Con `m2`, `modem_pwrkey_on/off()` ponen la línea en `PINN_ON`/`PINN_OFF`
-  (nivel) en vez de pulsar. `state_powering_up()` reescrito: alimenta, llama siempre a
+**Estado en wanvisor (aplicado por el usuario, 2026-10-02/03):**
+- Encendido por nivel según la placa: campo `mdm_m2` en `sysi_hw_str` (`include/sysi.h`), a 1
+  solo en `SYSI_HWID_4S_0C_0` (routex-w5), leído con `sysi_hw_mdm_m2()` → `pmdm->m2`
+  (se rellena en `rtx_init()`). Con `m2`, `modem_pwrkey_on/off()` ponen la línea en
+  `PINN_ON`/`PINN_OFF` en vez de pulsar. `state_powering_up()` alimenta, llama siempre a
   `modem_pwrkey_on()` y busca el modelo hasta 15 veces cada 5 s.
-- `mbn_check_sec` por modelo (0 = sin recomprobar el contexto en `STATE_NOREG`; 10 en los FG132).
+- `quectel_rg255c_gl()` con `manun = MDM_MANU_QUECTEL` y `modeln = MDM_QUECTEL_RG255C_GL`
+  (en `include/wani.h`). Despacho propio ya hecho para roaming (`AT+QNWCFG="data_roaming"`) y
+  modo de red (`AT+QNWPREFCFG="mode_pref"`), en `mdm_cmds_device.c`.
+- APN de registro: `mbn_check_sec` eliminado; `state_noreg()` llama a
+  `apn_reg_context_check()` cada `NOREG_CONTEXT_SEC` (10 s) para todos los módems. La
+  comprobación que había en `STATE_NOWAN` solo para PPP se ha movido a `mdm_ppp_start()`
+  (`mdm_setne_context_apn()` sobre `cid_ppp` antes de lanzar `pppd`), así cubre también las
+  reconexiones.
 - `CREG` solo si `has2G` (`mdm_unset_urc()`, `mdm_set_urc()`, `mdm_reg_now()`); `CREG`,
   `CEREG` y `C5GREG` en modo 2 para todos; `+C5GREG:` en `mdm_drv_flush()` (`mdm_com.c`, que
   ahora es LF).
 
-**Propuesto el 2026-10-02, sin aplicar:**
+**Por comprobar:** en `mdm_setne_roaming_quectel_rg255c_gl()` se escribe `roaming =
+!!(enabled)`, pero según el manual AT (6.16.4) `data_roaming` es **0 = activado, 1 =
+desactivado**: puede estar al revés. Verificar con `AT+QNWCFG="data_roaming"` antes y después
+de que wanvisor lo configure (o con una SIM en roaming); si se confirma, `roaming = !enabled`.
+
+**Propuestas sin decidir (2026-10-02)** — retomarlas si se prueba una placa sin M.2 o si se ve
+un apagado del módem al reiniciar wanvisor:
 1. En placas sin M.2, pulsar solo si el módem está apagado:
    `if (pmdm->m2 || mdm_model_find (pmdm) != 0) modem_pwrkey_on (pmdm);`. Hoy se pulsa siempre,
    también a un LGA ya encendido al reiniciar wanvisor.
 2. Pedir `mdm1_pkey`/`mdm2_pkey` en `gpio_init()` con `mob->mdm[i].m2 ? PINN_IVAL1 : PINN_IVAL0`,
    para que un M.2 ya encendido no vea un bajo al arrancar wanvisor (`rtx_init()` va antes).
-3. `mbn_check_sec` del RG255C está a 0, pero en placa `AT+QMBNCFG="AutoSel"` responde **1**:
-   o se desactiva `AutoSel` en su despacho Quectel o se pone 10 como en el FG132.
 
-**Prueba pendiente con `POWERON_ONLY = 0`:** arranque en frío; reinicio de wanvisor con el
-módem encendido (`kill -9` + `start`); en los dos casos pasar de los 69 s, registrar y
-conectar por QMI.
-
-**Lo que falta después:** despacho propio del RG255C dentro de Quectel (`manun =
-MDM_MANU_QUECTEL` y un `MDM_QUECTEL_RG255C`): modo de red (`mode_pref`), roaming
-(`data_roaming`, lógica invertida), IMS (sin comando; decidir), ICCID, `QMBNCFG`, SMS largo
-(no hay `AT+QCMGS`), análisis de la celda NR5G-SA en `AT+QENG`, `AT+CGAUTH` (no existe; en QMI
-la autenticación va en `qmicli`). Comprobar también `AT+QUIMSLOT` para la doble SIM.
+**Sin revisar en el despacho del RG255C:** IMS (no hay comando), ICCID, `QMBNCFG`, SMS largo
+(no hay `AT+QCMGS`), análisis de la celda NR5G-SA en `AT+QENG` (solo se ha visto LTE),
+`AT+CGAUTH` (no existe; en QMI la autenticación va en `qmicli`) y `AT+QUIMSLOT`.
 
 ### Integración del SAVA-RC2100 — APARCADA (2026-09-28)
 
@@ -167,8 +172,12 @@ con la imagen nueva que `netstat -tuln` ya no muestra el 5353/udp ni el 111.
 - **`V4V6` se pide como `ip-type=4` en QMI**: una sesión WDS lleva una sola familia y el doble
   stack necesitaría dos sesiones; además el `worker_qmi.sh` solo sabe parsear los settings
   IPv4.
-- **Reverificar el contexto también en `STATE_NOWAN`, pero solo en PPP**: en QMI da igual
-  porque la APN va en la llamada `qmicli`.
+- **APN de registro comprobado cada 10 s en `STATE_NOREG` para todos los módems, y el de PPP
+  en cada `mdm_ppp_start()`** (2026-10-03, sustituye a `mbn_check_sec` por modelo y a la
+  comprobación en `STATE_NOWAN`). En QMI da igual porque la APN va en la llamada `qmicli`.
+- **El contexto de PPP se escribe siempre como `IPV4V6`** (`WAN_CNF_PDP_TYPE_V4V6` en
+  `mdm_ppp_start()`), aunque el APN esté configurado solo IPv4: a propósito, para que `pppd`
+  negocie la familia. No "corregirlo" a `papn->pdp`.
 - **El firewall no se reprograma en `make_bridge_up`**: su función es protegernos de la WAN y
   hacer los NAT, así que mientras la WAN no esté arriba no merece la pena reprogramar reglas
   de acceso desde la LAN. Queda una incoherencia conocida y asumida.

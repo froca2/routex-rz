@@ -1,12 +1,13 @@
 ---
 name: project-rg255c
-description: "Quectel RG255C-GL (M.2, 2c7c:0316, QMI) en wanvisor: encendido por nivel, kernel con qmi_wwan de serie, puertos, comandos AT que fallan y diffs pendientes"
+description: "Quectel RG255C-GL (M.2, 2c7c:0316, QMI) funcionando: encendido por nivel, kernel con qmi_wwan de serie, puertos, comandos AT probados"
 metadata:
   type: project
 ---
 
-**Integración empezada el 2026-10-01.** Kernel hecho y probado en placa; wanvisor a medias
-(estado y diffs pendientes en `notas/pendiente.md`). El encendido por nivel quedó resuelto
+**Funcionando desde el 2026-10-03** (registra, conecta por QMI, conmutación de SIM rápida).
+Estado de wanvisor, lo que queda por revisar y las propuestas sin decidir en
+`notas/pendiente.md`. El encendido por nivel quedó resuelto
 por placa, no por modelo: campo `mdm_m2` en `sysi_hw_str` → `pmdm->m2` en wanvisor
 (2026-10-02), porque en routex-w5 los tres módems (SAVA, RG255C, FG132) son M.2.
 
