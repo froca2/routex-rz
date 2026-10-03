@@ -15,9 +15,9 @@ Desde el 2026-10-03 las aplicaciones propias están en un repo **privado** de Gi
   `froca2`. Identidad global `froca <fro.caceres@proton.me>`, `core.autocrlf false`.
 - luna: `/home/noxium/sbox-apps` como `noxium`. Clave propia `~/.ssh/id_ed25519_github`
   (`noxium@luna`) con `Host github.com` en `~/.ssh/config` (la `id_ed25519` de siempre se
-  queda para entrar en la VM). **Pendiente (2026-10-03):** que el usuario añada esa clave en
-  GitHub; después, renombrar el espejo rsync a `sbox-apps.rsync-old` y clonar en `sbox-apps`.
-  Hasta entonces `sbox-apps` sigue siendo el espejo rsync viejo (del 2026-09-24).
+  queda para entrar en la VM). Clonado el 2026-10-03 con identidad local `froca
+  <fro.caceres@proton.me>` y `core.autocrlf false`. El espejo rsync anterior (del
+  2026-09-24) se guardó en `~/sbox-apps.rsync-old`: viejo, no usar.
 
 **Flujo (decidido por el usuario 2026-10-03):** ramas y PR. Claude y el colaborador trabajan
 en una rama (`git switch -c <tema>`), commit, push y PR contra `main`; a `main` solo llega con

@@ -5,9 +5,7 @@
 ### Repositorio de las apps en GitHub — HECHO (2026-10-03)
 
 Repo privado `froca2/routex-rz-apps`, clones en la VM y en luna, flujo de ramas y PR. Detalle
-en `memoria/project_apps_github.md`. Falta: que el usuario invite a su colaborador y añada en
-GitHub la clave `noxium@luna`; después, clonar en luna (`~/sbox-apps`, guardando el espejo
-rsync como `~/sbox-apps.rsync-old`).
+en `memoria/project_apps_github.md`. Falta: que el usuario invite a su colaborador.
 
 ### Quectel RG255C-GL (M.2) — FUNCIONANDO (2026-10-03)
 

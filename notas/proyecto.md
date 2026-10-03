@@ -119,7 +119,7 @@ Yocto solo lleva paquetes de terceros.
   (rama `main`), desde el 2026-10-03. Detalle en `memoria/project_apps_github.md`.
 - **Clon de trabajo en la VM del SDK**: `/home/noxium/sbox/apps`. Ahí se compila.
 - **Clon en luna**: `/home/noxium/sbox-apps` (usuario `noxium`). `git pull` antes de citar o
-  parchear. Sustituye al antiguo espejo por rsync (pendiente de clonar a 2026-10-03).
+  parchear. Sustituye al antiguo espejo por rsync (guardado en `~/sbox-apps.rsync-old`).
 - `/nox/sbox/apps` en luna es una copia **vieja**: no usarla.
 - El mismo árbol sirve para RZ/G2UL (w5) e i.MX287: el menú de `~/quenv` al entrar en la VM
   solo elige el SDK (`SDK_SUBNAME`).

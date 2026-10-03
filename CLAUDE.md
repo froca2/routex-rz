@@ -76,7 +76,7 @@ propósito**.
 No las construye bitbake: SDK + `apps/Makefile` (`build`, `pack`, `install`, `backup`).
 - **Fuente de verdad: GitHub**, repo privado `git@github.com:froca2/routex-rz-apps.git`
   (`main`). Clones: en la VM `/home/noxium/sbox/apps` (donde se compila) y en luna
-  `/home/noxium/sbox-apps` (como `noxium`; **aún sin clonar**, ver `pendiente.md`). **`git pull` y releer antes de citar o
+  `/home/noxium/sbox-apps` (como `noxium`). **`git pull` y releer antes de citar o
   parchear.** **`/nox/sbox/apps` en luna está viejo: no usar.** Detalle en
   `notas/memoria/project_apps_github.md`.
 - Compilar en la VM: `export PHOME=/home/noxium/sbox SDK_SUBNAME=rzg2ul`,
