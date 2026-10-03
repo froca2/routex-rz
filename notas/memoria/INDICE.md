@@ -1,5 +1,6 @@
-- [Read-only suggestions, no direct edits](feedback_read_only_suggestions.md) — default to diffs; apply directly only once user approves that specific change (edit mirror → scp → rsync verify)
-- [wanvisor source of truth](project_wanvisor_source_of_truth.md) — luna's /nox/sbox/apps copy is stale; real app sources are on the SDK VM only
+- [Proponer en Yocto, ramas y PR en apps](feedback_read_only_suggestions.md) — Yocto: diff y lo aplica el usuario; apps: rama + PR, nunca directo a main
+- [Fuentes válidas de las apps](project_wanvisor_source_of_truth.md) — GitHub y sus clones; /nox/sbox/apps y sbox-apps.rsync-old viejos; git pull y releer antes de citar
+- [Apps en GitHub](project_apps_github.md) — repo privado froca2/routex-rz-apps; clones en VM y luna; .gitignore sin *.d; claves SSH
 - [shmem volatile cast](feedback_shmem_volatile_cast.md) — pshmem is volatile; cast (void *) before passing its addresses to libc calls (inet_ntop, memcpy...)
 - [WAN iface naming direction](project_wan_iface_naming_direction.md) — nombres WAN reales vía shmem; renombrado y NXSET_RENAME_WAN eliminados del todo
 - [Capas Yocto](project_yocto_layer_cherry_pick.md) — fase A: poky/meta-oe/meta-arm en rama scarthgap-2026-09 (tmp = rollback); fase B (kernel meta-renesas) pendiente

@@ -20,10 +20,14 @@ que es local a cada PC. La memoria privada solo para cosas de ese PC concreto.
 
 ## Cómo trabajar
 
-- **Proponer, no editar** el código del proyecto (recetas, defconfig, parches, fuentes de
-  apps): enseñar el diff y que lo aplique el usuario. Solo aplicar directamente cuando haya
-  aprobado **ese** cambio concreto en la conversación. Investigar en solo lectura (grep,
-  find, dmesg, qmicli…) siempre está bien. Las notas de esta carpeta sí se editan libremente.
+- **Yocto: proponer, no editar** (recetas, defconfig, parches): enseñar el diff y que lo
+  aplique el usuario. Solo aplicar directamente cuando haya aprobado **ese** cambio concreto
+  en la conversación.
+- **Apps: rama y PR.** Editar en una rama del tema en el clon (`git switch -c <tema>`),
+  compilar, commit, push de la rama y pasar el enlace de la PR. **Nunca commit ni push a
+  `main`**: la fusión la decide el usuario.
+- Investigar en solo lectura (grep, find, dmesg, qmicli…) siempre está bien. Las notas de
+  esta carpeta sí se editan libremente.
 - Contestar en castellano.
 - Citar el requisito del cliente (R.xx) que cubre cada trabajo; lista en
   `notas/memoria/project_functional_requirements.md`.
@@ -70,12 +74,16 @@ propósito**.
 ## Aplicaciones propias
 
 No las construye bitbake: SDK + `apps/Makefile` (`build`, `pack`, `install`, `backup`).
-- **Fuente de verdad: la VM**, `/home/noxium/sbox/apps`. Espejo de lectura en luna
-  `/home/noxium/sbox-apps` (rsync desde la VM). **Releer tras rsync antes de citar o
-  parchear**: la copia cambia a menudo. **`/nox/sbox/apps` en luna está viejo: no usar.**
+- **Fuente de verdad: GitHub**, repo privado `git@github.com:froca2/routex-rz-apps.git`
+  (`main`). Clones: en la VM `/home/noxium/sbox/apps` (donde se compila) y en luna
+  `/home/noxium/sbox-apps` (como `noxium`; **aún sin clonar**, ver `pendiente.md`). **`git pull` y releer antes de citar o
+  parchear.** **`/nox/sbox/apps` en luna está viejo: no usar.** Detalle en
+  `notas/memoria/project_apps_github.md`.
 - Compilar en la VM: `export PHOME=/home/noxium/sbox SDK_SUBNAME=rzg2ul`,
   `. /opt/routex/1.0/environment-setup-cortexa55-poky-linux`, `make` en la app.
-  Sin `PHOME`/`SDK_SUBNAME` falla. `-Werror` activo.
+  Sin `PHOME`/`SDK_SUBNAME` falla. `-Werror` activo. (Al entrar por terminal, el menú de
+  `~/quenv` hace esto con la opción 2; por `ssh` no interactivo no sale.)
+- No hay `gh`: la PR se abre con el enlace que imprime `git push` o desde la web.
 
 ## Convenciones de código (resumen; detalle en `notas/memoria/feedback_*`)
 
@@ -85,7 +93,9 @@ Tabuladores; comentarios en castellano sin acentos. `STRNCPY`/`STRNCAT` en vez d
 webif: `cry` con comillas y `_old` desde lo guardado. Puede haber ficheros **CRLF**: un `sed`
 con `$` falla en silencio.
 
-## Estado en una línea (2026-09-30)
+## Estado en una línea (2026-10-03)
+
+Apps en GitHub (`froca2/routex-rz-apps`) con flujo de ramas y PR.
 
 FRR 9.1.3 sustituye a Quagga (estáticas en `staticd`, texto nativo en base64, `frr.conf`
 generado: `vtysh write memory` no sirve); falta la parte modelada de OSPF/BGP, VRF (R.60) y

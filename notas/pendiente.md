@@ -2,12 +2,12 @@
 
 ## 1. Abierto ahora mismo
 
-### Repositorio de las apps en GitHub — PREVISTO (fin de semana del 2026-10-03)
+### Repositorio de las apps en GitHub — HECHO (2026-10-03)
 
-El usuario quiere pasar `/home/noxium/sbox/apps` (VM `sbox-rz`) a un repositorio de GitHub y
-trabajar con el clon en la VM, para coordinar al usuario, a su colaborador y a Claude. Hoy
-no hay git en la VM. Al hacerlo, actualizar `CLAUDE.md` (fuente de verdad, espejo de luna
-por rsync) y la regla de "proponer, no editar".
+Repo privado `froca2/routex-rz-apps`, clones en la VM y en luna, flujo de ramas y PR. Detalle
+en `memoria/project_apps_github.md`. Falta: que el usuario invite a su colaborador y añada en
+GitHub la clave `noxium@luna`; después, clonar en luna (`~/sbox-apps`, guardando el espejo
+rsync como `~/sbox-apps.rsync-old`).
 
 ### Quectel RG255C-GL (M.2) — FUNCIONANDO (2026-10-03)
 
@@ -211,10 +211,14 @@ con la imagen nueva que `netstat -tuln` ya no muestra el 5353/udp ni el 111.
 - **No escribir en `/dev/ttyUSBx` desde un script sin comprobar `[ -c … ]`**: si el nodo no
   existe se crea un fichero normal que impide que aparezca el dispositivo.
 
-- **Las fuentes de las apps en luna (`/nox/sbox/apps`) están viejas.** La única fuente válida
-  es la VM, espejada en `~/sbox-apps`. Hay que hacer `rsync` **antes** de citar o parchear un
-  fichero, incluso si ya se leyó antes en la misma sesión: la copia de la VM cambia a menudo.
-  Se dio una sugerencia sobre `ifas.c` basada en una versión recordada que ya no existía.
+- **Las fuentes de las apps en luna (`/nox/sbox/apps`) están viejas.** La fuente válida es el
+  repo de GitHub `froca2/routex-rz-apps` (clones en la VM y en `~/sbox-apps` de luna). Hacer
+  `git pull` y **releer** antes de citar o parchear un fichero, incluso si ya se leyó antes en
+  la misma sesión. Se dio una sugerencia sobre `ifas.c` basada en una versión recordada que
+  ya no existía.
+- **No poner `*.d` en el `.gitignore` de las apps** (2026-10-03): casa con los directorios
+  de fuentes `init.d`, `etc-pam.d`… y los deja fuera del repo sin avisar. Tras tocar el
+  `.gitignore`, mirar `git status --ignored`.
 - **La IP de la VPN del PC que aloja la VM (FOX-PC-05, VM `sbox-rz`) cambia entre sesiones.** Ante
   "No route to host", preguntarla y volver a aceptar la clave de host para la IP nueva.
 - **En luna todo se hace como `noxium`, nunca como `froca` directamente**: el árbol Yocto es

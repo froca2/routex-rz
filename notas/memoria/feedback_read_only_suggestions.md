@@ -1,17 +1,26 @@
 ---
 name: feedback-read-only-suggestions
-description: "User wants consult-and-suggest workflow, not direct file edits, across all machines/VMs for this project"
-metadata: 
-  node_type: memory
+description: "Yocto: proponer el diff y no editar; apps: trabajar en rama y PR, a main solo con visto bueno del usuario"
+metadata:
   type: feedback
-  originSessionId: 0ce83114-12e6-486d-90a1-53155707a173
-  modified: 2026-09-14T15:12:49.044Z
 ---
 
-Do not edit files directly in this project (yocto-routex-rz6 BSP repo, and any connected VM with the Yocto SDK + user-space application sources). Instead, read/consult the relevant files and present the suggested change (diff or exact snippet) for the user to apply themselves.
+**Yocto (recetas, defconfig, parches del kernel en `/nox/yocto-routex-rz6`):** no editar
+directamente. Enseñar el cambio (diff o fragmento exacto) y que lo aplique el usuario. Solo
+aplicarlo cuando haya aprobado **ese** cambio concreto en la conversación.
 
-**Why:** Explicitly stated after I had already made direct edits earlier in the same session (routex_defconfig kernel config changes, packagegroup-nox-apps.bb RDEPENDS) while investigating the Fibocom FG132-GL PPP→QMI migration. The user said this preference applies "también para luna" (also for this machine, luna) — i.e. not limited to the separate VM holding the SDK/app sources, it's a general workflow preference for the project going forward.
+**Apps (repo `froca2/routex-rz-apps`, desde 2026-10-03):** se puede editar, pero siempre en
+una **rama** propia del tema, con commit, push y PR contra `main`. Nunca commit ni push
+directo a `main`: la fusión la decide el usuario. Ver [[project-apps-github]].
 
-**How to apply:** When asked to make a change to any recipe, defconfig, kernel patch, or application source in this project (this machine or a connected VM), do not call Edit/Write on the target files. Instead, show the proposed change as a diff/snippet in the response and let the user apply it. This holds even in Auto Mode's "make the reasonable call and keep going" bias — this instruction overrides that default for file edits specifically. Read-only investigation (Read, Bash for grep/find/lsusb/dmesg/qmicli diagnostics, WebSearch/WebFetch for docs) is still fine and expected.
+Investigar en solo lectura (grep, find, dmesg, qmicli, lectura de fuentes) siempre está bien.
 
-**Update 2026-09-14**: within an active debugging/implementation session on the SDK VM's app sources, the user has repeatedly asked me to apply a proposed diff directly ("Aplícalo por esta vez", then plain "Sí" to later apply-offers, several times over) rather than pasting it for manual application. The default (present a diff, don't touch files) still stands as the opening move for any new proposal — but once the user has approved applying it (explicitly, per change), the established working mechanic is: edit the local rsync mirror (`~/sbox-apps/...`) with Edit, `scp -P 22222` the changed file(s) up to the VM, then `rsync` back down and confirm the file list matches exactly what was pushed (round-trip verification) before reporting done. Keep defaulting to diffs-only for a *new* proposal; only skip straight to applying when the user has already said yes to that specific change in this conversation.
+**Why:** el usuario lo pidió el 2026-09-14 tras ediciones directas en el defconfig y en
+`packagegroup-nox-apps.bb`, y lo extendió a luna y a la VM. Entonces la aprobación se hacía
+cambio a cambio (editar el espejo `~/sbox-apps`, `scp` a la VM y rsync de vuelta). El
+2026-10-03, al pasar las apps a GitHub, eligió ramas y PR para coordinarse con su
+colaborador y con Claude.
+
+**How to apply:** en las apps, al empezar un cambio: `git pull` en `main`, `git switch -c
+<tema>`, editar, compilar en la VM (`-Werror`), commit y push de la rama, y pasar al usuario
+el enlace de la PR. En Yocto sigue valiendo "proponer, no editar", también en Auto Mode.

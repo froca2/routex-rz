@@ -1,6 +1,6 @@
 # Trabajo hecho (sesión del 2026-09-11 al 2026-09-30)
 
-Rutas de apps relativas a `/home/noxium/sbox/apps` en la VM (espejo `~/sbox-apps` en luna).
+Rutas de apps relativas a `/home/noxium/sbox/apps` en la VM (hoy clon del repo `froca2/routex-rz-apps` de GitHub).
 Rutas de Yocto relativas a `/nox/yocto-routex-rz6` en luna.
 
 ---

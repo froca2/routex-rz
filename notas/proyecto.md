@@ -115,18 +115,14 @@ Yocto solo lleva paquetes de terceros.
 
 ### Dónde viven
 
-- **Fuente de verdad: la VM del SDK**, en `/home/noxium/sbox/apps`.
-- **Espejo de solo lectura en luna**: `~/sbox-apps`, mantenido con
-
-  ```sh
-  rsync -av --delete --exclude='output' --exclude='build' \
-      -e "ssh -p 22222" noxium@<IP-VPN-del-PC>:/home/noxium/sbox/apps/ ~/sbox-apps/
-  ```
-
-  La IP de la VPN **cambia entre sesiones**; hay que preguntarla y volver a aceptar la clave
-  de host (`ssh-keyscan -p 22222 -t ed25519 <ip> >> ~/.ssh/known_hosts`).
+- **Fuente de verdad: GitHub**, repo privado `git@github.com:froca2/routex-rz-apps.git`
+  (rama `main`), desde el 2026-10-03. Detalle en `memoria/project_apps_github.md`.
+- **Clon de trabajo en la VM del SDK**: `/home/noxium/sbox/apps`. Ahí se compila.
+- **Clon en luna**: `/home/noxium/sbox-apps` (usuario `noxium`). `git pull` antes de citar o
+  parchear. Sustituye al antiguo espejo por rsync (pendiente de clonar a 2026-10-03).
 - `/nox/sbox/apps` en luna es una copia **vieja**: no usarla.
-- No hay git todavía en las apps; el control de versiones se introduce en cada entrega.
+- El mismo árbol sirve para RZ/G2UL (w5) e i.MX287: el menú de `~/quenv` al entrar en la VM
+  solo elige el SDK (`SDK_SUBNAME`).
 
 ### Qué aplicaciones hay
 
