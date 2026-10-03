@@ -1,5 +1,5 @@
 - [Proponer en Yocto, ramas y PR en apps](feedback_read_only_suggestions.md) — Yocto: diff y lo aplica el usuario; apps: rama + PR, nunca directo a main
-- [Fuentes válidas de las apps](project_wanvisor_source_of_truth.md) — GitHub y sus clones; /nox/sbox/apps y sbox-apps.rsync-old viejos; git pull y releer antes de citar
+- [Fuentes válidas de las apps](project_wanvisor_source_of_truth.md) — GitHub y sus clones; /nox/sbox/apps viejo; git pull y releer antes de citar
 - [Apps en GitHub](project_apps_github.md) — repo privado froca2/routex-rz-apps; clones en VM y luna; .gitignore sin *.d; claves SSH
 - [shmem volatile cast](feedback_shmem_volatile_cast.md) — pshmem is volatile; cast (void *) before passing its addresses to libc calls (inet_ntop, memcpy...)
 - [WAN iface naming direction](project_wan_iface_naming_direction.md) — nombres WAN reales vía shmem; renombrado y NXSET_RENAME_WAN eliminados del todo
