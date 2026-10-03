@@ -2,6 +2,13 @@
 
 ## 1. Abierto ahora mismo
 
+### Repositorio de las apps en GitHub — PREVISTO (fin de semana del 2026-10-03)
+
+El usuario quiere pasar `/home/noxium/sbox/apps` (VM `sbox-rz`) a un repositorio de GitHub y
+trabajar con el clon en la VM, para coordinar al usuario, a su colaborador y a Claude. Hoy
+no hay git en la VM. Al hacerlo, actualizar `CLAUDE.md` (fuente de verdad, espejo de luna
+por rsync) y la regla de "proponer, no editar".
+
 ### Quectel RG255C-GL (M.2) — FUNCIONANDO (2026-10-03)
 
 Detalle técnico en `memoria/project_rg255c.md`. Kernel (`0009` en meta-noxium, `qmi_wwan` +
