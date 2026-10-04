@@ -114,17 +114,34 @@ Sin ejecutar todavía, por si se retoma: `qmicli --nas-network-scan` (da
 `forbidden/home/roaming` por PLMN), `--nas-get-serving-system`, `at+cops=1,2,"21401"`,
 `at+ceer`.
 
-### Direccionamiento IPv6
+### Direccionamiento IPv6 (R.49, R.54-56)
 
 Implementados el reenvío y las rutas estáticas, pero **no el direccionamiento**: sin una IPv6
 global en el enlace, las estáticas IPv6 se quedan `inactive`.
-- `nnet_ifa_add_address()` es solo IPv4 (pasa por `nnet_ipmask_to_hostcidr`).
-- Falta IPv6 en la LAN y en la WAN, RA/radvd y DHCPv6.
-- **Decisión sin tomar**: prefijo fijo ULA (RFC 4193) para la LAN frente a delegación por
-  DHCPv6-PD. El 3GPP da **un `/64` por contexto PDP**, que no se puede reutilizar en la LAN
-  tal cual; las alternativas son DHCPv6-PD si el operador lo ofrece, ULA estable, o NPTv6
-  (RFC 6296) como último recurso. Está sin determinar si el operador da IPv6/PD: la APN de
-  datos de Digi parece solo IPv4, aunque el bearer de IMS sí tiene dirección global.
+
+**Decidido (2026-10-04): el escenario es una red privada** (APN privada o túneles hacia la
+red del cliente), no Internet pública. El prefijo de la LAN **lo configura el usuario** (ULA
+RFC 4193 o un prefijo del cliente; se puede proponer una ULA generada) y no depende del
+operador. DHCPv6-PD, RFC 7278 (extender a la LAN el `/64` del contexto PDP) y NPTv6 quedan
+como opcionales, solo para una salida a Internet pública.
+
+Orden de trabajo:
+1. Dirección/prefijo IPv6 en la LAN: `nnet_ifa_add_address()` es solo IPv4 (pasa por
+   `nnet_ipmask_to_hostcidr`); falta además UCI, consola y webif (`network.@ipv6[0].enable`
+   ya existe). Rama `ipv6-lan` en las apps.
+2. RA en la LAN con zebra (`ipv6 nd prefix ...`), sin añadir `radvd`.
+3. Encaminamiento: estáticas IPv6 (hechas) u OSPFv3/BGP con FRR; OSPFv3 usa siguientes saltos
+   link-local, así que los túneles no necesitan dirección global.
+4. WAN, según cómo sea la red privada (**sin saber todavía**): si es APN privada con IPv6,
+   `worker_qmi.sh` solo lee los datos IPv4 de `--wds-get-current-settings` e `ipv4v6` se pide
+   como IPv4 (`mdm_qmi.c:pdp2qmi`; el doble stack necesita dos sesiones WDS); si son túneles
+   sobre IPv4, comprobar que `vpnvisor` admite IPv6 dentro.
+5. DHCPv6 servidor con `kea-dhcp6` (como `netmng/dhcp4.c`): `cnf_dhcp6_enabled()` devuelve
+   siempre 0; la regla del 547/udp en el cortafuegos ya existe. Relay y cliente DHCPv6
+   después (en la imagen no hay cliente: `busybox-udhcpc` es solo IPv4).
+
+Ya preparado para IPv6: cortafuegos `ip6tables` (ICMPv6 en INPUT, FORWARD en DROP con reglas
+WAN->LAN de `firewall-ipv6.sh`, ACL de las dos familias), SNMP (`udp6`), dropbear, ntpd.
 
 ### Fase B de la actualización de capas
 
