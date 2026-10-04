@@ -93,7 +93,7 @@ Tabuladores; comentarios en castellano sin acentos. `STRNCPY`/`STRNCAT` en vez d
 webif: `cry` con comillas y `_old` desde lo guardado. Puede haber ficheros **CRLF**: un `sed`
 con `$` falla en silencio.
 
-## Estado en una línea (2026-10-03)
+## Estado en una línea (2026-10-04)
 
 Apps en GitHub (`froca2/routex-rz-apps`) con flujo de ramas y PR.
 
