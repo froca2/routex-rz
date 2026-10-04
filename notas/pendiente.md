@@ -208,6 +208,17 @@ con la imagen nueva que `netstat -tuln` ya no muestra el 5353/udp ni el 111.
 
 ## 2. Decisiones tomadas y por qué
 
+- **dnsmasq en vez de kea (2026-10-04)** para DHCPv4, DHCPv6, relay y DNS de la LAN (R.56).
+  kea con boost y log4cplus ocupa ~21 MB en el rootfs y no tiene ni relay ni DNS; dnsmasq
+  (2.90, meta-networking, con parches de CVE de 2026) cubre todo en unos cientos de KB, y
+  como proxy DNS da a la LAN un DNS IPv6 (el router) aunque la WAN solo dé DNS IPv4. ISC
+  dhcp descartado (EOL 2022), odhcpd descartado (depende de ubus/UCI de OpenWrt). Cliente
+  DHCPv6, si hace falta: `dhcpcd` (poky). **Pendiente**: aplicar el diff de Yocto (kea
+  fuera, dnsmasq dentro con `PACKAGECONFIG = "dhcp dhcp6 inotify loop no-id"` e
+  `INITSCRIPT_PARAMS = "disable"`) **a la vez** que la migración de `netmng` (dhcp4.c y
+  dhcp6.c a dnsmasq), o la imagen se queda sin DHCPv4. La UCI, la consola y la webif no
+  cambian.
+
 - **FRR en vez de Quagga**, estáticas en `staticd`, y "modo experto" en base64 antes que la
   parte modelada: ver `trabajo-hecho.md` §1. El motivo del base64 es que cabe en una opción
   UCI y es idéntico por consola (`cry_b64_encode`) y por web (`base64 -w 0`).
