@@ -147,9 +147,17 @@ Orden de trabajo:
    `worker_qmi.sh` solo lee los datos IPv4 de `--wds-get-current-settings` e `ipv4v6` se pide
    como IPv4 (`mdm_qmi.c:pdp2qmi`; el doble stack necesita dos sesiones WDS); si son túneles
    sobre IPv4, comprobar que `vpnvisor` admite IPv6 dentro.
-5. DHCPv6 servidor con `kea-dhcp6` (como `netmng/dhcp4.c`): `cnf_dhcp6_enabled()` devuelve
-   siempre 0; la regla del 547/udp en el cortafuegos ya existe. Relay y cliente DHCPv6
-   después (en la imagen no hay cliente: `busybox-udhcpc` es solo IPv4).
+5. DHCPv6 servidor y DNS IPv6 de la LAN. **Hecho en la rama `ipv6-dhcp` (apilada sobre
+   `ipv6-ra`), compila, sin probar en placa**: `netmng/dhcp6.c` genera `kea-dhcp6` (ya
+   estaba en la imagen) para las LAN con IPv6, lo valida con `kea-dhcp6 -t`; modo
+   stateless o stateful (pool = parte de host, por defecto `::1000-::1fff`, sobre cada
+   prefijo); paquete UCI `dhcp6` (sección `dhcp6`: enable, mode, leasetime, pool_start,
+   pool_end, dns_primary, dns_secondary). Los RA llevan flag O/M y `ipv6 nd rdnss` con los
+   DNS IPv6 (configurados o, si no, los IPv6 de resolv.conf; hoy la WAN solo da IPv4, así
+   que los equipos siguen con el DNS IPv4 de DHCPv4). `netmng/lan6.c` reúne lo común a RA y
+   DHCPv6. `cnf_dhcp6_enabled()` ya lee la configuración (abre el 547/udp). Consola
+   `dhcp6` y webif Network > DHCPv6. Relay y cliente DHCPv6 siguen pendientes (no hay
+   cliente en la imagen: `busybox-udhcpc` es solo IPv4; el relay no lo trae kea).
 
 **Opción futura: prefijo del operador** (para acceder a la LAN con direcciones del operador;
 depende de que el operador dé IPv6, PD y si el prefijo es fijo — **preguntar**). En la LAN
