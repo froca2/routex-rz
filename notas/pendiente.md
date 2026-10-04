@@ -135,7 +135,12 @@ Orden de trabajo:
    como activo salvo `off`, igual que `cnf_network_ipv6_enabled()`.
    Ojo, sin tocar: con `ipv6.enable=off` el cortafuegos carga el `ip6tables.up.run` por
    defecto (todo ACCEPT), mientras que el reenvío IPv6 sigue activo siempre.
-2. RA en la LAN con zebra (`ipv6 nd prefix ...`), sin añadir `radvd`.
+2. RA en la LAN con zebra, sin añadir `radvd`. **Hecho en la rama `ipv6-ra` (apilada sobre
+   `ipv6-lan`), compila, sin probar en placa**: `netmng/routing.c` genera en `frr.conf` un
+   bloque `interface <br0|lanN>` con `no ipv6 nd suppress-ra` e `ipv6 nd prefix <red>/<len>`
+   (`no-autoconfig` si no es /64), con nombres tomados de shmem; FRR arranca aunque no haya
+   rutas si hay RA; `netmng network restart` reinicia también routing. Sin RDNSS (DNS por RA)
+   todavía.
 3. Encaminamiento: estáticas IPv6 (hechas) u OSPFv3/BGP con FRR; OSPFv3 usa siguientes saltos
    link-local, así que los túneles no necesitan dirección global.
 4. WAN, según cómo sea la red privada (**sin saber todavía**): si es APN privada con IPv6,
