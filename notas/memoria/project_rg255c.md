@@ -1,6 +1,6 @@
 ---
 name: project-rg255c
-description: "Quectel RG255C-GL (M.2, 2c7c:0316, QMI) funcionando: encendido por nivel, kernel con qmi_wwan de serie, puertos, comandos AT probados"
+description: "Quectel RG255C-GL (M.2, 2c7c:0316, QMI) funcionando: encendido por nivel, kernel con qmi_wwan de serie, puertos, comandos AT probados, 5G SA RedCap"
 metadata:
   type: project
 ---
@@ -40,8 +40,32 @@ interfaz 3 → `wwan0` + `/dev/cdc-wdm0`. `AT+QCFG="usbnet"` ya viene a 0 (RmNet
   guarda en NVM); roaming → `AT+QNWCFG="data_roaming",n` con **0 = activado, 1 = desactivado**;
   ICCID también con `AT+ICCID`; IMS sin comando documentado (`ue_usage_setting` 0/1 voz/datos).
 - `AT+QENG="servingcell"` en LTE tiene el mismo orden de campos que el EC25 (`srxlev` llega
-  como `-`); la línea NR5G-SA es distinta y aún no se ha visto en real.
+  como `-`), **pero el `<SINR>` va escalado**: dB = X × 2 − 20 (el EC2x lo da ya en dB). La
+  línea NR5G-SA es distinta (`duplex,MCC,MNC,cellID,PCID,TAC,ARFCN,band,bw,RSRP,RSRQ,SINR,
+  scs,srxlev`, valores ya en dBm/dB) y aún no se ha visto en real.
 - Cobertura: `AT+QCSQ` → `"LTE",rssi,rsrp,sinr,rsrq` o `"NR5G",rsrp,sinr,rsrq`.
+- Diagnóstico de NR: `AT+QSCAN=2,1` (celdas NR con TAC = SA), `AT+QSCAN=2,2` (incluye las sin
+  TAC = NSA), `AT+QNWCFG="nr5g_cell_type"` (1 = celda RedCap). No hay `rat_acq_order`.
+
+**5G (hilo "Registro en 5G", 2026-10-03/04).** Es **RedCap**: solo NR5G SA y LTE, **sin
+NSA**, 1T2R. Busca primero celdas RedCap y veta las demás `redcap_search_timer` segundos (61
+de fábrica) antes de aceptarlas. En la PR #1 de `froca2/routex-rz-apps` (rama
+`registro-5g`, fusionada en `2dbf92f`):
+- AcT 10–13 de 27.007 en `wani.h`: el 10 era `RAT_TETRA` y es `RAT_EUTRAN_5GC` (4G);
+  `RAT_NG_RAN` (12) y `RAT_EUTRAN_NR_DC` (13) cuentan como 5G.
+- `parse_cell_info_quectel_nr5g_sa()` en `mdm_cmds_net.c` (antes estando en 5G se borraba la
+  info de celda); quita el espacio que el manual pone delante de `"NR5G-SA"`.
+- `wani_net_str`: `lac` a `uint32_t` y `cid` a `uint64_t` (TAC de 3 bytes, cell ID de 36 bits).
+  **Cambia la shmem: instalar todas las apps juntas.**
+- `mdm_setne_redcap_search_timer()` pone 10 s (lo que recomienda Quectel en red real) desde
+  `sims_set_functional_parameters()`; se guarda en el módem y vale tras reiniciarlo.
+- SINR de LTE convertido solo para el RG255C. Probado en LTE por el usuario.
+
+**Sin probar** por falta de cobertura: la línea NR5G-SA real, los AcT 10–13 y el efecto del
+temporizador. En el laboratorio (2026-10-03) con Orange: `COPS=?` da 21403 con AcT 12 (hay SA),
+pero `QSCAN=2,1` solo ve una celda n78 de Movistar con RSRP −111 y **`srxlev` −24** (no apta)
+y ninguna NSA: se queda en LTE por cobertura, no por software. Antes de culpar a wanvisor,
+mirar `srxlev` y que las antenas cubran 3,3–3,8 GHz y estén las dos conectadas.
 
 **Manuales** en luna, `/nox/yocto-routex-rz6/`: AT Commands V1.1, Network Registration and
 Dial-up V1.0, Linux USB Driver V3.4 y los dos Hardware Design. Texto extraído con pypdf

@@ -33,10 +33,15 @@ P14_2 en alto.
   `CEREG` y `C5GREG` en modo 2 para todos; `+C5GREG:` en `mdm_drv_flush()` (`mdm_com.c`, que
   ahora es LF).
 
-**Por comprobar:** en `mdm_setne_roaming_quectel_rg255c_gl()` se escribe `roaming =
-!!(enabled)`, pero según el manual AT (6.16.4) `data_roaming` es **0 = activado, 1 =
-desactivado**: puede estar al revés. Verificar con `AT+QNWCFG="data_roaming"` antes y después
-de que wanvisor lo configure (o con una SIM en roaming); si se confirma, `roaming = !enabled`.
+**Roaming:** ya corregido en `main` (`data_roaming = !(enabled)` en
+`mdm_setne_roaming_quectel_rg255c_gl()`, 0 = activado según el manual AT 6.16.4). Falta
+verificarlo con una SIM en roaming.
+
+**5G SA (PR #1, fusionada 2026-10-04):** AcT 10–13, celda NR5G-SA en `AT+QENG`, `lac`/`cid`
+más anchos en la shmem, `redcap_search_timer` a 10 s y SINR de LTE escalado. Detalle en
+`memoria/project_rg255c.md`. **Por probar con cobertura 5G SA real** (en el laboratorio la
+celda n78 da `srxlev` −24): `AT+QENG="servingcell"` frente a la consola, RAT y generación
+mostrados, y si el registro en SA llega antes con el temporizador a 10 s.
 
 **Propuestas sin decidir (2026-10-02)** — retomarlas si se prueba una placa sin M.2 o si se ve
 un apagado del módem al reiniciar wanvisor:
@@ -47,8 +52,7 @@ un apagado del módem al reiniciar wanvisor:
    para que un M.2 ya encendido no vea un bajo al arrancar wanvisor (`rtx_init()` va antes).
 
 **Sin revisar en el despacho del RG255C:** IMS (no hay comando), ICCID, `QMBNCFG`, SMS largo
-(no hay `AT+QCMGS`), análisis de la celda NR5G-SA en `AT+QENG` (solo se ha visto LTE),
-`AT+CGAUTH` (no existe; en QMI la autenticación va en `qmicli`) y `AT+QUIMSLOT`.
+(no hay `AT+QCMGS`), `AT+CGAUTH` (no existe; en QMI la autenticación va en `qmicli`) y `AT+QUIMSLOT`.
 
 ### Integración del SAVA-RC2100 — APARCADA (2026-09-28)
 
