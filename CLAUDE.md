@@ -99,7 +99,9 @@ Apps en GitHub (`froca2/routex-rz-apps`) con flujo de ramas y PR.
 
 FRR 9.1.3 sustituye a Quagga (estáticas en `staticd`, texto nativo en base64, `frr.conf`
 generado: `vtysh write memory` no sirve); falta la parte modelada de OSPF/BGP, VRF (R.60) y
-monitor de caminos (R.74). NTPv4 autenticado hecho. Nombres WAN por shmem. IPv6 con reenvío
-y estáticas, **sin direccionamiento**. SAVA-RC2100 **aparcado**. SIM TGEL con FG132-GL a la
+monitor de caminos (R.74). NTPv4 autenticado hecho. Nombres WAN por shmem. IPv6 (red privada):
+dirección LAN, RA de zebra y DHCPv6 en ramas `ipv6-lan` → `ipv6-ra` → `ipv6-dhcp`, sin
+probar en placa; **siguiente: migrar netmng de kea a dnsmasq** (diff de Yocto preparado,
+ver `pendiente.md`). SAVA-RC2100 **aparcado**. SIM TGEL con FG132-GL a la
 espera de Fibocom. Avahi y rpcbind fuera de la
 imagen (sin probar en equipo). Ver `notas/pendiente.md`.
