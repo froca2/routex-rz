@@ -146,6 +146,17 @@ Orden de trabajo:
    siempre 0; la regla del 547/udp en el cortafuegos ya existe. Relay y cliente DHCPv6
    después (en la imagen no hay cliente: `busybox-udhcpc` es solo IPv4).
 
+**Opción futura: prefijo del operador** (para acceder a la LAN con direcciones del operador;
+depende de que el operador dé IPv6, PD y si el prefijo es fijo — **preguntar**). En la LAN
+cambia poco (`nnet_ifa_add_address6`, RA y cortafuegos sirven), pero el prefijo pasa a ser
+dinámico: lo aplicaría wanvisor al subir/bajar la WAN y retirando el viejo, no netmng al
+arrancar. Dos vías: DHCPv6-PD (prefijo aparte encaminado al router; varias subredes; exige
+cliente con PD en la imagen, p.ej. `odhcp6c`, cambio Yocto) o RFC 7278 (anunciar en la LAN
+el `/64` del contexto PDP; una sola subred; no pide nada al operador salvo IPv6). En ambos
+casos la parte QMI se vuelve obligatoria (leer IPv6 de `--wds-get-current-settings`, dos
+sesiones WDS para `ipv4v6`), y con prefijo variable el RA de zebra hay que regenerarlo
+(o `radvd` con `Base6Interface`) y el acceso desde fuera pediría DDNS con AAAA.
+
 Ya preparado para IPv6: cortafuegos `ip6tables` (ICMPv6 en INPUT, FORWARD en DROP con reglas
 WAN->LAN de `firewall-ipv6.sh`, ACL de las dos familias), SNMP (`udp6`), dropbear, ntpd.
 
