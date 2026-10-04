@@ -128,7 +128,13 @@ como opcionales, solo para una salida a Internet pública.
 Orden de trabajo:
 1. Dirección/prefijo IPv6 en la LAN: `nnet_ifa_add_address()` es solo IPv4 (pasa por
    `nnet_ipmask_to_hostcidr`); falta además UCI, consola y webif (`network.@ipv6[0].enable`
-   ya existe). Rama `ipv6-lan` en las apps.
+   ya existe). **Hecho en la rama `ipv6-lan` (2026-10-04), compila, sin probar en placa ni
+   fusionar**: opción UCI `ip6` (dirección con prefijo) en las secciones `switch`/`lan`,
+   `nnet_ifa_add_address6()`, consola (`ipv6 <on|off>`, `<iface> ipv6 <ip6/len|none>`) y
+   webif (Network > LAN, tipo `cidr6` en `revalidate`). netmng ahora toma `ipv6.enable`
+   como activo salvo `off`, igual que `cnf_network_ipv6_enabled()`.
+   Ojo, sin tocar: con `ipv6.enable=off` el cortafuegos carga el `ip6tables.up.run` por
+   defecto (todo ACCEPT), mientras que el reenvío IPv6 sigue activo siempre.
 2. RA en la LAN con zebra (`ipv6 nd prefix ...`), sin añadir `radvd`.
 3. Encaminamiento: estáticas IPv6 (hechas) u OSPFv3/BGP con FRR; OSPFv3 usa siguientes saltos
    link-local, así que los túneles no necesitan dirección global.
