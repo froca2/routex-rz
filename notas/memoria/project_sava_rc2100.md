@@ -29,5 +29,26 @@ Manuales en luna, `/nox/yocto-routex-rz6/`:
 tienen `pdftotext`; se extrajo texto con pypdf (`pip --target /tmp/pdfx`), que puede haber
 desaparecido.
 
+**Estado del código al aparcarlo (2026-09-28)**: en `wanvisor/source/mdm_models.c`,
+`utaw_rc2_ppp()` (fabricante `UTA Wireless`/`MDM_MANU_UTAW`, modelo `SAVA-RC2100`/
+`MDM_UTAW_RC2_PPP`, 5G y 4G sí, 3G y 2G no; `ttyUSB1` GNSS, `ttyUSB2` AT, `ttyUSB3` PDP;
+`tty_qmi = NULL`, `data_mode = WAN_DATA_PPP`, `ifname = ppp0`; cids 1..15,
+`cid_reg = cid_ppp = 1`), detectado por USB `3910:9074` en `identify_modem_model()`. Queda
+`KIMO-ToDo: averiguar los tty del segundo modem SAVA-RC2100` (con `id != 0` devuelve -1).
+Las funciones que despachan por fabricante solo conocen Quectel y Fibocom, así que el SAVA
+cae en el `default`:
+
+| Función | Fichero | Qué hace hoy con UTAW |
+|---|---|---|
+| `mdm_setne_gen` (RAT) | `mdm_cmds_device.c` | aviso + `-1` |
+| `mdm_setne_ims_disable` | `mdm_cmds_device.c` | aviso + `-1` |
+| `mdm_setne_roaming` | `mdm_cmds_device.c` | aviso + `0` |
+| `mdm_get_net_cell_info` | `mdm_cmds_net.c` | aviso + `-1` |
+| `mdm_get_sim_iccid` | `mdm_cmds_sim.c` | rama `_other` genérica |
+| `mdm_setne_sim_detection_mode` | `mdm_cmds_sim.c` | `-1` (solo Quectel) |
+| `mdm_setne_dual_sim_switch` | `mdm_cmds_sim.c` | `-1` (solo Fibocom) |
+| `mdm_send_sms_segment` | `mdm_cmds_sms.c` | `-1` (solo Quectel) |
+| `mdm_setne_context` | `mdm_cmds_context.c` | genérica: `AT+CGDCONT` + `AT+CGAUTH` |
+
 **How to apply:** contrastar con hardware antes de proponer diffs. Ver
 [[project-modem-urc]] y [[project-modem-qmi-registration]].

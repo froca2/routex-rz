@@ -1,4 +1,4 @@
-# Trabajo hecho (sesión del 2026-09-11 al 2026-09-30)
+# Trabajo hecho (sesiones del 2026-09-11 al 2026-10-05)
 
 Rutas de apps relativas a `/home/noxium/sbox/apps` en la VM (hoy clon del repo `froca2/routex-rz-apps` de GitHub).
 Rutas de Yocto relativas a `/nox/yocto-routex-rz6` en luna.
@@ -238,3 +238,15 @@ Arreglo: añadir `zeroconf nfs` a `DISTRO_FEATURES:remove` en
 `meta-noxium`). Solo se reconstruyen unas 40 tareas. Comprobado en la imagen
 `rootfs-20260930171640`: ni el manifest ni el rootfs tienen avahi, mDNS, rpcbind o libtirpc,
 y queda `hosts: files dns`. Falta comprobarlo en un equipo (ver `pendiente.md`).
+
+## 9. IPv6 en LAN y WAN, y DHCP con dnsmasq (R.49, R.56, R.76, 2026-10-04/05)
+
+Detalle en `memoria/project_ipv6.md`. Resumen: dirección IPv6 de la LAN (`ip6`, también
+`pd`); **dnsmasq sustituye a kea** para DNS de la LAN, DHCPv4, RA y DHCPv6 (stateless y
+stateful); relay DHCPv4 y DHCPv6; cliente DHCPv4/DHCPv6 con prefijo delegado (dhcpcd) e
+IPv6 estática en la WAN SFP. PR #2 a #5 de `froca2/routex-rz-apps`; en meta-noxium `5fefea4`
+(dnsmasq, `PACKAGE_ARCH` en packagegroups) y `55b6c64` (dhcpcd). Probado en placa en la LAN
+(DHCPv4, DNS, RA, DHCPv6). Arreglos de paso: pools de `lan1..N` que la consola `dhcp` no
+guardaba, índice `lanN` de más en consola `dhcp`/`network`, la webif no validaba los pools
+de las lanN, `wan_eth.c` nunca aplicaba la IP estática de la SFP, y la consola
+`wan > ethernet` seguía con el modelo del Routex antiguo.

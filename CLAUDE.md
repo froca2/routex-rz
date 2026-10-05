@@ -99,12 +99,9 @@ Apps en GitHub (`froca2/routex-rz-apps`) con flujo de ramas y PR.
 
 FRR 9.1.3 sustituye a Quagga (estáticas en `staticd`, texto nativo en base64, `frr.conf`
 generado: `vtysh write memory` no sirve); falta la parte modelada de OSPF/BGP, VRF (R.60) y
-monitor de caminos (R.74). NTPv4 autenticado hecho. Nombres WAN por shmem. IPv6 (red privada):
-dirección LAN (rama `ipv6-lan`) y DNS/DHCPv4/RA/DHCPv6 con dnsmasq en lugar de kea (rama
-`ipv6-dnsmasq`), **probado en placa y fusionado**; kea fuera y dnsmasq dentro en
-meta-noxium (`5fefea4`). Relay DHCPv4 y DHCPv6 en la rama `dhcp6-relay` (web y consola
-probadas; el reenvío, al validar la WAN por SFP). Cliente DHCPv4/v6 y PD en la WAN
-Ethernet e IPv6 estática en la SFP en la rama `wan-dhcp-client` (dhcpcd ya en la imagen).
-Ver `pendiente.md`. SAVA-RC2100 **aparcado**. SIM TGEL con FG132-GL a la
-espera de Fibocom. Avahi y rpcbind fuera de la
-imagen (sin probar en equipo). Ver `notas/pendiente.md`.
+monitor de caminos (R.74). NTPv4 autenticado hecho. Nombres WAN por shmem. IPv6 y DHCP
+(`memoria/project_ipv6.md`): LAN, dnsmasq en lugar de kea, relay y cliente DHCP/PD e IPv6
+estática en la SFP, todo fusionado; la LAN probada en placa, la WAN SFP se probará con los
+routers de la oficina. Rama `ipv6-off-firewall` (cortafuegos IPv6 cerrado con IPv6
+desactivado) sin fusionar. SAVA-RC2100 **aparcado**. SIM TGEL con FG132-GL a la espera de
+Fibocom. Avahi y rpcbind fuera de la imagen (sin probar en equipo). Ver `notas/pendiente.md`.

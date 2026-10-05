@@ -78,6 +78,24 @@ reiniciarlo, `kill -9` y luego `/etc/init.d/wanvisor start`; si no, el nuevo sal
 `EBUSY` en los GPIO. Ojo al escribir en `/dev/ttyUSBx` desde un script: si el nodo no
 existe se crea un fichero normal que tapa el dispositivo.
 
+**Estado en wanvisor (2026-10-02/03, en `main`):** con `pmdm->m2`, `modem_pwrkey_on/off()`
+ponen la línea en `PINN_ON`/`PINN_OFF` en vez de pulsar; `state_powering_up()` alimenta,
+llama siempre a `modem_pwrkey_on()` y busca el modelo hasta 15 veces cada 5 s.
+`quectel_rg255c_gl()` con `MDM_MANU_QUECTEL`/`MDM_QUECTEL_RG255C_GL` (`include/wani.h`),
+despacho propio de roaming y modo de red en `mdm_cmds_device.c`. APN de registro:
+`state_noreg()` llama a `apn_reg_context_check()` cada `NOREG_CONTEXT_SEC` (10 s) para todos
+los módems (sustituye a `mbn_check_sec`); la comprobación de PPP pasó a `mdm_ppp_start()`.
+`CREG` solo si `has2G`; `CREG`/`CEREG`/`C5GREG` en modo 2; `+C5GREG:` en `mdm_drv_flush()`.
+5G SA (PR #1): AcT 10–13, celda NR5G-SA en `AT+QENG`, `lac`/`cid` más anchos en la shmem,
+`redcap_search_timer` a 10 s, SINR de LTE escalado.
+
+**Propuestas sin decidir (2026-10-02)**, si se prueba una placa sin M.2 o se ve un apagado del
+módem al reiniciar wanvisor: (1) en placas sin M.2, pulsar solo si el módem está apagado
+(`if (pmdm->m2 || mdm_model_find (pmdm) != 0) modem_pwrkey_on (pmdm);`); (2) pedir
+`mdm1_pkey`/`mdm2_pkey` en `gpio_init()` con `mob->mdm[i].m2 ? PINN_IVAL1 : PINN_IVAL0`.
+**Sin revisar en su despacho**: IMS, ICCID, `QMBNCFG`, SMS largo (no hay `AT+QCMGS`),
+`AT+CGAUTH` (no existe; en QMI va en `qmicli`) y `AT+QUIMSLOT`.
+
 **Why:** se perdió media sesión buscando un PWRKEY que no existe por leer el Hardware Design
 equivocado. **How to apply:** antes de tocar encendido o puertos, partir de esta nota. Ver
 [[project-modem-qmi-registration]] y [[project-sava-rc2100]].
