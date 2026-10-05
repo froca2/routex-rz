@@ -181,7 +181,22 @@ Orden de trabajo:
    **comprobadas en placa por el usuario** (2026-10-05); el reenvío real se probará al
    validar la WAN por SFP, con los servidores DHCP de los routers de la oficina.
    Sin hacer: relay por multicast (`ff05::1:3` con interfaz de salida) y varios servidores.
-   Pendiente aparte: cliente DHCPv6 (no hay en la imagen; `dhcpcd` de poky, cambio Yocto).
+   Relay fusionado (PR #4).
+6. Cliente DHCPv4/DHCPv6 en la WAN Ethernet (R.56). **Hecho en la rama `wan-dhcp-client`
+   (2026-10-05), compila, sin probar en placa; necesita `dhcpcd` en la imagen** (diff de una
+   línea en `packagegroup-nox-apps.bb`, comprobado con `git apply --check`, en luna
+   `/tmp/dhcpcd-yocto.patch`; sin aplicar). wanvisor (`wan_eth.c`) lanza dhcpcd 10.0.6
+   según `wan.@ethernet[0]`: `proto static|dhcp`, `dhcp6 on` (IA_NA), `pd on` + `pd_len`
+   (IA_PD). Configuración en `/tmp/dhcpcd-sfp0.conf`; script propio
+   `/usr/bin/wan_dhcpc_hook.sh` en lugar de dhcpcd-run-hooks (solo DNS →
+   `/etc/ppp/resolv.conf`, modo auto). LAN con IPv6 `pd` → un /64 cada una (sla_id
+   consecutivo), que pone dhcpcd; dnsmasq lo anuncia con `constructor:`. Cortafuegos:
+   68 y 546 en la WAN antes de las ACL. **Arreglado de paso: `wan_eth.c` nunca marcaba
+   `configured`, así que la IP estática de la SFP no se aplicaba nunca** (afecta a la
+   validación de la WAN por SFP). Consola `wan > ethernet` pasada del modelo antiguo
+   (`interface`/`nexthop`) al real (`ip`, `dhcp6`, `pd`). Sin hacer: cliente en la WAN
+   móvil; IP estática IPv6 en la SFP (wanvisor solo aplica IPv4); con ACL de WAN activa,
+   los RA de la WAN (ICMPv6) van detrás del salto a `ACL_WAN` y se descartarían.
 
 **Prefijo del operador (DHCPv6-PD): el usuario no quiere descartarlo** (2026-10-05; ya lo
 han probado en otros equipos). Acceso a la LAN con el prefijo delegado. Lo que ya sirve: el
@@ -190,9 +205,8 @@ destino `IPv6/máscara` (`local-ipv6-dst` en `firewall-ipv6.sh` → `--dst ::10/
 en FORWARD desde la WAN), que es la solución que usaron en los otros equipos (filtrar solo la
 parte baja). Ojo: los equipos tienen que tener la parte baja estable (EUI-64, token fijo o
 DHCPv6 stateful con reserva; con privacy o stable-privacy RFC 7217 cambia con el prefijo), y
-con un PD mayor que /64 y varias LAN la máscara debe incluir los bits de subred. Falta:
-cliente DHCPv6 con PD (`dhcpcd`, puede poner un /64 en br0 por sí mismo; cambio Yocto);
-en WAN móvil, comprobar si el módem deja pasar DHCPv6 por `wwan` en raw-ip, y la parte QMI
+con un PD mayor que /64 y varias LAN la máscara debe incluir los bits de subred. Cliente
+con PD en la WAN Ethernet: punto 6. Falta en WAN móvil: comprobar si el módem deja pasar DHCPv6 por `wwan` en raw-ip, y la parte QMI
 (leer IPv6 de `--wds-get-current-settings`, dos sesiones WDS para `ipv4v6`). Alternativa sin
 PD: RFC 7278 (anunciar el `/64` del contexto PDP; una sola subred).
 
