@@ -128,8 +128,7 @@ como opcionales, solo para una salida a Internet pública.
 Orden de trabajo:
 1. Dirección/prefijo IPv6 en la LAN: `nnet_ifa_add_address()` es solo IPv4 (pasa por
    `nnet_ipmask_to_hostcidr`); falta además UCI, consola y webif (`network.@ipv6[0].enable`
-   ya existe). **Hecho en la rama `ipv6-lan` (2026-10-04), compila, sin probar en placa ni
-   fusionar**: opción UCI `ip6` (dirección con prefijo) en las secciones `switch`/`lan`,
+   ya existe). **Hecho, probado en placa y fusionado (PR #2)**: opción UCI `ip6` (dirección con prefijo) en las secciones `switch`/`lan`,
    `nnet_ifa_add_address6()`, consola (`ipv6 <on|off>`, `<iface> ipv6 <ip6/len|none>`) y
    webif (Network > LAN, tipo `cidr6` en `revalidate`). netmng ahora toma `ipv6.enable`
    como activo salvo `off`, igual que `cnf_network_ipv6_enabled()`.
@@ -182,8 +181,8 @@ Orden de trabajo:
    validar la WAN por SFP, con los servidores DHCP de los routers de la oficina.
    Sin hacer: relay por multicast (`ff05::1:3` con interfaz de salida) y varios servidores.
    Relay fusionado (PR #4).
-6. Cliente DHCPv4/DHCPv6 en la WAN Ethernet (R.56). **Hecho en la rama `wan-dhcp-client`
-   (2026-10-05), compila, sin probar en placa**; `dhcpcd` ya en la imagen (meta-noxium
+6. Cliente DHCPv4/DHCPv6 en la WAN Ethernet (R.56). **Hecho y fusionado (PR #5,
+   2026-10-05), sin probar en placa**; `dhcpcd` ya en la imagen (meta-noxium
    `55b6c64`, aplicado y subido por el usuario). wanvisor (`wan_eth.c`) lanza dhcpcd 10.0.6
    según `wan.@ethernet[0]`: `proto static|dhcp`, `dhcp6 on` (IA_NA), `pd on` + `pd_len`
    (IA_PD). Configuración en `/tmp/dhcpcd-sfp0.conf`; script propio
