@@ -137,7 +137,13 @@ Orden de trabajo:
    defecto (todo ACCEPT), mientras que el reenvío IPv6 sigue activo siempre.
 2. RA, DHCPv6 y DNS de la LAN con **dnsmasq** (sustituye a kea; ver Decisiones). **Hecho en
    la rama `ipv6-dnsmasq` (sobre `ipv6-lan`, 2026-10-05), compila, sintaxis de la
-   configuración comprobada con `dnsmasq --test` 2.90 en luna, sin probar en placa**.
+   configuración comprobada con `dnsmasq --test` 2.90 en luna. Probado en placa
+   (2026-10-05, modo noswitch): DHCPv4 en `lan3` y DNS de la LAN funcionan. Falta probar
+   la parte IPv6 (dirección LAN, RA, DHCPv6) y la webif**. Correcciones ya en la rama: pools
+   de `lan1..N` que la consola `dhcp` no guardaba (bug de origen, bucle con `brs`), índice
+   `lanN` de más en consola `dhcp`/`network`, solo las LAN del hardware (`sysi_hw_lans`) y
+   reinicio del cortafuegos al guardar el DHCP (el 67/udp sale solo en LAN con pool).
+   Ojo al probar: un PC ya conectado no pide IP hasta que reconecta o renueva.
    `netmng/dnsmasq.c` (antes `dhcp4.c`) genera un solo `/tmp/dnsmasq.conf` (enlace desde
    `/etc/dnsmasq.conf`), lo valida con `dnsmasq --test` y arranca `/etc/init.d/dnsmasq`;
    `netmng dhcp4|dhcp6|dnsmasq` lo regeneran entero. DNS: el router reenvía a resolv.conf
@@ -203,8 +209,12 @@ con la imagen nueva que `netstat -tuln` ya no muestra el 5353/udp ni el 111.
 - Selectores `br0|lan0..` fijos en la webif.
 - Parche de endurecimiento del `ntpd` de busybox: pendiente.
 - Decisión pendiente sobre el respaldo por NITZ para la hora.
-- QA de `packagegroup-nox-apps` con cligen (el usuario lo canceló) y `TMPDIR` en los
-  buildpaths de clixon.
+- QA de `packagegroup-nox-apps` con cligen: **causa encontrada (2026-10-05)**,
+  `PACKAGE_ARCH = "${MACHINE_ARCH}"` iba después de `inherit packagegroup`, así que la
+  clase lo trataba como allarch y fallaba con los paquetes renombrados (`cligen` →
+  `libcligen7.8`). Movido antes del inherit en `packagegroup-nox-apps.bb` y
+  `-bringup.bb`; aplicado en luna junto con el cambio kea→dnsmasq (`recipes-support/dnsmasq`),
+  **sin commit en meta-noxium todavía**. Queda `TMPDIR` en los buildpaths de clixon.
 
 ---
 
