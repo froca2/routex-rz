@@ -103,5 +103,5 @@ monitor de caminos (R.74). NTPv4 autenticado hecho. Nombres WAN por shmem. IPv6 
 (`memoria/project_ipv6.md`): LAN, dnsmasq en lugar de kea, relay y cliente DHCP/PD e IPv6
 estática en la SFP, todo fusionado; la LAN probada en placa, la WAN SFP se probará con los
 routers de la oficina. Cortafuegos IPv6 cerrado con IPv6
-desactivado (PR #6), sin probar en placa. SAVA-RC2100 **aparcado**. SIM TGEL con FG132-GL a la espera de
+desactivado (PR #6), probado en placa. SAVA-RC2100 **aparcado**. SIM TGEL con FG132-GL a la espera de
 Fibocom. Avahi y rpcbind fuera de la imagen (sin probar en equipo). Ver `notas/pendiente.md`.
