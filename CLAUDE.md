@@ -101,8 +101,8 @@ FRR 9.1.3 sustituye a Quagga (estáticas en `staticd`, texto nativo en base64, `
 generado: `vtysh write memory` no sirve); falta la parte modelada de OSPF/BGP, VRF (R.60) y
 monitor de caminos (R.74). NTPv4 autenticado hecho. Nombres WAN por shmem. IPv6 (red privada):
 dirección LAN (rama `ipv6-lan`) y DNS/DHCPv4/RA/DHCPv6 con dnsmasq en lugar de kea (rama
-`ipv6-dnsmasq`, sobre la anterior), **probado en placa**, pendiente de fusionar; kea fuera
-y dnsmasq dentro ya en meta-noxium (`5fefea4`, subido). `ipv6-ra` e `ipv6-dhcp` sustituidas.
+`ipv6-dnsmasq`), **probado en placa y fusionado**; kea fuera y dnsmasq dentro en
+meta-noxium (`5fefea4`). Relay DHCPv6 en la rama `dhcp6-relay`, sin probar en placa.
 Ver `pendiente.md`. SAVA-RC2100 **aparcado**. SIM TGEL con FG132-GL a la
 espera de Fibocom. Avahi y rpcbind fuera de la
 imagen (sin probar en equipo). Ver `notas/pendiente.md`.

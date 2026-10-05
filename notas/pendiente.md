@@ -140,8 +140,8 @@ Orden de trabajo:
    configuración comprobada con `dnsmasq --test` 2.90 en luna. Probado en placa
    (2026-10-05, modo noswitch, `lan3` con `fd00:13::1/64`, PC Windows): DHCPv4, DNS de la
    LAN, RA (SLAAC, ruta por defecto y DNS por RDNSS), `ping -6` y `nslookup` por IPv6, y
-   DHCPv6 stateless y stateful, todo correcto. Pendiente de fusionar: PR de `ipv6-lan` y
-   después la de `ipv6-dnsmasq`**. Ojo: con `network.@ipv6[0].enable=off` (así viene en
+   DHCPv6 stateless y stateful, todo correcto. Fusionadas en `main` (PR #2 `ipv6-lan` y
+   #3 `ipv6-dnsmasq`)**. Ojo: con `network.@ipv6[0].enable=off` (así viene en
    las configuraciones de fábrica 6.2.1) la IPv6 de la LAN no se aplica; la consola
    `network` ahora lo avisa. Correcciones ya en la rama: pools
    de `lan1..N` que la consola `dhcp` no guardaba (bug de origen, bucle con `brs`), índice
@@ -166,8 +166,17 @@ Orden de trabajo:
    `worker_qmi.sh` solo lee los datos IPv4 de `--wds-get-current-settings` e `ipv4v6` se pide
    como IPv4 (`mdm_qmi.c:pdp2qmi`; el doble stack necesita dos sesiones WDS); si son túneles
    sobre IPv4, comprobar que `vpnvisor` admite IPv6 dentro.
-5. Pendiente de R.56: relay DHCPv6 (dnsmasq lo hace: `dhcp-relay=`; falta modelarlo en
-   UCI/consola/webif) y cliente DHCPv6 (no hay en la imagen; `dhcpcd` de poky, cambio Yocto).
+5. Relay DHCPv6 (R.56). **Hecho en la rama `dhcp6-relay` (2026-10-05), compila, sintaxis
+   comprobada con `dnsmasq --test`, sin probar en placa**: `mode relay` y `relay_server`
+   (unicast IPv6) en el paquete `dhcp6`; por cada LAN con IPv6, `dhcp-relay=<IPv6 del
+   router en esa LAN>,<servidor>` más el `dhcp-range` de stateful solo para los RA (flags
+   M/O y SLAAC): en dnsmasq 2.90 el relay tiene preferencia sobre el rango en las peticiones
+   (`dhcp6.c`) y los flags del RA salen del rango (`radv.c`). Las respuestas del servidor
+   entran por conntrack (ESTABLISHED). Consola `dhcp6` (`mode relay`, `relay <ip6>`) y webif.
+   Sin hacer: relay por multicast (`ff05::1:3` con interfaz de salida), varios servidores y
+   el relay DHCPv4 (mismo `dhcp-relay=` de dnsmasq). Para probarlo hace falta un servidor
+   DHCPv6 alcanzable por rutado (p. ej. dnsmasq o kea en luna o en un PC). Pendiente aparte:
+   cliente DHCPv6 (no hay en la imagen; `dhcpcd` de poky, cambio Yocto).
 
 **Prefijo del operador (DHCPv6-PD): el usuario no quiere descartarlo** (2026-10-05; ya lo
 han probado en otros equipos). Acceso a la LAN con el prefijo delegado. Lo que ya sirve: el
