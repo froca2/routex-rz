@@ -6,7 +6,7 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
 
 ### IPv6 y DHCP (R.49, R.54-56, R.76) — ver `memoria/project_ipv6.md`
 
-- **Rama `ipv6-off-firewall` sin fusionar** (2026-10-05, compila, sin probar en placa): con
+- **`ipv6-off-firewall` fusionada** (PR #6, 2026-10-05, sin probar en placa): con
   `network.@ipv6[0].enable=off`, el cortafuegos IPv6 carga un ruleset cerrado (solo
   loopback, `/tmp/ip6tables.off.run`, también al parar el cortafuegos) en vez del de por
   defecto que lo aceptaba todo, y `net.ipv6.conf.all.forwarding=0`. Antes la LAN quedaba
