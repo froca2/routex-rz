@@ -173,10 +173,15 @@ Orden de trabajo:
    M/O y SLAAC): en dnsmasq 2.90 el relay tiene preferencia sobre el rango en las peticiones
    (`dhcp6.c`) y los flags del RA salen del rango (`radv.c`). Las respuestas del servidor
    entran por conntrack (ESTABLISHED). Consola `dhcp6` (`mode relay`, `relay <ip6>`) y webif.
-   Sin hacer: relay por multicast (`ff05::1:3` con interfaz de salida), varios servidores y
-   el relay DHCPv4 (mismo `dhcp-relay=` de dnsmasq). Para probarlo hace falta un servidor
-   DHCPv6 alcanzable por rutado (p. ej. dnsmasq o kea en luna o en un PC). Pendiente aparte:
-   cliente DHCPv6 (no hay en la imagen; `dhcpcd` de poky, cambio Yocto).
+   **Relay DHCPv4** en la misma rama: `mode` (server|relay) y `relay_server` en la sección
+   `dhcp` de `dhcp4`; `dhcp-relay=<IPv4 del router en cada LAN activa>,<servidor>`, sin
+   pools ni reservas; 67/udp abierto en todas las LAN activas (`cnf_dhcp4_relay_enabled`).
+   Consola `dhcp` (`mode`, `relay <ip>`) y webif Network > DHCP. De paso, la webif no
+   validaba los pools de las lanN (`indx` sin inicializar). Web y consola de los dos relay
+   **comprobadas en placa por el usuario** (2026-10-05); el reenvío real se probará al
+   validar la WAN por SFP, con los servidores DHCP de los routers de la oficina.
+   Sin hacer: relay por multicast (`ff05::1:3` con interfaz de salida) y varios servidores.
+   Pendiente aparte: cliente DHCPv6 (no hay en la imagen; `dhcpcd` de poky, cambio Yocto).
 
 **Prefijo del operador (DHCPv6-PD): el usuario no quiere descartarlo** (2026-10-05; ya lo
 han probado en otros equipos). Acceso a la LAN con el prefijo delegado. Lo que ya sirve: el
