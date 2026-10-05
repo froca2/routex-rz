@@ -214,7 +214,7 @@ con la imagen nueva que `netstat -tuln` ya no muestra el 5353/udp ni el 111.
   clase lo trataba como allarch y fallaba con los paquetes renombrados (`cligen` →
   `libcligen7.8`). Movido antes del inherit en `packagegroup-nox-apps.bb` y
   `-bringup.bb`; aplicado en luna junto con el cambio kea→dnsmasq (`recipes-support/dnsmasq`),
-  **sin commit en meta-noxium todavía**. Queda `TMPDIR` en los buildpaths de clixon.
+  commit `5fefea4` en meta-noxium (2026-10-05). Queda `TMPDIR` en los buildpaths de clixon.
 
 ---
 
