@@ -104,7 +104,7 @@ dirección LAN (rama `ipv6-lan`) y DNS/DHCPv4/RA/DHCPv6 con dnsmasq en lugar de 
 `ipv6-dnsmasq`), **probado en placa y fusionado**; kea fuera y dnsmasq dentro en
 meta-noxium (`5fefea4`). Relay DHCPv4 y DHCPv6 en la rama `dhcp6-relay` (web y consola
 probadas; el reenvío, al validar la WAN por SFP). Cliente DHCPv4/v6 y PD en la WAN
-Ethernet en la rama `wan-dhcp-client` (necesita `dhcpcd` en la imagen).
+Ethernet e IPv6 estática en la SFP en la rama `wan-dhcp-client` (dhcpcd ya en la imagen).
 Ver `pendiente.md`. SAVA-RC2100 **aparcado**. SIM TGEL con FG132-GL a la
 espera de Fibocom. Avahi y rpcbind fuera de la
 imagen (sin probar en equipo). Ver `notas/pendiente.md`.

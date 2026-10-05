@@ -183,9 +183,8 @@ Orden de trabajo:
    Sin hacer: relay por multicast (`ff05::1:3` con interfaz de salida) y varios servidores.
    Relay fusionado (PR #4).
 6. Cliente DHCPv4/DHCPv6 en la WAN Ethernet (R.56). **Hecho en la rama `wan-dhcp-client`
-   (2026-10-05), compila, sin probar en placa; necesita `dhcpcd` en la imagen** (diff de una
-   línea en `packagegroup-nox-apps.bb`, comprobado con `git apply --check`, en luna
-   `/tmp/dhcpcd-yocto.patch`; sin aplicar). wanvisor (`wan_eth.c`) lanza dhcpcd 10.0.6
+   (2026-10-05), compila, sin probar en placa**; `dhcpcd` ya en la imagen (meta-noxium
+   `55b6c64`, aplicado y subido por el usuario). wanvisor (`wan_eth.c`) lanza dhcpcd 10.0.6
    según `wan.@ethernet[0]`: `proto static|dhcp`, `dhcp6 on` (IA_NA), `pd on` + `pd_len`
    (IA_PD). Configuración en `/tmp/dhcpcd-sfp0.conf`; script propio
    `/usr/bin/wan_dhcpc_hook.sh` en lugar de dhcpcd-run-hooks (solo DNS →
@@ -194,9 +193,10 @@ Orden de trabajo:
    68 y 546 en la WAN antes de las ACL. **Arreglado de paso: `wan_eth.c` nunca marcaba
    `configured`, así que la IP estática de la SFP no se aplicaba nunca** (afecta a la
    validación de la WAN por SFP). Consola `wan > ethernet` pasada del modelo antiguo
-   (`interface`/`nexthop`) al real (`ip`, `dhcp6`, `pd`). Sin hacer: cliente en la WAN
-   móvil; IP estática IPv6 en la SFP (wanvisor solo aplica IPv4); con ACL de WAN activa,
-   los RA de la WAN (ICMPv6) van detrás del salto a `ACL_WAN` y se descartarían.
+   (`interface`/`nexthop`) al real (`ip`, `dhcp6`, `pd`). IPv6 estática en la SFP en la misma rama (`ip6`,
+   `gateway6`; consola `ip6 <ip6/len> [<gw6>]`; webif). **Decidido por el usuario
+   (2026-10-05)**: no hace falta cliente DHCP en la WAN móvil; se deja como está que, con ACL
+   de WAN activa, los RA de la WAN (ICMPv6) van detrás del salto a `ACL_WAN`.
 
 **Prefijo del operador (DHCPv6-PD): el usuario no quiere descartarlo** (2026-10-05; ya lo
 han probado en otros equipos). Acceso a la LAN con el prefijo delegado. Lo que ya sirve: el
