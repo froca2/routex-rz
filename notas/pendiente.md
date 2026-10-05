@@ -138,8 +138,12 @@ Orden de trabajo:
 2. RA, DHCPv6 y DNS de la LAN con **dnsmasq** (sustituye a kea; ver Decisiones). **Hecho en
    la rama `ipv6-dnsmasq` (sobre `ipv6-lan`, 2026-10-05), compila, sintaxis de la
    configuración comprobada con `dnsmasq --test` 2.90 en luna. Probado en placa
-   (2026-10-05, modo noswitch): DHCPv4 en `lan3` y DNS de la LAN funcionan. Falta probar
-   la parte IPv6 (dirección LAN, RA, DHCPv6) y la webif**. Correcciones ya en la rama: pools
+   (2026-10-05, modo noswitch, `lan3` con `fd00:13::1/64`, PC Windows): DHCPv4, DNS de la
+   LAN, RA (SLAAC, ruta por defecto y DNS por RDNSS), `ping -6` y `nslookup` por IPv6, y
+   DHCPv6 stateless y stateful, todo correcto. Pendiente de fusionar: PR de `ipv6-lan` y
+   después la de `ipv6-dnsmasq`**. Ojo: con `network.@ipv6[0].enable=off` (así viene en
+   las configuraciones de fábrica 6.2.1) la IPv6 de la LAN no se aplica; la consola
+   `network` ahora lo avisa. Correcciones ya en la rama: pools
    de `lan1..N` que la consola `dhcp` no guardaba (bug de origen, bucle con `brs`), índice
    `lanN` de más en consola `dhcp`/`network`, solo las LAN del hardware (`sysi_hw_lans`) y
    reinicio del cortafuegos al guardar el DHCP (el 67/udp sale solo en LAN con pool).
