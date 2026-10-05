@@ -93,15 +93,16 @@ Tabuladores; comentarios en castellano sin acentos. `STRNCPY`/`STRNCAT` en vez d
 webif: `cry` con comillas y `_old` desde lo guardado. Puede haber ficheros **CRLF**: un `sed`
 con `$` falla en silencio.
 
-## Estado en una línea (2026-10-04)
+## Estado en una línea (2026-10-05)
 
 Apps en GitHub (`froca2/routex-rz-apps`) con flujo de ramas y PR.
 
 FRR 9.1.3 sustituye a Quagga (estáticas en `staticd`, texto nativo en base64, `frr.conf`
 generado: `vtysh write memory` no sirve); falta la parte modelada de OSPF/BGP, VRF (R.60) y
 monitor de caminos (R.74). NTPv4 autenticado hecho. Nombres WAN por shmem. IPv6 (red privada):
-dirección LAN, RA de zebra y DHCPv6 en ramas `ipv6-lan` → `ipv6-ra` → `ipv6-dhcp`, sin
-probar en placa; **siguiente: migrar netmng de kea a dnsmasq** (diff de Yocto preparado,
-ver `pendiente.md`). SAVA-RC2100 **aparcado**. SIM TGEL con FG132-GL a la
+dirección LAN (rama `ipv6-lan`) y DNS/DHCPv4/RA/DHCPv6 con dnsmasq en lugar de kea (rama
+`ipv6-dnsmasq`, sobre la anterior), sin probar en placa; el diff de Yocto (kea fuera,
+dnsmasq dentro) va **a la vez** que esa rama. `ipv6-ra` e `ipv6-dhcp` quedan sustituidas.
+Ver `pendiente.md`. SAVA-RC2100 **aparcado**. SIM TGEL con FG132-GL a la
 espera de Fibocom. Avahi y rpcbind fuera de la
 imagen (sin probar en equipo). Ver `notas/pendiente.md`.

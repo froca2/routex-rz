@@ -135,40 +135,42 @@ Orden de trabajo:
    como activo salvo `off`, igual que `cnf_network_ipv6_enabled()`.
    Ojo, sin tocar: con `ipv6.enable=off` el cortafuegos carga el `ip6tables.up.run` por
    defecto (todo ACCEPT), mientras que el reenvío IPv6 sigue activo siempre.
-2. RA en la LAN con zebra, sin añadir `radvd`. **Hecho en la rama `ipv6-ra` (apilada sobre
-   `ipv6-lan`), compila, sin probar en placa**: `netmng/routing.c` genera en `frr.conf` un
-   bloque `interface <br0|lanN>` con `no ipv6 nd suppress-ra` e `ipv6 nd prefix <red>/<len>`
-   (`no-autoconfig` si no es /64), con nombres tomados de shmem; FRR arranca aunque no haya
-   rutas si hay RA; `netmng network restart` reinicia también routing. Sin RDNSS (DNS por RA)
-   todavía.
+2. RA, DHCPv6 y DNS de la LAN con **dnsmasq** (sustituye a kea; ver Decisiones). **Hecho en
+   la rama `ipv6-dnsmasq` (sobre `ipv6-lan`, 2026-10-05), compila, sintaxis de la
+   configuración comprobada con `dnsmasq --test` 2.90 en luna, sin probar en placa**.
+   `netmng/dnsmasq.c` (antes `dhcp4.c`) genera un solo `/tmp/dnsmasq.conf` (enlace desde
+   `/etc/dnsmasq.conf`), lo valida con `dnsmasq --test` y arranca `/etc/init.d/dnsmasq`;
+   `netmng dhcp4|dhcp6|dnsmasq` lo regeneran entero. DNS: el router reenvía a resolv.conf
+   y se reparte a sí mismo (cambio frente a kea, que repartía los DNS de la WAN leídos al
+   arrancar); solo escucha en br0/lanN. IPv6: `enable-ra` y `dhcp-range=...,constructor:<if>`
+   (toma el prefijo de la interfaz: vale para ULA y para un prefijo delegado que cambie);
+   DHCPv6 apagado → `ra-only`, stateless → `ra-stateless`, stateful → pool + `slaac`;
+   DNS por DHCPv6/RDNSS: los configurados o `[::]` (el router). Cortafuegos: 53 udp/tcp en la
+   LAN. `parsedhcp4` lee `/tmp/dnsmasq.leases` (IPv4 e IPv6). Paquete UCI `dhcp6` (sección
+   `dhcp6`: enable, mode, leasetime, pool_start, pool_end, dns_primary, dns_secondary),
+   consola `dhcp6`, webif Network > DHCPv6. **Las ramas `ipv6-ra` (RA de zebra) e
+   `ipv6-dhcp` (kea-dhcp6) quedan sustituidas**: no fusionarlas.
 3. Encaminamiento: estáticas IPv6 (hechas) u OSPFv3/BGP con FRR; OSPFv3 usa siguientes saltos
    link-local, así que los túneles no necesitan dirección global.
 4. WAN, según cómo sea la red privada (**sin saber todavía**): si es APN privada con IPv6,
    `worker_qmi.sh` solo lee los datos IPv4 de `--wds-get-current-settings` e `ipv4v6` se pide
    como IPv4 (`mdm_qmi.c:pdp2qmi`; el doble stack necesita dos sesiones WDS); si son túneles
    sobre IPv4, comprobar que `vpnvisor` admite IPv6 dentro.
-5. DHCPv6 servidor y DNS IPv6 de la LAN. **Hecho en la rama `ipv6-dhcp` (apilada sobre
-   `ipv6-ra`), compila, sin probar en placa**: `netmng/dhcp6.c` genera `kea-dhcp6` (ya
-   estaba en la imagen) para las LAN con IPv6, lo valida con `kea-dhcp6 -t`; modo
-   stateless o stateful (pool = parte de host, por defecto `::1000-::1fff`, sobre cada
-   prefijo); paquete UCI `dhcp6` (sección `dhcp6`: enable, mode, leasetime, pool_start,
-   pool_end, dns_primary, dns_secondary). Los RA llevan flag O/M y `ipv6 nd rdnss` con los
-   DNS IPv6 (configurados o, si no, los IPv6 de resolv.conf; hoy la WAN solo da IPv4, así
-   que los equipos siguen con el DNS IPv4 de DHCPv4). `netmng/lan6.c` reúne lo común a RA y
-   DHCPv6. `cnf_dhcp6_enabled()` ya lee la configuración (abre el 547/udp). Consola
-   `dhcp6` y webif Network > DHCPv6. Relay y cliente DHCPv6 siguen pendientes (no hay
-   cliente en la imagen: `busybox-udhcpc` es solo IPv4; el relay no lo trae kea).
+5. Pendiente de R.56: relay DHCPv6 (dnsmasq lo hace: `dhcp-relay=`; falta modelarlo en
+   UCI/consola/webif) y cliente DHCPv6 (no hay en la imagen; `dhcpcd` de poky, cambio Yocto).
 
-**Opción futura: prefijo del operador** (para acceder a la LAN con direcciones del operador;
-depende de que el operador dé IPv6, PD y si el prefijo es fijo — **preguntar**). En la LAN
-cambia poco (`nnet_ifa_add_address6`, RA y cortafuegos sirven), pero el prefijo pasa a ser
-dinámico: lo aplicaría wanvisor al subir/bajar la WAN y retirando el viejo, no netmng al
-arrancar. Dos vías: DHCPv6-PD (prefijo aparte encaminado al router; varias subredes; exige
-cliente con PD en la imagen, p.ej. `odhcp6c`, cambio Yocto) o RFC 7278 (anunciar en la LAN
-el `/64` del contexto PDP; una sola subred; no pide nada al operador salvo IPv6). En ambos
-casos la parte QMI se vuelve obligatoria (leer IPv6 de `--wds-get-current-settings`, dos
-sesiones WDS para `ipv4v6`), y con prefijo variable el RA de zebra hay que regenerarlo
-(o `radvd` con `Base6Interface`) y el acceso desde fuera pediría DDNS con AAAA.
+**Prefijo del operador (DHCPv6-PD): el usuario no quiere descartarlo** (2026-10-05; ya lo
+han probado en otros equipos). Acceso a la LAN con el prefijo delegado. Lo que ya sirve: el
+`constructor:` de dnsmasq sigue al prefijo de la interfaz, y el cortafuegos IPv6 ya acepta
+destino `IPv6/máscara` (`local-ipv6-dst` en `firewall-ipv6.sh` → `--dst ::10/::ffff:ffff:ffff:ffff`
+en FORWARD desde la WAN), que es la solución que usaron en los otros equipos (filtrar solo la
+parte baja). Ojo: los equipos tienen que tener la parte baja estable (EUI-64, token fijo o
+DHCPv6 stateful con reserva; con privacy o stable-privacy RFC 7217 cambia con el prefijo), y
+con un PD mayor que /64 y varias LAN la máscara debe incluir los bits de subred. Falta:
+cliente DHCPv6 con PD (`dhcpcd`, puede poner un /64 en br0 por sí mismo; cambio Yocto);
+en WAN móvil, comprobar si el módem deja pasar DHCPv6 por `wwan` en raw-ip, y la parte QMI
+(leer IPv6 de `--wds-get-current-settings`, dos sesiones WDS para `ipv4v6`). Alternativa sin
+PD: RFC 7278 (anunciar el `/64` del contexto PDP; una sola subred).
 
 Ya preparado para IPv6: cortafuegos `ip6tables` (ICMPv6 en INPUT, FORWARD en DROP con reglas
 WAN->LAN de `firewall-ipv6.sh`, ACL de las dos familias), SNMP (`udp6`), dropbear, ntpd.
@@ -213,11 +215,11 @@ con la imagen nueva que `netstat -tuln` ya no muestra el 5353/udp ni el 111.
   (2.90, meta-networking, con parches de CVE de 2026) cubre todo en unos cientos de KB, y
   como proxy DNS da a la LAN un DNS IPv6 (el router) aunque la WAN solo dé DNS IPv4. ISC
   dhcp descartado (EOL 2022), odhcpd descartado (depende de ubus/UCI de OpenWrt). Cliente
-  DHCPv6, si hace falta: `dhcpcd` (poky). **Pendiente**: aplicar el diff de Yocto (kea
+  DHCPv6, si hace falta: `dhcpcd` (poky). Los RA también los hace dnsmasq (no zebra) desde
+  el 2026-10-05, por el prefijo delegado. **Pendiente**: aplicar el diff de Yocto (kea
   fuera, dnsmasq dentro con `PACKAGECONFIG = "dhcp dhcp6 inotify loop no-id"` e
-  `INITSCRIPT_PARAMS = "disable"`) **a la vez** que la migración de `netmng` (dhcp4.c y
-  dhcp6.c a dnsmasq), o la imagen se queda sin DHCPv4. La UCI, la consola y la webif no
-  cambian.
+  `INITSCRIPT_PARAMS = "disable"`; parche en luna `/tmp/dnsmasq-yocto.patch`) **a la vez**
+  que la rama `ipv6-dnsmasq`, o la imagen se queda sin DHCPv4. La UCI no cambia.
 
 - **FRR en vez de Quagga**, estáticas en `staticd`, y "modo experto" en base64 antes que la
   parte modelada: ver `trabajo-hecho.md` §1. El motivo del base64 es que cabe en una opción
