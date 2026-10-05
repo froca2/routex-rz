@@ -25,6 +25,10 @@ el visto bueno del usuario. El usuario puede hacer commit directo en `main`. No 
 la VM ni en FOX-PC-05: la PR se abre con el enlace que imprime `git push` o desde la web.
 Antes de citar o parchear código: `git pull` (o `git fetch` + mirar la rama que toque).
 
+**Colaborador:** Nacho (GitHub `NachoNoxium`), invitado al repo en octubre de 2026. Trabaja
+en sus propias ramas (la primera, `ipsec-netmng`, ver [[project-ipsec]]). Al revisar sus ramas:
+comprobar que el commit incluye los ficheros nuevos y que la rama está al día con `main`.
+
 **`.gitignore`:** `build/`, `output/`, `*.o`. Cada app deja sus binarios en su `output/`;
 comprobado con `make all` (RZ/G2UL) y `git status` limpio. **No poner `*.d`**: casa con los
 directorios de fuentes `init.d`, `etc-init.d`, `etc-pam.d` (pasó en el primer commit,

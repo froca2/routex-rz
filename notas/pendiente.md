@@ -25,6 +25,16 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
   - Si IPv6 viene activado de fábrica (las configuraciones 6.2.1 lo traen a `off`).
 - **Menores**: relay por multicast (`ff05::1:3`) y varios servidores de relay.
 
+### IPsec (R.67-71, R.82) — ver `memoria/project_ipsec.md`
+
+- **Rama `ipsec-netmng` (Nacho)**: a la espera de que suba la librería `pem`
+  (`zlib/source/pem/`, `include/pem_n.h`, sin ella no compila) y los arreglos de la revisión
+  del 2026-10-05 (documento «Revisión de netmng/ipsec.c»). Después: compilar `zlib`,
+  `netmng` y `console` en la VM y probar en el equipo con la lista «Cómo probarlo».
+- **Sin decidir**: `vpnvisor` (IKEv2/DMVPN) usa `stroke`, que no está en la imagen →
+  pasarlo a `swanctl`/`vici` o meter `stroke` con un bbappend.
+- Kernel (con la fase B): `XFRM_INTERFACE` y, si la CPU lo tiene, AES/SHA ARMv8 CE.
+
 ### FRR (R.54, R.55, R.60, R.74) — ver `memoria/project_frr_routing.md`
 
 Falta la parte modelada de OSPF/BGP (hoy solo el "modo experto" en base64), VRF (R.60) y el
@@ -69,7 +79,6 @@ out-of-band). Lista en `memoria/project_functional_requirements.md`.
 
 ### Cosas pequeñas apuntadas
 
-- Repo de las apps: que el usuario invite a su colaborador.
 - `AT+CEMODE` no se usa en ninguna parte del árbol.
 - `wanvisor/source/wan_eth.c` — `simActive = 1` escrito a mano.
 - `ztest.c` — mezcla convenciones de numeración de SIM.
