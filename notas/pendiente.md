@@ -28,8 +28,14 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
 ### IPsec (R.67-71, R.82) — ver `memoria/project_ipsec.md`
 
 - **Fusionado (PR #8, 2026-10-06)**: lo de Nacho + cierre de la revisión + interfaces XFRM
-  `ipsecN` con rutas en staticd. **Probar en placa** con la lista de `project_ipsec.md`
-  (y «Cómo probarlo» del documento de revisión), contra un extremo por políticas.
+  `ipsecN` con rutas en staticd. Un túnel PSK **sube en placa**. **Nacho verifica el resto**
+  con la lista de `project_ipsec.md` (CHILD_SA única, `ipsec1`, ruta, stop, DPD, RSA/CA,
+  web) y «Cómo probarlo» del documento de revisión.
+- **Rama `webif-ipsec`** (`05dacd3`): página VPN > IPsec nueva y consola alineada (máx. 3
+  túneles, crosscheck). Abrir PR
+  (https://github.com/froca2/routex-rz-apps/pull/new/webif-ipsec), probar en navegador y
+  fusionar.
+- Si `--list-sas` muestra CHILD_SA duplicadas: quitar el `swanctl -i` de `do_ipsec_up`.
 - Syslog no se reinicia si solo cambian sus certificados (`pem_save` no dice si reescribió).
 - INPUT desde `ipsecN` al router (para OSPF/BGP por IPsec).
 - Kernel: AES/SHA ARMv8 CE si `/proc/cpuinfo` lo confirma.
@@ -40,8 +46,9 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
 - **Fase 0 fusionada** (PR #7 GRE en staticd, PR #8 IPsec por XFRM): falta probarla en
   placa (GRE: ruta `proto static`, cae y vuelve con `ip link set tun_gre0 down/up`).
 - Fases 1-3: pathvisor `icmp`/`tcp` → RTT y pérdida → BFD y webif.
-- Quitar restos de vpnvisor: páginas `vpn-ikev2.sh`/`vpn-dmvpn.sh`, `mod_dmvpn` y el
-  `/etc/init.d/vpnvisor` de `apply.sh`.
+- Quitar restos de vpnvisor: DMVPN entero (página `vpn-dmvpn.sh`, consola `mod_dmvpn`, el
+  caso `dmvpn` de `apply.sh` y la parte DMVPN de `status-vpn.sh`) y el propio `vpnvisor/`
+  del repo. La página IKEv2 y el caso `ikev2` ya salen en la rama `webif-ipsec`.
 
 ### FRR (R.54, R.55, R.60) — ver `memoria/project_frr_routing.md`
 

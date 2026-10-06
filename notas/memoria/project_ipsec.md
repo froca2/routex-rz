@@ -1,6 +1,6 @@
 ---
 name: project-ipsec
-description: IPsec (R.67-71, R.82) — swanctl sin stroke; netmng/ipsec.c con interfaces XFRM ipsecN y rutas en staticd, fusionado (PR #8, con lo de Nacho); sin probar en placa
+description: IPsec (R.67-71, R.82) — swanctl sin stroke; netmng/ipsec.c con interfaces XFRM ipsecN y rutas en staticd (PR #8); túnel PSK sube en placa, resto lo verifica Nacho; webif nueva en rama webif-ipsec
 metadata:
   type: project
 ---
@@ -55,11 +55,33 @@ ver [[project-pathvisor]]. Las páginas webif `vpn-ikev2.sh`/`vpn-dmvpn.sh` y el
   charon con `execl`; log de charon a syslog nivel 1. Consola: `authpsk` sin `"` ni `\`,
   PSK mostrada `********`, crosscheck que impide guardar un túnel PSK habilitado sin PSK.
 
-**Prueba en placa (pendiente)**: `ip -d link show ipsec1` (`xfrm if_id 0x1`), ruta en
-`frr.conf` y `proto static`, ping LAN↔LAN, `swanctl --list-sas`; extremo remoto por
-políticas; `netmng ipsec stop` sin `ipsec1`, ruta ni charon; `conf.d` en `-rw-------` y nada
-en `/tmp`; DPD; PSK cifrada; RSA/CA con `swanctl --list-creds`. Riesgo: `ip link add … type
-xfrm` sin `dev` no probado (si falla, syslog `cannot create interface ipsecN`).
+**En placa (2026-10-06)**: un túnel PSK iniciado desde el Routex **sube** (el primer
+intento fallaba por configuración del extremo, no del código). En el log: `tunnel1.conf` y
+`strongswan.conf` reescritos, charon arranca, carga `conn-tun1` y la PSK, inicia, y
+`frr.conf` se regenera. Visto también: la conexión se inicia dos veces (`start_action=start`
+al cargar + el `swanctl -i` en segundo plano; charon lo junta en el mismo IKE_SA); un
+`error writing to socket: Operation not permitted` puntual mientras `apply.sh` reinicia el
+cortafuegos; el plugin `resolve` de charon escribiría `/etc/resolv.conf` si el extremo
+mandara DNS (no se piden).
+
+**Pendiente de verificar en placa — lo hace Nacho**: `swanctl --list-sas` con una sola
+CHILD_SA y `if_id` (si hay dos, quitar el `swanctl -i`); `ip -d link show ipsec1`
+(`xfrm if_id 0x1`, MTU 1400: confirma `ip link add … type xfrm` sin `dev`); ruta por
+`ipsec1` con `proto static` y ping LAN↔LAN; extremo remoto por políticas; `netmng ipsec
+stop` sin `ipsec1`, ruta ni charon; `conf.d` en `-rw-------` y nada en `/tmp`; DPD; PSK
+cifrada; RSA/CA con `swanctl --list-creds`; túnel creado desde la web.
+
+**Rama `webif-ipsec`** (`05dacd3`, 2026-10-06, sin PR todavía, sin probar en navegador):
+página VPN > IPsec (`vpn-ipsec.sh`) sobre el paquete `ipsec` de la consola, hasta 3 túneles;
+PSK cifrada con el patrón `_old`; certificados y clave cargados desde fichero PEM y nunca
+enviados al navegador; tipos nuevos de `revalidate` (`ipsec-name`, `ipsec-remotehost`,
+`ipsec-psk`, `ipsec-id`, `ipsec-cipher`, `pem`) con los `chk_is_ipsec_*` de `chk_n.h`;
+`apply.sh` con el caso `ipsec` (netmng ipsec + firewall) y sin `ikev2`; Estado > VPN con
+`swanctl --list-sas`. Fuera `vpn-ikev2.sh`. Consola: máximo 3 túneles (antes 4, y con un
+cuarto netmng no arrancaba ninguno), `cipher <num>` sin desbordar, `monitorization` solo
+none|dpd, y `mod_crosscheck` con las mismas reglas que la web (red remota en modo túnel,
+host remoto con autostart, red local con localaccess, ID/certificados/clave en RSA/CA).
+Los túneles se renumeran al borrar uno (orden de las secciones), igual que en la consola.
 
 **Pendiente**: `syslog_restart.c` no reinicia syslog si solo cambian los PEM (`pem_save` no
 dice si reescribió); reglas de INPUT para lo que llega por `ipsecN` al router (necesarias
