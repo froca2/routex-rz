@@ -15,5 +15,5 @@
 - [Módem en modo QMI](project_modem_qmi_registration.md) — auth/ip-type en la llamada QMI; el MBN borra el contexto al cambiar de SIM; una SIM concreta no registra con este módulo (aparcado)
 - [Quectel RG255C-GL](project_rg255c.md) — M.2 con FULL_CARD_POWER_OFF# por nivel (mdm_m2 por placa); kernel con qmi_wwan de serie; CREG no existe; AT probados; 5G SA RedCap (sin NSA), PR #1
 - [IPv6 y DHCP con dnsmasq](project_ipv6.md) — LAN (ip6/pd), dnsmasq en vez de kea (DNS, DHCPv4, RA, DHCPv6, relay), dhcpcd en la WAN SFP (PD, IPv6 estática); qué falta probar
-- [IPsec](project_ipsec.md) — swanctl sin stroke; interfaces XFRM ipsecN y rutas en staticd (PR #8); túnel PSK sube en placa, resto lo verifica Nacho; webif nueva en rama webif-ipsec
-- [pathvisor](project_pathvisor.md) — monitor de caminos (R.74), hasta 8, sustituye a vpnvisor; fases 0-3; fase 0 fusionada (PR #7 y #8), sin probar en placa
+- [IPsec](project_ipsec.md) — swanctl sin stroke; interfaces XFRM ipsecN y rutas en staticd (PR #8); túnel PSK sube en placa, resto lo verifica Nacho; webif nueva fusionada (PR #9), DPD renombrado
+- [pathvisor](project_pathvisor.md) — monitor de caminos (R.74), hasta 8, sustituye a vpnvisor; sonda en pathvisor, acción en el objeto; fase 0 fusionada, fase 1 en rama pathvisor; sin probar en placa

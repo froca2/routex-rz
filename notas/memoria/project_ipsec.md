@@ -1,6 +1,6 @@
 ---
 name: project-ipsec
-description: IPsec (R.67-71, R.82) — swanctl sin stroke; netmng/ipsec.c con interfaces XFRM ipsecN y rutas en staticd (PR #8); túnel PSK sube en placa, resto lo verifica Nacho; webif nueva en rama webif-ipsec
+description: IPsec (R.67-71, R.82) — swanctl sin stroke; netmng/ipsec.c con interfaces XFRM ipsecN y rutas en staticd (PR #8); túnel PSK sube en placa, resto lo verifica Nacho; webif nueva fusionada (PR #9), DPD renombrado
 metadata:
   type: project
 ---
@@ -71,7 +71,11 @@ CHILD_SA y `if_id` (si hay dos, quitar el `swanctl -i`); `ip -d link show ipsec1
 stop` sin `ipsec1`, ruta ni charon; `conf.d` en `-rw-------` y nada en `/tmp`; DPD; PSK
 cifrada; RSA/CA con `swanctl --list-creds`; túnel creado desde la web.
 
-**Rama `webif-ipsec`** (`05dacd3`, 2026-10-06, sin PR todavía, sin probar en navegador):
+**Página web IPsec — fusionada (PR #9, `149cfa6`, 2026-10-06), sin probar en navegador.**
+Último commit (`cab6cae`): "Monitoring" pasa a llamarse **DPD** (consola `dpd on|off`, que
+sigue aceptando `monitorization none|dpd` sin listarlo; webif con checkbox); en UCI no
+cambia. "Monitor" queda para pathvisor: `option monitor` en el túnel lo reinicia al caer
+(rama `pathvisor`, ver [[project-pathvisor]]). Contenido de la rama `webif-ipsec`:
 página VPN > IPsec (`vpn-ipsec.sh`) sobre el paquete `ipsec` de la consola, hasta 3 túneles;
 PSK cifrada con el patrón `_old`; certificados y clave cargados desde fichero PEM y nunca
 enviados al navegador; tipos nuevos de `revalidate` (`ipsec-name`, `ipsec-remotehost`,

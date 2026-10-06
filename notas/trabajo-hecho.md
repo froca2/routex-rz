@@ -266,3 +266,13 @@ Detalle en `memoria/project_ipsec.md` y `memoria/project_pathvisor.md`.
   y en la consola PSK sin `"`/`\`, `********` y crosscheck de PSK.
 - **Decisión**: `vpnvisor` se descarta y lo sustituye `pathvisor` (hasta 8 monitores).
 - **Estado**: compilado con `-Werror`, **sin probar en placa**.
+
+## 11. Página web IPsec y fase 1 de pathvisor (R.67-69, R.74, 2026-10-06)
+
+- **Webif IPsec** (PR #9): página VPN > IPsec nueva; "Monitoring" pasa a "DPD" en consola
+  y webif (UCI igual) para dejar "Monitor" a pathvisor.
+- **pathvisor fase 1** (rama `pathvisor`, `6cbe77d`, sin fusionar): demonio con sondas
+  `icmp`/`tcp` (`keep`), estado en shmem, `netmng monitor up|down|apply`, estáticas con
+  `distance` y `monitor` retiradas/repuestas en caliente con `vtysh`, reinicio de túneles
+  IPsec con `monitor`, menú de consola. Detalle en `memoria/project_pathvisor.md`.
+- **Estado**: compilado con `-Werror`, **sin probar en placa**.

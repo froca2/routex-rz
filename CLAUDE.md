@@ -100,9 +100,10 @@ Apps en GitHub (`froca2/routex-rz-apps`) con flujo de ramas y PR.
 FRR 9.1.3 sustituye a Quagga (estáticas en `staticd`, texto nativo en base64, `frr.conf`
 generado: `vtysh write memory` no sirve); falta la parte modelada de OSPF/BGP y VRF (R.60).
 IPsec (`memoria/project_ipsec.md`): swanctl, interfaces XFRM `ipsecN` y rutas de GRE e IPsec
-en staticd, fusionado (PR #7 y #8); un túnel PSK sube en placa, el resto lo verifica Nacho; página web nueva en la rama `webif-ipsec`; `vpnvisor` descartado, el
-monitor de caminos (R.74) será `pathvisor` (`memoria/project_pathvisor.md`, fase 1 por
-empezar). NTPv4 autenticado hecho. Nombres WAN por shmem. IPv6 y DHCP
+en staticd, fusionado (PR #7 y #8); un túnel PSK sube en placa, el resto lo verifica Nacho;
+página web fusionada (PR #9, sin probar en navegador). `vpnvisor` descartado; el monitor de
+caminos (R.74) es `pathvisor` (`memoria/project_pathvisor.md`): fase 1 en la rama
+`pathvisor`, compilada, sin PR fusionada ni probar en placa. NTPv4 autenticado hecho. Nombres WAN por shmem. IPv6 y DHCP
 (`memoria/project_ipv6.md`): LAN, dnsmasq en lugar de kea, relay y cliente DHCP/PD e IPv6
 estática en la SFP, todo fusionado; la LAN probada en placa, la WAN SFP se probará con los
 routers de la oficina. Cortafuegos IPv6 cerrado con IPv6

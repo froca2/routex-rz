@@ -31,10 +31,8 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
   `ipsecN` con rutas en staticd. Un túnel PSK **sube en placa**. **Nacho verifica el resto**
   con la lista de `project_ipsec.md` (CHILD_SA única, `ipsec1`, ruta, stop, DPD, RSA/CA,
   web) y «Cómo probarlo» del documento de revisión.
-- **Rama `webif-ipsec`** (`05dacd3`): página VPN > IPsec nueva y consola alineada (máx. 3
-  túneles, crosscheck). Abrir PR
-  (https://github.com/froca2/routex-rz-apps/pull/new/webif-ipsec), probar en navegador y
-  fusionar.
+- **Página web IPsec fusionada** (PR #9, 2026-10-06; "Monitoring" pasa a "DPD" en consola
+  y webif): falta probarla en navegador.
 - Si `--list-sas` muestra CHILD_SA duplicadas: quitar el `swanctl -i` de `do_ipsec_up`.
 - Syslog no se reinicia si solo cambian sus certificados (`pem_save` no dice si reescribió).
 - INPUT desde `ipsecN` al router (para OSPF/BGP por IPsec).
@@ -45,10 +43,15 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
 `vpnvisor` descartado; demonio nuevo `pathvisor`, hasta 8 monitores, sin conmutación de SIM.
 - **Fase 0 fusionada** (PR #7 GRE en staticd, PR #8 IPsec por XFRM): falta probarla en
   placa (GRE: ruta `proto static`, cae y vuelve con `ip link set tun_gre0 down/up`).
-- Fases 1-3: pathvisor `icmp`/`tcp` → RTT y pérdida → BFD y webif.
+- **Fase 1 en la rama `pathvisor`** (`6cbe77d`, compilada con `-Werror`, sin probar):
+  demonio, shmem, `netmng monitor up|down|apply`, `distance`/`monitor` en estáticas,
+  `monitor` en túneles IPsec y consola. Abrir PR
+  (https://github.com/froca2/routex-rz-apps/pull/new/pathvisor), probar en placa con la
+  lista de `project_pathvisor.md` y fusionar.
+- Fases 2-3: RTT y pérdida → BFD y webif.
 - Quitar restos de vpnvisor: DMVPN entero (página `vpn-dmvpn.sh`, consola `mod_dmvpn`, el
   caso `dmvpn` de `apply.sh` y la parte DMVPN de `status-vpn.sh`) y el propio `vpnvisor/`
-  del repo. La página IKEv2 y el caso `ikev2` ya salen en la rama `webif-ipsec`.
+  del repo. La página IKEv2 y el caso `ikev2` ya salieron (PR #9).
 
 ### FRR (R.54, R.55, R.60) — ver `memoria/project_frr_routing.md`
 
