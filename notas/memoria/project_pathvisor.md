@@ -83,6 +83,26 @@ renumeran. En IPsec el DPD (`monitorization none|dpd` en UCI) se llama **"DPD"**
   opciones nuevas al guardar (modifica sección a sección).
 - **Sin decidir**: no se mira `wani_wan_is_up()` (una sonda por una WAN caída falla y ya).
 
+**Montaje de prueba (acordado 2026-10-06; VMs de Nacho, se monta el 2026-10-07).** Placa
+con la fase 1 instalada (paquete de la rama, reiniciada: zinit arranca pathvisor, "0
+monitors configured"). WAN = SFP (no convive con `wwan0`): `sfp0` 172.16.0.1/24, gw
+172.16.0.2, puesta **solo en running** (`/etc/config` → `/tmp/axom/config_0`) con
+`uci set wan.wan.type=ethernet` y `wan.@ethernet[0].ip/netmask/gateway` + `netmng wan
+restart`; al reiniciar sin guardar vuelve a la móvil. Gestión por `lan3` 192.168.13.1
+(`ssh -i root-key root@192.168.13.1`; las contraseñas de consola no las teclea Claude).
+SFP → switch (FO) → PC de VMs (Ubuntu 24 con swanctl, en bridge):
+- VM-A 172.16.0.2, `dum0` con 10.20.0.1/24 y 10.30.0.1/24; VM-B 172.16.0.3, `dum0` con
+  10.20.0.1/24 (`ip link add dum0 type dummy`…). Sin ruta de vuelta: la placa hace
+  MASQUERADE por la WAN. Cortes con `ip link set IF down` dentro de la VM.
+- **Prueba 1 (cambio de camino)**: monitor `vma` icmp 172.16.0.2 `iface sfp0`
+  `interval 2`; ruta 10.20.0.0/24 via .2 `monitor vma`; respaldo via .3 `distance 50`.
+  Apagar VM-A → en ~6 s la ruta pasa a .3; encender → vuelve; con VM-A apagada `netmng
+  routing stop`/`start` no la devuelve; parar pathvisor la repone.
+- **Prueba 2 (IPsec)**: túnel 1 PSK placa↔VM-A, `remote_subnet 10.30.0.0/24`, DPD off,
+  `monitor tun` (icmp 10.30.0.1 `iface ipsec1` `retry 60`). En VM-A `swanctl --terminate`
+  o `ip xfrm state flush` → pathvisor reinicia el túnel. Falta el `swanctl.conf` de VM-A:
+  mirar antes qué identidades y selectores genera la placa (`tunnel1.conf`).
+
 **Probar en placa (fase 1)**: `vtysh -c` con varios comandos separados por salto de línea y
 que `no ip route RED GW [IF] DIST` retire exactamente esa ruta; monitor `icmp` por
 `ipsec1` + dos estáticas al mismo destino (una con `monitor`, otra con más distancia por la

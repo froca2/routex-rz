@@ -48,7 +48,12 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
   `monitor` en túneles IPsec y consola. Abrir PR
   (https://github.com/froca2/routex-rz-apps/pull/new/pathvisor), probar en placa con la
   lista de `project_pathvisor.md` y fusionar.
+  **Montaje para mañana (2026-10-07)** con las VMs de Nacho: ver «Montaje de prueba» en
+  `project_pathvisor.md`. La placa queda con WAN SFP solo en running (reinicio → móvil).
 - Fases 2-3: RTT y pérdida → BFD y webif.
+- wanvisor al arrancar: `mdm1: mdm_keep_init failed, WAN sin keepalive` (visto
+  2026-10-06, ajeno a pathvisor). Mirar por qué: ¿`keep` con nombre (`google.com`) en vez
+  de IP? `keep_init` solo acepta IPs.
 - Quitar restos de vpnvisor: DMVPN entero (página `vpn-dmvpn.sh`, consola `mod_dmvpn`, el
   caso `dmvpn` de `apply.sh` y la parte DMVPN de `status-vpn.sh`) y el propio `vpnvisor/`
   del repo. La página IKEv2 y el caso `ikev2` ya salieron (PR #9).
