@@ -1,6 +1,6 @@
 ---
 name: project-pathvisor
-description: pathvisor — demonio nuevo de vigilancia de caminos (R.74), hasta 8 monitores; sustituye a vpnvisor; fases 0-3; fase 0 en curso (XFRM_INTERFACE hecho, GRE a staticd en rama)
+description: pathvisor — demonio nuevo de vigilancia de caminos (R.74), hasta 8 monitores; sustituye a vpnvisor; fases 0-3; fase 0 fusionada (XFRM, GRE e IPsec en staticd), falta probarla en placa
 metadata:
   type: project
 ---
@@ -34,17 +34,16 @@ acciones por umbral, p.ej. cambiar el tráfico de camino. Diseño acordado en la
   webif y SNMP (R.59); cambios a syslog.
 
 **Fases**
-- **0**: arreglos de `netmng/ipsec.c` (rama `ipsec-netmng` de Nacho, ver [[project-ipsec]]);
-  `CONFIG_XFRM_INTERFACE=m` en `meta-noxium/.../routex_defconfig` (**hecho** 2026-10-06,
-  imagen reconstruida); rutas de GRE a staticd (rama **`gre-staticd`**, `a65fde4`, compila,
-  **sin probar en placa**); `ipsec.c` a interfaces XFRM y sus rutas a staticd (pendiente,
-  después de Nacho).
+- **0 — hecha en código, sin probar en placa** (2026-10-06):
+  `CONFIG_XFRM_INTERFACE=m` en `meta-noxium/.../routex_defconfig`, imagen reconstruida;
+  rutas de GRE a staticd (PR #7); arreglos de `netmng/ipsec.c` e IPsec por interfaces
+  XFRM `ipsecN` con sus rutas en staticd (PR #8, ver [[project-ipsec]]).
 - **1**: pathvisor con `icmp`/`tcp`, acciones sobre estáticas y reinicio de IPsec, UCI,
   consola, estado en shmem.
 - **2**: umbrales de RTT y pérdida (ampliar `keep`).
 - **3**: `bfd` vía FRR y webif.
 
-**Rama `gre-staticd`**: `gre_frr_routes()` en `gre.c` escribe `ip route RED tun_greN` en
+**GRE en staticd** (PR #7, `a65fde4`): `gre_frr_routes()` en `gre.c` escribe `ip route RED tun_greN` en
 `frr.conf` (ruta por interfaz: staticd la instala cuando aparece el túnel); 
 `gre_service_start()` regenera `frr.conf` (la webif aplica GRE con `bridge restart`, la
 consola con `gre restart`), también con GRE deshabilitado. Las rutas GRE no dependen de la

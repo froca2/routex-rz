@@ -27,20 +27,18 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
 
 ### IPsec (R.67-71, R.82) — ver `memoria/project_ipsec.md`
 
-- **Rama `ipsec-netmng` (Nacho)**: a la espera de que suba la librería `pem`
-  (`zlib/source/pem/`, `include/pem_n.h`, sin ella no compila) y los arreglos de la revisión
-  del 2026-10-05 (documento «Revisión de netmng/ipsec.c»). Después: compilar `zlib`,
-  `netmng` y `console` en la VM y probar en el equipo con la lista «Cómo probarlo».
-- Después de Nacho: `ipsec.c` a interfaces XFRM (`ipsecN`) con sus rutas en staticd (fase 0
-  de pathvisor). `CONFIG_XFRM_INTERFACE=m` ya está en la imagen (2026-10-06).
+- **Fusionado (PR #8, 2026-10-06)**: lo de Nacho + cierre de la revisión + interfaces XFRM
+  `ipsecN` con rutas en staticd. **Probar en placa** con la lista de `project_ipsec.md`
+  (y «Cómo probarlo» del documento de revisión), contra un extremo por políticas.
+- Syslog no se reinicia si solo cambian sus certificados (`pem_save` no dice si reescribió).
+- INPUT desde `ipsecN` al router (para OSPF/BGP por IPsec).
 - Kernel: AES/SHA ARMv8 CE si `/proc/cpuinfo` lo confirma.
 
 ### pathvisor, monitor de caminos (R.74) — ver `memoria/project_pathvisor.md`
 
 `vpnvisor` descartado; demonio nuevo `pathvisor`, hasta 8 monitores, sin conmutación de SIM.
-- **Fase 0**: rama **`gre-staticd`** (`a65fde4`, rutas GRE en staticd) compilada, falta
-  probar en placa y abrir la PR
-  (https://github.com/froca2/routex-rz-apps/pull/new/gre-staticd); IPsec por XFRM tras Nacho.
+- **Fase 0 fusionada** (PR #7 GRE en staticd, PR #8 IPsec por XFRM): falta probarla en
+  placa (GRE: ruta `proto static`, cae y vuelve con `ip link set tun_gre0 down/up`).
 - Fases 1-3: pathvisor `icmp`/`tcp` → RTT y pérdida → BFD y webif.
 - Quitar restos de vpnvisor: páginas `vpn-ikev2.sh`/`vpn-dmvpn.sh`, `mod_dmvpn` y el
   `/etc/init.d/vpnvisor` de `apply.sh`.

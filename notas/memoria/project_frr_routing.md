@@ -51,8 +51,8 @@ LAN se dejan ignorados a propósito para que un RA ajeno no instale una ruta por
 
 **Pendiente:** probar en placa lo anterior, la parte modelada, y tener en cuenta R.60 (VRF) y R.74
 (`bfdd` para detección de caída de camino). R.74 lo llevará `pathvisor`, ver
-[[project-pathvisor]]; las rutas de los túneles GRE pasan a `frr.conf` en la rama
-`gre-staticd`.
+[[project-pathvisor]]. Las rutas de los túneles GRE (`tun_greN`, PR #7) e IPsec (`ipsecN`,
+PR #8) también van en `frr.conf`, en bloques propios que no dependen de la LAN.
 
 **Why:** `frr.conf` pasa a ser generado: lo guardado con `vtysh write memory` se pierde al
 regenerar. `zebra`, `staticd` y `mgmtd` arrancan siempre (`frrcommon.sh`).

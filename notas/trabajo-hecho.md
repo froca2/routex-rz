@@ -1,4 +1,4 @@
-# Trabajo hecho (sesiones del 2026-09-11 al 2026-10-05)
+# Trabajo hecho (sesiones del 2026-09-11 al 2026-10-06)
 
 Rutas de apps relativas a `/home/noxium/sbox/apps` en la VM (hoy clon del repo `froca2/routex-rz-apps` de GitHub).
 Rutas de Yocto relativas a `/nox/yocto-routex-rz6` en luna.
@@ -250,3 +250,19 @@ IPv6 estática en la WAN SFP. PR #2 a #5 de `froca2/routex-rz-apps`; en meta-nox
 guardaba, índice `lanN` de más en consola `dhcp`/`network`, la webif no validaba los pools
 de las lanN, `wan_eth.c` nunca aplicaba la IP estática de la SFP, y la consola
 `wan > ethernet` seguía con el modelo del Routex antiguo.
+
+## 10. IPsec por interfaz XFRM y fase 0 de pathvisor (R.67-69, R.74, R.82, 2026-10-04/06)
+
+Detalle en `memoria/project_ipsec.md` y `memoria/project_pathvisor.md`.
+
+- **Kernel**: `CONFIG_XFRM_INTERFACE=m` en `meta-noxium/.../routex_defconfig`, imagen
+  reconstruida (2026-10-06).
+- **GRE en staticd** (PR #7): las rutas de las redes remotas de `tun_greN` pasan de
+  `ip route add … proto nox` a `frr.conf` (`gre_frr_routes()`).
+- **`netmng/ipsec.c`** (PR #8): revisión hecha a Nacho (documento «Revisión de
+  netmng/ipsec.c»), sus arreglos y la librería `pem` de zlib, y el cierre por Claude:
+  interfaces `ipsecN` (xfrm, `if_id N`) con su ruta en `frr.conf`, temporal de la PSK con
+  0600, parsers, `swanctl -i` en segundo plano, charon con `execl`, log a syslog nivel 1,
+  y en la consola PSK sin `"`/`\`, `********` y crosscheck de PSK.
+- **Decisión**: `vpnvisor` se descarta y lo sustituye `pathvisor` (hasta 8 monitores).
+- **Estado**: compilado con `-Werror`, **sin probar en placa**.
