@@ -1,6 +1,6 @@
 ---
 name: project-ipsec
-description: IPsec (R.67-71, R.82) — strongSwan 5.9.14 con swanctl sin stroke; netmng/ipsec.c es la implementacion buena; vpnvisor (IKEv2/DMVPN) roto; rama ipsec-netmng de Nacho en revision
+description: IPsec (R.67-71, R.82) — strongSwan 5.9.14 con swanctl sin stroke; netmng/ipsec.c es la unica implementacion (vpnvisor descartado); XFRM_INTERFACE activado; rama ipsec-netmng de Nacho en revision
 metadata:
   type: project
 ---
@@ -15,19 +15,27 @@ curve25519… **Sin `stroke`**: no hay `/usr/libexec/ipsec/` (ni `stroke` ni `st
 
 **Kernel (6.12.43-cip7).** XFRM, ESP v4/v6, GCM, SHA512, AUTHENC presentes. Como módulo
 (`=m`): `INET_ESP`, `XFRM_USER`, `NETFILTER_XT_MATCH_POLICY`, `NET_KEY` → comprobar en
-equipo que entran y cargan. **Sin `XFRM_INTERFACE`**: no hay túneles por ruta (`xfrmN`),
-necesarios para enrutar con FRR por el túnel, VRF (R.60) y monitor de caminos (R.74). Sin
-aceleración ARMv8 (`CRYPTO_AES_ARM64_CE`, `SHA512_ARM64_CE`): antes de activarla mirar
-`grep Features /proc/cpuinfo` (`aes`, `sha2`) en el equipo. Ambos cambios van con la fase B.
+equipo que entran y cargan (`kernel-modules` entra entero por `packagegroup-nox-base`).
+**`CONFIG_XFRM_INTERFACE=m` activado** el 2026-10-06 en
+`meta-noxium/meta-routex/recipes-kernel/linux/files/routex_defconfig` (el defconfig es de
+meta-noxium, no depende de la fase B) e imagen reconstruida. `NET_IPVTI=m` e `IPV6_VTI` se
+dejan como estaban: se usa XFRM, no VTI. Sin aceleración ARMv8 (`CRYPTO_AES_ARM64_CE`,
+`SHA512_ARM64_CE`): antes de activarla mirar `grep Features /proc/cpuinfo` (`aes`, `sha2`).
 
-**Dos implementaciones en las apps:**
-- `netmng/source/ipsec.c` (+ consola `mod_ipsec.c`, sin página webif): `swanctl`, un
-  `/etc/swanctl/conf.d/tunnelN.conf` por túnel (`conn-tunN`, `child-tunN`), PSK, RSA y CA.
-  Es la buena.
-- `vpnvisor` (IKEv2 y DMVPN, webif `vpn-ikev2.sh`/`vpn-dmvpn.sh`): genera `ipsec.conf` +
-  `ipsec.secrets` y llama a `stroke`/`starter` → **no funciona en esta imagen**. Solo PSK.
-  Sin decidir: pasarlo a `swanctl`/`vici` (preferido: una sola vía, certificados también
-  aquí) o meter `stroke` con un `strongswan_%.bbappend` (`PACKAGECONFIG:append = " stroke"`).
+**Implementación:** `netmng/source/ipsec.c` (+ consola `mod_ipsec.c`, sin página webif):
+`swanctl`, un `/etc/swanctl/conf.d/tunnelN.conf` por túnel (`conn-tunN`, `child-tunN`),
+PSK, RSA y CA. **`vpnvisor` descartado** (decisión del usuario, 2026-10-05): no está en
+`APPS_ALL` (en el RZ ni se compila), su IKEv2 iba por `stroke`; lo sustituye `pathvisor`,
+ver [[project-pathvisor]]. Las páginas webif `vpn-ikev2.sh`/`vpn-dmvpn.sh` y el
+`/etc/init.d/vpnvisor` de `apply.sh` quedan colgando.
+
+**Siguiente paso (fase 0, tras Nacho):** pasar `ipsec.c` a interfaces XFRM: `ip link add
+ipsecN type xfrm if_id N` + `up`; `if_id_in`/`if_id_out = N` en el child y fuera el
+`updown … _updown iptables`; selectores `local_subnet`/`remote_subnet` configurables (para
+extremos por políticas) o `0.0.0.0/0,::/0`; ruta a `remote_subnet` por `ipsecN` en staticd;
+quitar las excepciones `-m policy --pol ipsec` del NAT y permitir el reenvío LAN↔`ipsecN`;
+el modo transporte (GRE sobre IPsec) se queda. Da OSPF/BGP por IPsec, VRF, QoS y firewall
+por interfaz y contadores SNMP.
 
 **Revisión de `netmng/ipsec.c`** (2026-10-01): documento de Claude Docs «Revisión de
 netmng/ipsec.c», https://claude.ai/artifact/EXXbDiKeaLiphXf5xsX3t9 . Seis arreglos: varios

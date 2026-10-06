@@ -31,14 +31,23 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
   (`zlib/source/pem/`, `include/pem_n.h`, sin ella no compila) y los arreglos de la revisión
   del 2026-10-05 (documento «Revisión de netmng/ipsec.c»). Después: compilar `zlib`,
   `netmng` y `console` en la VM y probar en el equipo con la lista «Cómo probarlo».
-- **Sin decidir**: `vpnvisor` (IKEv2/DMVPN) usa `stroke`, que no está en la imagen →
-  pasarlo a `swanctl`/`vici` o meter `stroke` con un bbappend.
-- Kernel (con la fase B): `XFRM_INTERFACE` y, si la CPU lo tiene, AES/SHA ARMv8 CE.
+- Después de Nacho: `ipsec.c` a interfaces XFRM (`ipsecN`) con sus rutas en staticd (fase 0
+  de pathvisor). `CONFIG_XFRM_INTERFACE=m` ya está en la imagen (2026-10-06).
+- Kernel: AES/SHA ARMv8 CE si `/proc/cpuinfo` lo confirma.
 
-### FRR (R.54, R.55, R.60, R.74) — ver `memoria/project_frr_routing.md`
+### pathvisor, monitor de caminos (R.74) — ver `memoria/project_pathvisor.md`
 
-Falta la parte modelada de OSPF/BGP (hoy solo el "modo experto" en base64), VRF (R.60) y el
-monitor de caminos (R.74, encaja con `bfdd`).
+`vpnvisor` descartado; demonio nuevo `pathvisor`, hasta 8 monitores, sin conmutación de SIM.
+- **Fase 0**: rama **`gre-staticd`** (`a65fde4`, rutas GRE en staticd) compilada, falta
+  probar en placa y abrir la PR
+  (https://github.com/froca2/routex-rz-apps/pull/new/gre-staticd); IPsec por XFRM tras Nacho.
+- Fases 1-3: pathvisor `icmp`/`tcp` → RTT y pérdida → BFD y webif.
+- Quitar restos de vpnvisor: páginas `vpn-ikev2.sh`/`vpn-dmvpn.sh`, `mod_dmvpn` y el
+  `/etc/init.d/vpnvisor` de `apply.sh`.
+
+### FRR (R.54, R.55, R.60) — ver `memoria/project_frr_routing.md`
+
+Falta la parte modelada de OSPF/BGP (hoy solo el "modo experto" en base64) y VRF (R.60).
 
 ### Quectel RG255C-GL — funcionando; ver `memoria/project_rg255c.md`
 

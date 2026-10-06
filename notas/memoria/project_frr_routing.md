@@ -50,7 +50,9 @@ familia. `netmng/network.c` activa `net.ipv6.conf.all.forwarding=1`, y el nuevo
 LAN se dejan ignorados a propósito para que un RA ajeno no instale una ruta por defecto.
 
 **Pendiente:** probar en placa lo anterior, la parte modelada, y tener en cuenta R.60 (VRF) y R.74
-(`bfdd` para detección de caída de camino).
+(`bfdd` para detección de caída de camino). R.74 lo llevará `pathvisor`, ver
+[[project-pathvisor]]; las rutas de los túneles GRE pasan a `frr.conf` en la rama
+`gre-staticd`.
 
 **Why:** `frr.conf` pasa a ser generado: lo guardado con `vtysh write memory` se pierde al
 regenerar. `zebra`, `staticd` y `mgmtd` arrancan siempre (`frrcommon.sh`).
