@@ -53,7 +53,11 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
 - La placa de pruebas queda con estáticas (también el respaldo a 10.30.0.0/24 por VM-B),
   monitores `vma`/`tun` (`tun` con `iface ipsec1` + `source`) y túnel 1 de prueba **solo
   en running** (WAN SFP sí guardada).
-- Fases 2-3: RTT y pérdida → BFD.
+- **Fase 2 (RTT y pérdida, estado DEGRADED)** fusionada (PR #12, `552b551`) y probada en
+  placa con `netem`. Sin probar: con `tcp`; la web nueva en el navegador.
+- Fase 3: BFD.
+- La placa de pruebas lleva además `vma` con `rtt_max 100`, `loss_max 20`, `window 5`
+  (solo en running).
 - wanvisor al arrancar: `mdm1: mdm_keep_init failed, WAN sin keepalive` (visto
   2026-10-06, ajeno a pathvisor). Mirar por qué: ¿`keep` con nombre (`google.com`) en vez
   de IP? `keep_init` solo acepta IPs.

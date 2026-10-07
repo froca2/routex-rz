@@ -299,3 +299,13 @@ Detalle en `memoria/project_ipsec.md` y `memoria/project_pathvisor.md`.
   placa cómo el monitor oscilaba al irse la sonda por el respaldo.
 - **Estado**: fusionado y probado en placa (IPsec de punta a punta; GRE la generación y
   retirada de la ruta).
+
+## 14. pathvisor fase 2: RTT y pérdida (R.74, 2026-10-07)
+
+- `keep` mide el RTT (icmp de la salida del ping de iputils, lanzado sin shell con
+  `proc_noshell_out()`, nueva en zlib; tcp por el tiempo de conexión) y calcula RTT medio y
+  pérdida sobre una ventana de sondas.
+- Monitores con `rtt_max`, `loss_max` y `window`; estado nuevo **DEGRADED** que retira las
+  rutas sin reiniciar túneles; DOWN manda.
+- Consola, web, `pathvisor -s` y syslog con RTT y pérdida.
+- **Estado**: fusionado (PR #12) y probado en placa con `netem` (retardo y pérdida).

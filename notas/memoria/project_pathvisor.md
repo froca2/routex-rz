@@ -1,6 +1,6 @@
 ---
 name: project-pathvisor
-description: pathvisor — vigilancia de caminos (R.74), hasta 8 monitores; sustituye a vpnvisor; fase 1 + webif (PR #10) y rutas de túneles IPsec/GRE con monitor y distance (PR #11), probado en placa 2026-10-07; quedan fases 2-3
+description: pathvisor — vigilancia de caminos (R.74), hasta 8 monitores; sustituye a vpnvisor; fase 1 + webif (PR #10) y rutas de túneles IPsec/GRE con monitor y distance (PR #11), fase 2 RTT/pérdida con estado DEGRADED (PR #12); todo probado en placa 2026-10-07; queda fase 3 (BFD)
 metadata:
   type: project
 ---
@@ -42,7 +42,8 @@ acciones por umbral, p.ej. cambiar el tráfico de camino. Diseño acordado en la
   `6cbe77d` (fase 1), `4d2dc67` (`source`), `10c455a` (restart sin instancias dobles),
   `ea7c401` (webif), `5cd28eb` (túnel que solo responde no se reinicia). La webif estaba en la fase 3 y se adelantó a
   petición del usuario (no depende de BFD). Detalle abajo.
-- **2**: umbrales de RTT y pérdida (ampliar `keep`).
+- **2 — fusionada (PR #12, `552b551`) y probada en placa**: RTT y pérdida, estado
+  DEGRADED. Detalle abajo.
 - **3**: `bfd` vía FRR. BFD **no se adelanta** (decisión del usuario, 2026-10-06).
 
 **Configuración: sonda centralizada, acción en el objeto** (decisión del usuario,
@@ -125,6 +126,31 @@ renumeran. En IPsec el DPD (`monitorization none|dpd` en UCI) se llama **"DPD"**
   oscilar, reintento cada 60 s. `systemctl start strongswan` → túnel arriba en el siguiente
   reintento, `path UP`, ruta de vuelta a `ipsec1`. GRE (montaje provisional ya deshecho):
   `ip route 10.40.0.0/24 tun_gre0 30` y retirada con el monitor caído.
+
+**Fase 2: RTT y pérdida** (PR #12, `552b551`, 2026-10-07, decisiones del usuario: estado
+DEGRADED aparte, pérdida por sondas sobre una ventana, valores por defecto)
+- `keep`: RTT de cada sonda (icmp: de la salida del ping de iputils, "rtt
+  min/avg/max/mdev"; tcp: lo que tarda la conexión) y ventana de las últimas `window`
+  sondas con RTT medio y pérdida (`run.hist[]`, `rtt_avg_us`, `loss_pct`, `count_win`).
+  El ping se lanza **sin shell** con `proc_noshell_out()` (zlib, nueva: argv separado,
+  salida del hijo, `pipe2(O_CLOEXEC)`). wanvisor no cambia (`window` 0).
+- Opciones: `rtt_max` (ms, 1-60000), `loss_max` (%, 0-100), vacías = sin límite;
+  `window` (2-30, 10).
+- **DEGRADED** (`SHM_PATH_DEGRADED`): ventana llena y RTT medio o pérdida por encima del
+  límite; vuelve a UP tras `up_count` sondas seguidas dentro; **DOWN manda**. Acción
+  `netmng monitor degraded`: retira las rutas (`routing_monitor_route()` retira con DOWN o
+  DEGRADED), **no reinicia túneles** ni repite con `retry`.
+- Shmem `rtt_us`/`loss`; `pathvisor -s`, consola (`monitor <n> rttmax|lossmax|window`),
+  web (tres columnas) y syslog ("path DEGRADED (rtt X ms, loss Y% in the last N probes)").
+- **Recomendación** (en ayuda y web): en un enlace con pérdida, el monitor de un túnel
+  IPsec sin límites cae a DOWN con 3 fallos seguidos y lo reinicia (visto con 40 %):
+  ponerle `loss_max` y un `down_count` más alto.
+- **Prueba 4 — OK 2026-10-07** (`vma` con `rtt_max 100`, `loss_max 20`, `window 5`;
+  `netem` en VM-A): 200 ms → DEGRADED en segundos, ruta a VM-B, tráfico ~1 ms; `tun` sin
+  límites sigue UP con 202 ms y no se reinicia. Sin retardo → UP (media 41 ms, ya bajo
+  el límite) y ruta de vuelta. 40 % de pérdida → DEGRADED, DOWN con 3 seguidas,
+  DEGRADED otra vez, sin volver a la principal entre medias; sin pérdida → UP.
+- Sin probar: RTT/pérdida con `tcp`; la web nueva en el navegador.
 
 **Montaje de prueba (2026-10-07, VMs de Nacho).** WAN = SFP (no convive con `wwan0`):
 `sfp0` 172.16.0.1/24, gw 172.16.0.2 (`uci set wan.wan.type=ethernet` y
