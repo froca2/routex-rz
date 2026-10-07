@@ -309,3 +309,13 @@ Detalle en `memoria/project_ipsec.md` y `memoria/project_pathvisor.md`.
   rutas sin reiniciar túneles; DOWN manda.
 - Consola, web, `pathvisor -s` y syslog con RTT y pérdida.
 - **Estado**: fusionado (PR #12) y probado en placa con `netem` (retardo y pérdida).
+
+## 15. pathvisor fase 3: BFD (R.74, 2026-10-07)
+
+- Monitores `method bfd`: netmng crea la sesión en `frr.conf` (bfdd) y abre UDP 3784/4784
+  solo desde el otro extremo; pathvisor lee el estado (`show bfd peers json`) y aplica
+  las acciones de siempre. Opciones `bfd_interval`, `bfd_multiplier`, `multihop`.
+- Arreglos: `chk_is_unsigned()` con `NULL` (caía netmng y la consola de pathvisor desde
+  la PR #10); `routing_start()` no reiniciaba FRR al añadir un daemon (bfdd, ospfd, bgpd).
+- **Estado**: fusionado (PR #13) y probado en placa con FRR en VM-A. Con esto R.74
+  (monitor de túnel/interfaz con acciones por umbral) tiene sus tres fases.

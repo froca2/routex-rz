@@ -55,7 +55,12 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
   en running** (WAN SFP sí guardada).
 - **Fase 2 (RTT y pérdida, estado DEGRADED)** fusionada (PR #12, `552b551`) y probada en
   placa con `netem`. Sin probar: con `tcp`; la web nueva en el navegador.
-- Fase 3: BFD.
+- **Fase 3 (BFD)** fusionada (PR #13, `0043baa`) y probada en placa. Sin probar:
+  multisalto, BFD por un túnel, los comandos de consola de pathvisor que se caían
+  (`chk_is_unsigned` con `NULL`, arreglado en la PR #13).
+- La placa lleva además el monitor `vmabfd` (bfd a VM-A) del que depende la ruta
+  principal a 10.20.0.0/24, y `bfdd` en marcha (solo en running). VM-A tiene FRR con
+  `bfdd` y la sesión hacia la placa.
 - La placa de pruebas lleva además `vma` con `rtt_max 100`, `loss_max 20`, `window 5`
   (solo en running).
 - wanvisor al arrancar: `mdm1: mdm_keep_init failed, WAN sin keepalive` (visto

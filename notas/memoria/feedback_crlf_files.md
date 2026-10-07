@@ -1,6 +1,6 @@
 ---
 name: feedback-crlf-files
-description: En el árbol sbox puede haber ficheros con finales CRLF; un sed con ancla $ falla en silencio
+description: En el árbol sbox puede haber ficheros con finales CRLF; un sed con ancla $ falla en silencio y Python en modo texto los pasa a LF
 metadata: 
   node_type: memory
   type: feedback
@@ -19,3 +19,10 @@ se llegó a subir el fichero sin cambios a la VM antes de darse cuenta.
 final (`od -c` o `file`). Si es CRLF, editar en binario (python con `b'...\r\n'`) para
 conservar el CRLF y no convertir el fichero entero; y verificar siempre el resultado con
 `grep` en la VM, no solo que el comando termine sin error.
+
+**También con Python en modo texto** (2026-10-07): `open(p).read()` traduce `\r\n` a `\n`
+y al escribir con `newline=''` el fichero entero queda en LF, sin error. Pasó con
+`include/proc_n.h` (se fusionó así en la PR #12 y se devolvió a CRLF en la PR #13) y con
+`netmng/Makefile` (visto en el `git diff --stat`: 177 líneas cambiadas para añadir una).
+Leer y escribir con `newline=''` (o en binario) y mirar siempre el `--stat` antes del
+commit: un número de líneas desproporcionado delata la conversión.

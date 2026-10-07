@@ -1,6 +1,6 @@
 ---
 name: project-pathvisor
-description: pathvisor — vigilancia de caminos (R.74), hasta 8 monitores; sustituye a vpnvisor; fase 1 + webif (PR #10) y rutas de túneles IPsec/GRE con monitor y distance (PR #11), fase 2 RTT/pérdida con estado DEGRADED (PR #12); todo probado en placa 2026-10-07; queda fase 3 (BFD)
+description: pathvisor — vigilancia de caminos (R.74), hasta 8 monitores; sustituye a vpnvisor; fase 1 + webif (PR #10), rutas de túneles con monitor/distance (PR #11), RTT/pérdida y DEGRADED (PR #12), BFD vía bfdd (PR #13); todo probado en placa 2026-10-07
 metadata:
   type: project
 ---
@@ -44,7 +44,8 @@ acciones por umbral, p.ej. cambiar el tráfico de camino. Diseño acordado en la
   petición del usuario (no depende de BFD). Detalle abajo.
 - **2 — fusionada (PR #12, `552b551`) y probada en placa**: RTT y pérdida, estado
   DEGRADED. Detalle abajo.
-- **3**: `bfd` vía FRR. BFD **no se adelanta** (decisión del usuario, 2026-10-06).
+- **3 — BFD, fusionada (PR #13, `0043baa`) y probada en placa** (2026-10-07). Detalle
+  abajo. Con esto R.74 tiene sus tres fases.
 
 **Configuración: sonda centralizada, acción en el objeto** (decisión del usuario,
 2026-10-06). El *cómo* (sonda) va en el paquete `pathvisor`; el *qué* (acción) en la ruta o
@@ -150,7 +151,41 @@ DEGRADED aparte, pérdida por sondas sobre una ventana, valores por defecto)
   límites sigue UP con 202 ms y no se reinicia. Sin retardo → UP (media 41 ms, ya bajo
   el límite) y ruta de vuelta. 40 % de pérdida → DEGRADED, DOWN con 3 seguidas,
   DEGRADED otra vez, sin volver a la principal entre medias; sin pérdida → UP.
-- Sin probar: RTT/pérdida con `tcp`; la web nueva en el navegador.
+- Sin probar: RTT/pérdida con `tcp`. La web la vio el usuario en el navegador al probar
+  la fase 3.
+
+**Fase 3: BFD** (PR #13, `0043baa`, 2026-10-07; decisiones del usuario: actúa pathvisor,
+no el `bfd` de staticd; netmng genera las sesiones leyendo el paquete `pathvisor`;
+300 ms × 3, `multihop` off)
+- netmng `bfd.c` (nuevo): por cada monitor `method bfd` escribe en `frr.conf` `bfd` /
+  `peer TARGET [multihop] [local-address SOURCE] [interface IFACE]` con
+  `bfd_interval`/`bfd_multiplier`, y `bfdd=yes` en `daemons`. Cortafuegos: UDP 3784 (4784
+  multisalto) **solo desde el otro extremo** y por su interfaz (`bfd_peers_walk()`); sin
+  él la sesión no subía (INPUT DROP). `netmng pathvisor restart` regenera antes
+  `frr.conf` (routing start) y el cortafuegos.
+- pathvisor: un `vtysh -c "show bfd peers json"` por vuelta (1 s) para todas las
+  sesiones; busca por `peer` (y `local`/`interface` si el monitor tiene source/iface);
+  `up` → UP, lo demás → DOWN; 15 s de margen al arrancar. Mismas acciones que icmp/tcp.
+  Sin RTT ni pérdida ("-"); no usa interval/timeout/down/up/rtt_max/loss_max.
+- Detección ≈ tiempo de BFD (0,9 s) + hasta 1 s de lectura. Para bajar del segundo
+  quedaría el `bfd` nativo de staticd (`ip route … bfd`), descartado por ahora (lo
+  retiraría FRR, no pathvisor, y habría que evitar que actúen los dos).
+- FRR 9.1.3 acepta `bfd`/`peer … local-address … interface …`, `multihop` e `ip route …
+  bfd [multi-hop] [source]` (comprobado con `vtysh -C`). `bfdd` está en la imagen
+  (`/usr/libexec/frr/bfdd`).
+- **Arreglos salidos al probar**: `chk_is_unsigned()` escribía en `*pn` con `NULL`
+  (netmng se caía; la consola de pathvisor desde la PR #10 también, en `monitor <n>
+  interval|timeout|down|up|retry|rttmax|lossmax|window` y alta tcp con puerto); ahora
+  admite `NULL`. `routing_start()` decidía si FRR corría con `frr status` tras instalar el
+  `daemons` nuevo: con un daemon recién añadido (bfdd, ospfd, bgpd) fallaba y no
+  reiniciaba; ahora mira `watchfrr` (`/var/run/frr/watchfrr.pid`) y reinicia también si
+  le falta un daemon. `include/proc_n.h` vuelto a CRLF.
+- **Prueba 5 — OK** (FRR con `bfdd` en VM-A: `apt install frr`, `bfdd=yes`, `peer
+  172.16.0.1 local-address 172.16.0.2 interface enp0s8`): monitor `vmabfd` (bfd a
+  172.16.0.2, `source 172.16.0.1`, `iface sfp0`) y la ruta principal a 10.20.0.0/24 con
+  `monitor vmabfd`. Sesión arriba → UP; `systemctl stop frr` en VM-A → DOWN y ruta a
+  VM-B mientras `vma` (icmp) sigue UP; `start` → UP y ruta de vuelta.
+- Sin probar: multisalto, BFD por un túnel, y los comandos de consola arreglados.
 
 **Montaje de prueba (2026-10-07, VMs de Nacho).** WAN = SFP (no convive con `wwan0`):
 `sfp0` 172.16.0.1/24, gw 172.16.0.2 (`uci set wan.wan.type=ethernet` y
