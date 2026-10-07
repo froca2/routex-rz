@@ -286,4 +286,5 @@ Detalle en `memoria/project_ipsec.md` y `memoria/project_pathvisor.md`.
 - Arreglos salidos de las pruebas: opción `source` (por un túnel XFRM la sonda necesita IP
   de origen) y `restart` sin instancias dobles (busybox `start-stop-daemon` sin `--retry`).
 - Webif: Protocols > Path Monitors, Distance/Monitor en Routing, Monitor en IPsec.
-- **Estado**: rama `pathvisor` (`ea7c401`) probada; falta PR.
+- Un túnel IPsec que solo responde (`autostart off`) no se reinicia: solo syslog.
+- **Estado**: fusionado (PR #10, `17eac69`) y probado en placa.

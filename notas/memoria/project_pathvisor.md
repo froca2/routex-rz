@@ -1,6 +1,6 @@
 ---
 name: project-pathvisor
-description: pathvisor — demonio nuevo de vigilancia de caminos (R.74), hasta 8 monitores; sustituye a vpnvisor; fase 1 + webif en rama pathvisor (5cd28eb), PROBADA en placa 2026-10-07 (cambio de camino e IPsec); falta PR
+description: pathvisor — demonio nuevo de vigilancia de caminos (R.74), hasta 8 monitores; sustituye a vpnvisor; fase 1 + webif fusionada (PR #10) y probada en placa 2026-10-07 (cambio de camino e IPsec); quedan fases 2-3 y rutas de túnel
 metadata:
   type: project
 ---
@@ -38,9 +38,9 @@ acciones por umbral, p.ej. cambiar el tráfico de camino. Diseño acordado en la
   `CONFIG_XFRM_INTERFACE=m` en `meta-noxium/.../routex_defconfig`, imagen reconstruida;
   rutas de GRE a staticd (PR #7); arreglos de `netmng/ipsec.c` e IPsec por interfaces
   XFRM `ipsecN` con sus rutas en staticd (PR #8, ver [[project-ipsec]]).
-- **1 + webif — rama `pathvisor`, probada en placa el 2026-10-07; falta abrir la PR y
-  fusionar.** Commits: `6cbe77d` (fase 1), `4d2dc67` (`source`), `10c455a` (restart sin
-  instancias dobles), `ea7c401` (webif). La webif estaba en la fase 3 y se adelantó a
+- **1 + webif — fusionada (PR #10, `17eac69`, 2026-10-07), probada en placa.** Commits:
+  `6cbe77d` (fase 1), `4d2dc67` (`source`), `10c455a` (restart sin instancias dobles),
+  `ea7c401` (webif), `5cd28eb` (túnel que solo responde no se reinicia). La webif estaba en la fase 3 y se adelantó a
   petición del usuario (no depende de BFD). Detalle abajo.
 - **2**: umbrales de RTT y pérdida (ampliar `keep`).
 - **3**: `bfd` vía FRR. BFD **no se adelanta** (decisión del usuario, 2026-10-06).
@@ -53,7 +53,7 @@ pathvisor no lee la configuración de otros. Al revés no: las `route` son anón
 renumeran. En IPsec el DPD (`monitorization none|dpd` en UCI) se llama **"DPD"** en consola
 (`dpd on|off`) y webif (checkbox), para que "Monitor" sea solo pathvisor (PR #9).
 
-**Fase 1 (rama `pathvisor`)**
+**Fase 1 (PR #10)**
 - Demonio `pathvisor/` (en `APPS_ALL`, lo arranca zinit siempre; sin monitores no hace
   nada). UCI: `config monitor '<nombre>'` (solo con nombre, alfanumérico ≤15) con `enable`,
   `method` icmp|tcp|bfd, `target` (IPv4/IPv6), `port` (tcp), `iface` **o** `source` (IP de

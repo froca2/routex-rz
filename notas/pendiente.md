@@ -43,10 +43,9 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
 `vpnvisor` descartado; demonio nuevo `pathvisor`, hasta 8 monitores, sin conmutación de SIM.
 - **Fase 0 fusionada** (PR #7 GRE en staticd, PR #8 IPsec por XFRM): falta probarla en
   placa (GRE: ruta `proto static`, cae y vuelve con `ip link set tun_gre0 down/up`).
-- **Fase 1 + webif en la rama `pathvisor`** (hasta `5cd28eb`): **probada en placa el
-  2026-10-07** (cambio de camino por estáticas, reinicio de IPsec, reinicio de FRR, parada
-  de pathvisor; webif vista en el navegador). Falta **abrir la PR y fusionar**:
-  https://github.com/froca2/routex-rz-apps/pull/new/pathvisor
+- **Fase 1 + webif fusionada** (PR #10, `17eac69`, 2026-10-07) y **probada en placa**
+  (cambio de camino por estáticas, reinicio de IPsec, reinicio de FRR, parada de
+  pathvisor; webif vista en el navegador).
 - Sin probar: método `tcp` (y `bind()` a `source`); POST de la página IPsec.
 - **Rutas de los túneles sin respaldo**: `ipsec_frr_routes()` (y `gre_frr_routes()`)
   escriben `ip route RED ipsecN` sin `distance` ni `monitor`. Si el túnel cae (la SA, no
