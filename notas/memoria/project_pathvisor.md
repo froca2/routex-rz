@@ -117,7 +117,7 @@ renumeran. En IPsec el DPD (`monitorization none|dpd` en UCI) se llama **"DPD"**
   `revalidate`; caso `pathvisor` en `apply.sh`. Probada como CGI en placa (GET y POST) y
   por el usuario en el navegador.
 - **Sin decidir**: no se mira `wani_wan_is_up()` (una sonda por una WAN caída falla y ya).
-- **Sin probar**: el método `tcp` (y `bind()` a `source`); el POST de la página IPsec; el
+- **Sin probar**: `bind()` de `tcp` a `source` (el método `tcp` se probó, prueba 6); el POST de la página IPsec; el
   paso a UP de una ruta GRE con un túnel GRE real; las páginas de GRE y el campo Route
   Distance de IPsec en el navegador.
 - **Prueba 3 (rutas de túnel) — OK 2026-10-07**: `monitor tun` con `iface ipsec1` +
@@ -151,8 +151,8 @@ DEGRADED aparte, pérdida por sondas sobre una ventana, valores por defecto)
   límites sigue UP con 202 ms y no se reinicia. Sin retardo → UP (media 41 ms, ya bajo
   el límite) y ruta de vuelta. 40 % de pérdida → DEGRADED, DOWN con 3 seguidas,
   DEGRADED otra vez, sin volver a la principal entre medias; sin pérdida → UP.
-- Sin probar: RTT/pérdida con `tcp`. La web la vio el usuario en el navegador al probar
-  la fase 3.
+- Con `tcp` el RTT es el de la conexión (visto en la prueba 6). La web la vio el usuario
+  en el navegador al probar la fase 3.
 
 **Fase 3: BFD** (PR #13, `0043baa`, 2026-10-07; decisiones del usuario: actúa pathvisor,
 no el `bfd` de staticd; netmng genera las sesiones leyendo el paquete `pathvisor`;
@@ -185,7 +185,17 @@ no el `bfd` de staticd; netmng genera las sesiones leyendo el paquete `pathvisor
   172.16.0.2, `source 172.16.0.1`, `iface sfp0`) y la ruta principal a 10.20.0.0/24 con
   `monitor vmabfd`. Sesión arriba → UP; `systemctl stop frr` en VM-A → DOWN y ruta a
   VM-B mientras `vma` (icmp) sigue UP; `start` → UP y ruta de vuelta.
-- Sin probar: multisalto, BFD por un túnel, y los comandos de consola arreglados.
+- Sin probar: multisalto, BFD por un túnel.
+
+**Prueba 6 — consola y `tcp` (2026-10-07)**, por `ssh -tt` (por tubería la consola no va,
+ver `pendiente.md`): alta `icmp` y `tcp` con puerto, las 13 opciones (`interval` …
+`multihop`, que antes de la PR #13 tiraban la consola), 8 valores no válidos rechazados con
+su mensaje, `rttmax none`, `info`, `exec` (regenera FRR, cortafuegos y pathvisor) y
+`monitor delete`. **`tcp`**: al 22 de VM-B UP con RTT ~1,7 ms (lo que tarda la conexión);
+a un puerto cerrado DOWN en ~5 s (3 fallos con interval 2), 100 % de pérdida. Monitores de
+prueba borrados. Detalle estético: `info` muestra en blanco las opciones no escritas en
+UCI (monitores creados a mano con `uci`); la consola las escribe con su valor por defecto
+al hacer `exec`.
 
 **Montaje de prueba (2026-10-07, VMs de Nacho).** WAN = SFP (no convive con `wwan0`):
 `sfp0` 172.16.0.1/24, gw 172.16.0.2 (`uci set wan.wan.type=ethernet` y

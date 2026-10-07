@@ -48,16 +48,18 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
   pathvisor; webif vista en el navegador).
 - **Rutas de los túneles IPsec y GRE con `monitor` y `distance`** fusionadas (PR #11,
   `68d9578`) y probadas en placa (cambio de camino al respaldo sin oscilar).
-- Sin probar: método `tcp` (y `bind()` a `source`); POST de la página IPsec; ruta GRE
-  repuesta con un túnel GRE real; páginas GRE e IPsec (Route Distance) en el navegador.
+- **Probados en placa (2026-10-07)**: la consola de pathvisor entera (alta icmp/tcp, las
+  13 opciones, 8 valores no válidos rechazados, `info`, `exec`, `monitor delete`) y el
+  método `tcp` (UP con RTT ~1,7 ms al 22 de VM-B; DOWN en ~5 s a un puerto cerrado).
+- Sin probar: `bind()` de `tcp` a `source`; POST de la página IPsec; ruta GRE repuesta con
+  un túnel GRE real; páginas GRE e IPsec (Route Distance) en el navegador.
 - La placa de pruebas queda con estáticas (también el respaldo a 10.30.0.0/24 por VM-B),
   monitores `vma`/`tun` (`tun` con `iface ipsec1` + `source`) y túnel 1 de prueba **solo
   en running** (WAN SFP sí guardada).
 - **Fase 2 (RTT y pérdida, estado DEGRADED)** fusionada (PR #12, `552b551`) y probada en
-  placa con `netem`. Sin probar: con `tcp`; la web nueva en el navegador.
+  placa con `netem` (con `tcp` se mide el RTT de la conexión, visto en placa).
 - **Fase 3 (BFD)** fusionada (PR #13, `0043baa`) y probada en placa. Sin probar:
-  multisalto, BFD por un túnel, los comandos de consola de pathvisor que se caían
-  (`chk_is_unsigned` con `NULL`, arreglado en la PR #13).
+  multisalto y BFD por un túnel.
 - La placa lleva además el monitor `vmabfd` (bfd a VM-A) del que depende la ruta
   principal a 10.20.0.0/24, y `bfdd` en marcha (solo en running). VM-A tiene FRR con
   `bfdd` y la sesión hacia la placa.
@@ -112,6 +114,14 @@ out-of-band). Lista en `memoria/project_functional_requirements.md`.
   muestra el 5353/udp ni el 111.
 
 ### Cosas pequeñas apuntadas
+
+- **Consola con comandos por tubería** (visto 2026-10-07, ajeno a pathvisor): con
+  `printf … | console`, al entrar en cualquier submenú (también `ntp`) se pierde el resto
+  de la entrada, y al acabarse stdin no sale sino que entra en bucle (prompt sin fin, CPU
+  al 100 %, 16 MB de salida en 3 s). El código lo prevé (`zmod_read_line` salta líneas `#`
+  "caso no interactivo, pipes"), así que debería funcionar. Sospechas: algo vacía stdin al
+  entrar en un módulo (`tcflush`/reabrir) y `fgets` en EOF no termina el bucle. Con un
+  terminal (`ssh -tt`) va bien.
 
 - `AT+CEMODE` no se usa en ninguna parte del árbol.
 - `wanvisor/source/wan_eth.c` — `simActive = 1` escrito a mano.
@@ -238,3 +248,11 @@ out-of-band). Lista en `memoria/project_functional_requirements.md`.
   contra la receta de la punta nueva: es la causa típica de "No recipes available for".
 - Al compilar apps en la VM hay que exportar `PHOME` y `SDK_SUBNAME`: sin ellos el Makefile
   busca `/apps/zlib/output/zlib-.a` y falla con "No rule to make target".
+- **Probar la consola de la placa sin teclear**: no por tubería (ver «Cosas pequeñas»), sino
+  con un terminal y pausas: `( sleep 2; for c in "pathvisor" "info" "exit" "quit"; do echo
+  "$c"; sleep 1; done; sleep 3 ) | ssh -tt -i root-key root@192.168.13.1 console`. Como
+  root no pide contraseña; `exec` guarda y aplica, `noexec` guarda, `quit` descarta. La
+  placa no tiene `timeout`: si algo se cuelga, `killall console`.
+- **`chk_is_unsigned()` no aceptaba `pn` NULL** hasta la PR #13 (escribía en `*pn`); el
+  uso habitual "validar sin guardar" con `NULL` es el de `chk_is_integer()`. Antes de
+  pasar `NULL` a un `chk_*`, mirar que lo admita.
