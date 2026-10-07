@@ -117,9 +117,10 @@ renumeran. En IPsec el DPD (`monitorization none|dpd` en UCI) se llama **"DPD"**
   `revalidate`; caso `pathvisor` en `apply.sh`. Probada como CGI en placa (GET y POST) y
   por el usuario en el navegador.
 - **Sin decidir**: no se mira `wani_wan_is_up()` (una sonda por una WAN caída falla y ya).
-- **Sin probar**: `bind()` de `tcp` a `source` (el método `tcp` se probó, prueba 6); el POST de la página IPsec; el
+- **Sin probar**: `bind()` de `tcp` a `source` (el método `tcp` se probó, prueba 6); el
   paso a UP de una ruta GRE con un túnel GRE real; las páginas de GRE y el campo Route
-  Distance de IPsec en el navegador.
+  Distance de IPsec en el navegador. El POST de la página IPsec (Monitor, Route Distance,
+  DPD) se probó como CGI el 2026-10-07, ver [[project-ipsec]].
 - **Prueba 3 (rutas de túnel) — OK 2026-10-07**: `monitor tun` con `iface ipsec1` +
   `source 192.168.13.1`; estática 10.30.0.0/24 via VM-B (172.16.0.3) `distance 50`, VM-B
   con 10.30.0.1 en `dum0`. `systemctl stop strongswan` en VM-A → ruta del túnel retirada,

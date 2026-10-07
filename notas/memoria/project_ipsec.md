@@ -80,7 +80,15 @@ CHILD_SA y `if_id` (si hay dos, quitar el `swanctl -i`); `ip -d link show ipsec1
 stop` sin `ipsec1`, ruta ni charon; `conf.d` en `-rw-------` y nada en `/tmp`; DPD; PSK
 cifrada; RSA/CA con `swanctl --list-creds`; túnel creado desde la web.
 
-**Página web IPsec — fusionada (PR #9, `149cfa6`, 2026-10-06), sin probar en navegador.**
+**Guardado de la página probado (2026-10-07)**, como CGI en placa con POST simulados del
+formulario y `uci revert` tras cada caso (no se aplicó nada): sin cambios → nada en UCI;
+DPD 30 s + Route Distance 25 + Monitor `none` → solo esos cambios; 5 valores no válidos
+(nombre vacío, red /33, DPD 0, monitor, distancia 300) → errores y nada en UCI; túnel 2
+nuevo → sección completa con PSK **cifrada** (no aparece en claro); PSK nueva en el túnel 1
+→ solo `auth_psk`, cifrada, y `cry pwd decipher` devuelve la escrita (con espacios);
+Delete → borra la sección. Falta el modo RSA/CA (carga de PEM, obligatorios).
+
+**Página web IPsec — fusionada (PR #9, `149cfa6`, 2026-10-06).**
 Último commit (`cab6cae`): "Monitoring" pasa a llamarse **DPD** (consola `dpd on|off`, que
 sigue aceptando `monitorization none|dpd` sin listarlo; webif con checkbox); en UCI no
 cambia. "Monitor" queda para pathvisor: `option monitor` en el túnel lo reinicia al caer

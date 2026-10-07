@@ -32,7 +32,8 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
   CHILD_SA, `if_id`, ruta por `ipsec1` y ping. **Nacho verifica el resto** con la lista de
   `project_ipsec.md` (stop, DPD, RSA/CA, web) y «Cómo probarlo» del documento de revisión.
 - **Página web IPsec fusionada** (PR #9, 2026-10-06; "Monitoring" pasa a "DPD" en consola
-  y webif).
+  y webif). **Guardado probado como CGI en placa (2026-10-07)** con PSK; falta el modo
+  RSA/CA (carga de PEM y obligatorios).
 - Si `--list-sas` muestra CHILD_SA duplicadas: quitar el `swanctl -i` de `do_ipsec_up`.
 - Syslog no se reinicia si solo cambian sus certificados (`pem_save` no dice si reescribió).
 - INPUT desde `ipsecN` al router (para OSPF/BGP por IPsec).
@@ -51,8 +52,9 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
 - **Probados en placa (2026-10-07)**: la consola de pathvisor entera (alta icmp/tcp, las
   13 opciones, 8 valores no válidos rechazados, `info`, `exec`, `monitor delete`) y el
   método `tcp` (UP con RTT ~1,7 ms al 22 de VM-B; DOWN en ~5 s a un puerto cerrado).
-- Sin probar: `bind()` de `tcp` a `source`; POST de la página IPsec; ruta GRE repuesta con
-  un túnel GRE real; páginas GRE e IPsec (Route Distance) en el navegador.
+- Sin probar: `bind()` de `tcp` a `source`; ruta GRE repuesta con un túnel GRE real;
+  páginas GRE e IPsec (Route Distance) en el navegador. (El POST de la página IPsec, con
+  Monitor y Route Distance, ya está probado: ver `memoria/project_ipsec.md`.)
 - La placa de pruebas queda con estáticas (también el respaldo a 10.30.0.0/24 por VM-B),
   monitores `vma`/`tun` (`tun` con `iface ipsec1` + `source`) y túnel 1 de prueba **solo
   en running** (WAN SFP sí guardada).
