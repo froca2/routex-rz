@@ -16,4 +16,4 @@
 - [Quectel RG255C-GL](project_rg255c.md) — M.2 con FULL_CARD_POWER_OFF# por nivel (mdm_m2 por placa); kernel con qmi_wwan de serie; CREG no existe; AT probados; 5G SA RedCap (sin NSA), PR #1
 - [IPv6 y DHCP con dnsmasq](project_ipv6.md) — LAN (ip6/pd), dnsmasq en vez de kea (DNS, DHCPv4, RA, DHCPv6, relay), dhcpcd en la WAN SFP (PD, IPv6 estática); qué falta probar
 - [IPsec](project_ipsec.md) — swanctl sin stroke; interfaces XFRM ipsecN y rutas en staticd (PR #8); túnel PSK sube en placa, resto lo verifica Nacho; webif nueva fusionada (PR #9), DPD renombrado
-- [pathvisor](project_pathvisor.md) — monitor de caminos (R.74), hasta 8, sustituye a vpnvisor; sonda en pathvisor, acción en el objeto; fase 1 + webif fusionada (PR #10) y probada en placa 2026-10-07
+- [pathvisor](project_pathvisor.md) — monitor de caminos (R.74), hasta 8, sustituye a vpnvisor; sonda en pathvisor, acción en el objeto; fase 1 + webif (PR #10) y rutas de túneles con monitor/distance (PR #11), probadas en placa 2026-10-07; para un túnel, iface + source

@@ -1,6 +1,6 @@
 ---
 name: project-pathvisor
-description: pathvisor — demonio nuevo de vigilancia de caminos (R.74), hasta 8 monitores; sustituye a vpnvisor; fase 1 + webif fusionada (PR #10) y probada en placa 2026-10-07 (cambio de camino e IPsec); quedan fases 2-3 y rutas de túnel
+description: pathvisor — vigilancia de caminos (R.74), hasta 8 monitores; sustituye a vpnvisor; fase 1 + webif (PR #10) y rutas de túneles IPsec/GRE con monitor y distance (PR #11), probado en placa 2026-10-07; quedan fases 2-3
 metadata:
   type: project
 ---
@@ -56,8 +56,8 @@ renumeran. En IPsec el DPD (`monitorization none|dpd` en UCI) se llama **"DPD"**
 **Fase 1 (PR #10)**
 - Demonio `pathvisor/` (en `APPS_ALL`, lo arranca zinit siempre; sin monitores no hace
   nada). UCI: `config monitor '<nombre>'` (solo con nombre, alfanumérico ≤15) con `enable`,
-  `method` icmp|tcp|bfd, `target` (IPv4/IPv6), `port` (tcp), `iface` **o** `source` (IP de
-  origen; excluyentes, misma familia que `target`), `interval` (5),
+  `method` icmp|tcp|bfd, `target` (IPv4/IPv6), `port` (tcp), `iface` y/o `source` (IP de
+  origen, misma familia que `target`; juntos desde la PR #11), `interval` (5),
   `timeout` (2), `down_count` (3), `up_count` (2), `retry` (300; 0 = una vez). Un hilo
   `keep` por monitor; el principal copia el estado a la shmem cada segundo. `bfd` se
   acepta pero queda "unknown" (fase 3). Configuración mal → sigue sin monitores (zinit no
@@ -81,12 +81,22 @@ renumeran. En IPsec el DPD (`monitorization none|dpd` en UCI) se llama **"DPD"**
   del usuario 2026-10-07): solo syslog "tunnel N is not the initiator, not restarted".
   Motivo: levantarlo es cosa del otro extremo, y tirarlo cada `retry` por una sonda que
   falla por otra causa tumbaría un túnel sano en bucle. Probado en placa.
-- **Hueco**: las rutas de los túneles (`ip route RED ipsecN`/`tun_greN`) no llevan
-  `distance` ni `monitor`: si cae la SA no hay cambio de camino. En `pendiente.md`.
-- **`source`** (`4d2dc67`): `keep` tiene `src`: con ping `-I <IP>` (manda sobre `ifa`,
-  busybox solo admite un `-I`), con tcp `bind()`. **Imprescindible por un túnel XFRM**:
-  `ping -I ipsec1` sale con el origen que elige el kernel (192.168.10.1, de `lan0`), que no
-  entra en los selectores de la SA y no pasa; con `-I 192.168.13.1` (red local del túnel) sí.
+- **Rutas de los túneles** (PR #11, `68d9578`, 2026-10-07): `option distance` y `option
+  monitor` en cada túnel **IPsec y GRE**. La distancia va en su línea de `frr.conf` (`ip
+  route RED ipsecN|tun_greN [DIST]`); el monitor caído **retira la ruta** (en IPsec además
+  reinicia el túnel si `autostart on`; GRE solo la ruta). `routing_monitor_route()` común;
+  `routing_monitor_apply()` trata estáticas, `ipsec_monitor_routes()` y
+  `gre_monitor_routes()`. Consola: `distance` en ipsec, `tunnel <id> distance|monitor` en
+  gre. Webif: Route Distance en IPsec, Distance/Monitor en GRE.
+- **`source`** (`4d2dc67`) **e `iface` juntos** (PR #11): `keep` tiene `src`; el ping es el
+  de **iputils** (`/bin/ping` → `ping.iputils`, no busybox), que admite **dos `-I`**
+  (origen e interfaz); con tcp, `SO_BINDTODEVICE` + `bind()`. Por un túnel XFRM hacen falta
+  **las dos**: con `-I ipsec1` solo, el kernel elige origen 192.168.10.1 (de `lan0`), fuera
+  de los selectores; con `-I 192.168.13.1` solo, la sonda sigue a la tabla y, con la ruta
+  del túnel retirada, va por el respaldo, contesta y el monitor oscila DOWN/UP (**visto en
+  placa**). Atada a `ipsecN` sale por él aunque no haya ruta (el kernel da el destino por
+  conectado a la interfaz) y sin SA falla. Para un túnel: `iface ipsecN` + `source <IP de
+  la red local>`.
 - **Restart** (`10c455a`): el `start-stop-daemon` de busybox **no tiene `--retry`**: manda
   TERM y vuelve. La instancia vieja, al salir, borraba el pidfile de la nueva y le vaciaba
   la shmem → zinit la relanzaba. Ahora el `stop` del init.d espera (hasta 10 s, luego
@@ -105,7 +115,16 @@ renumeran. En IPsec el DPD (`monitorization none|dpd` en UCI) se llama **"DPD"**
   `revalidate`; caso `pathvisor` en `apply.sh`. Probada como CGI en placa (GET y POST) y
   por el usuario en el navegador.
 - **Sin decidir**: no se mira `wani_wan_is_up()` (una sonda por una WAN caída falla y ya).
-- **Sin probar**: el método `tcp` (y `bind()` a `source`); el POST de la página IPsec.
+- **Sin probar**: el método `tcp` (y `bind()` a `source`); el POST de la página IPsec; el
+  paso a UP de una ruta GRE con un túnel GRE real; las páginas de GRE y el campo Route
+  Distance de IPsec en el navegador.
+- **Prueba 3 (rutas de túnel) — OK 2026-10-07**: `monitor tun` con `iface ipsec1` +
+  `source 192.168.13.1`; estática 10.30.0.0/24 via VM-B (172.16.0.3) `distance 50`, VM-B
+  con 10.30.0.1 en `dum0`. `systemctl stop strongswan` en VM-A → ruta del túnel retirada,
+  `S>* [50/0] via .3`, ping desde la LAN contesta VM-B, monitor DOWN 0/138 en 7 min sin
+  oscilar, reintento cada 60 s. `systemctl start strongswan` → túnel arriba en el siguiente
+  reintento, `path UP`, ruta de vuelta a `ipsec1`. GRE (montaje provisional ya deshecho):
+  `ip route 10.40.0.0/24 tun_gre0 30` y retirada con el monitor caído.
 
 **Montaje de prueba (2026-10-07, VMs de Nacho).** WAN = SFP (no convive con `wwan0`):
 `sfp0` 172.16.0.1/24, gw 172.16.0.2 (`uci set wan.wan.type=ethernet` y

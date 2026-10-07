@@ -288,3 +288,14 @@ Detalle en `memoria/project_ipsec.md` y `memoria/project_pathvisor.md`.
 - Webif: Protocols > Path Monitors, Distance/Monitor en Routing, Monitor en IPsec.
 - Un túnel IPsec que solo responde (`autostart off`) no se reinicia: solo syslog.
 - **Estado**: fusionado (PR #10, `17eac69`) y probado en placa.
+
+## 13. Rutas de los túneles con monitor y distance (R.74, 2026-10-07)
+
+- IPsec y GRE: `distance` en la ruta del túnel y `monitor` que la retira mientras el
+  monitor está caído (PR #11, `68d9578`). Una estática de más distancia, u otro túnel,
+  hace de respaldo.
+- La sonda de un túnel lleva `iface ipsecN` y `source` a la vez (dos `-I` del ping de
+  iputils): sale por el túnel aunque su ruta esté retirada. Con solo `source` se vio en
+  placa cómo el monitor oscilaba al irse la sonda por el respaldo.
+- **Estado**: fusionado y probado en placa (IPsec de punta a punta; GRE la generación y
+  retirada de la ruta).

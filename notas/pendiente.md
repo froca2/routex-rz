@@ -46,15 +46,13 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
 - **Fase 1 + webif fusionada** (PR #10, `17eac69`, 2026-10-07) y **probada en placa**
   (cambio de camino por estáticas, reinicio de IPsec, reinicio de FRR, parada de
   pathvisor; webif vista en el navegador).
-- Sin probar: método `tcp` (y `bind()` a `source`); POST de la página IPsec.
-- **Rutas de los túneles sin respaldo**: `ipsec_frr_routes()` (y `gre_frr_routes()`)
-  escriben `ip route RED ipsecN` sin `distance` ni `monitor`. Si el túnel cae (la SA, no
-  la interfaz: `ipsecN` sigue existiendo), el tráfico sigue yendo a `ipsecN` y se pierde;
-  pathvisor no cambia de camino. Opciones: `distance`/`monitor` en la sección `tunnel`
-  (de IPsec y de GRE) aplicados a su ruta por `routing_monitor_apply()`, o documentar el
-  respaldo con una estática de más distancia (hoy la del túnel lleva 1).
-- La placa de pruebas queda con estáticas, monitores `vma`/`tun` y túnel 1 de prueba
-  **solo en running** (WAN SFP sí guardada).
+- **Rutas de los túneles IPsec y GRE con `monitor` y `distance`** fusionadas (PR #11,
+  `68d9578`) y probadas en placa (cambio de camino al respaldo sin oscilar).
+- Sin probar: método `tcp` (y `bind()` a `source`); POST de la página IPsec; ruta GRE
+  repuesta con un túnel GRE real; páginas GRE e IPsec (Route Distance) en el navegador.
+- La placa de pruebas queda con estáticas (también el respaldo a 10.30.0.0/24 por VM-B),
+  monitores `vma`/`tun` (`tun` con `iface ipsec1` + `source`) y túnel 1 de prueba **solo
+  en running** (WAN SFP sí guardada).
 - Fases 2-3: RTT y pérdida → BFD.
 - wanvisor al arrancar: `mdm1: mdm_keep_init failed, WAN sin keepalive` (visto
   2026-10-06, ajeno a pathvisor). Mirar por qué: ¿`keep` con nombre (`google.com`) en vez
