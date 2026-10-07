@@ -114,8 +114,6 @@ out-of-band). Lista en `memoria/project_functional_requirements.md`.
 
 - Avahi y rpcbind fuera de la imagen (2026-09-30): confirmar que `netstat -tuln` ya no
   muestra el 5353/udp ni el 111.
-- `rt_protos.d/nox.conf` (PR #14): `ip route show proto nox`, `proto noxb` y
-  `proto frr-static` (las de staticd ya no deben salir como `proto 196`).
 
 ### Cosas pequeñas apuntadas
 

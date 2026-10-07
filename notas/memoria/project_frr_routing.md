@@ -60,7 +60,8 @@ después se suman los `rt_protos.d/*.conf`. Las apps ya no instalan `rt_protos`,
 `/etc/iproute2/rt_protos.d/nox.conf` (fuente `files/source/etc-iproute2-rt_protos.d/`) con
 `nox` (200) y `noxb` (201), que usa netmng (`routing.c`, `bridge.c`), más los de FRR
 (186-197), que la receta de frr no instala. El 196 (staticd) se llama **`frr-static`**,
-porque `static` ya es el 4 del kernel: `ip route show proto frr-static`. Sin probar en placa.
+porque `static` ya es el 4 del kernel: `ip route show proto frr-static`. Probado en placa el 2026-10-07. Ojo al probar a mano:
+`ip route flush proto noxb` se lleva también la ruta por defecto de la WAN, que es `noxb`.
 
 **Why:** `frr.conf` pasa a ser generado: lo guardado con `vtysh write memory` se pierde al
 regenerar. `zebra`, `staticd` y `mgmtd` arrancan siempre (`frrcommon.sh`).

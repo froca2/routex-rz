@@ -326,5 +326,7 @@ Detalle en `memoria/project_ipsec.md` y `memoria/project_pathvisor.md`.
   `/etc/iproute2/rt_protos` la sustituye entera. Las apps instalan solo
   `/etc/iproute2/rt_protos.d/nox.conf`: `nox` (200), `noxb` (201) y los de FRR (186-197),
   con el 196 como `frr-static` para no chocar con `static` (4).
-- **Estado**: fusionado (PR #14), sin probar en placa. En la placa de pruebas sobra el
-  `/etc/iproute2/rt_protos` viejo (`make install` no lo borra); no molesta.
+- **Estado**: fusionado (PR #14) y probado en placa: `nox.conf` copiado a mano y el
+  `rt_protos` viejo apartado a `/tmp/rt_protos.viejo` (sin reinstalar ni reiniciar).
+  `ip route` enseña `proto nox`, `proto noxb` y `proto frr-static`, y se filtra y se
+  añade por esos nombres.
