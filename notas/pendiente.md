@@ -28,11 +28,11 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
 ### IPsec (R.67-71, R.82) — ver `memoria/project_ipsec.md`
 
 - **Fusionado (PR #8, 2026-10-06)**: lo de Nacho + cierre de la revisión + interfaces XFRM
-  `ipsecN` con rutas en staticd. Un túnel PSK **sube en placa**. **Nacho verifica el resto**
-  con la lista de `project_ipsec.md` (CHILD_SA única, `ipsec1`, ruta, stop, DPD, RSA/CA,
-  web) y «Cómo probarlo» del documento de revisión.
+  `ipsecN` con rutas en staticd. **Probado en placa (2026-10-07)**: túnel PSK LAN↔LAN con
+  CHILD_SA, `if_id`, ruta por `ipsec1` y ping. **Nacho verifica el resto** con la lista de
+  `project_ipsec.md` (stop, DPD, RSA/CA, web) y «Cómo probarlo» del documento de revisión.
 - **Página web IPsec fusionada** (PR #9, 2026-10-06; "Monitoring" pasa a "DPD" en consola
-  y webif): falta probarla en navegador.
+  y webif).
 - Si `--list-sas` muestra CHILD_SA duplicadas: quitar el `swanctl -i` de `do_ipsec_up`.
 - Syslog no se reinicia si solo cambian sus certificados (`pem_save` no dice si reescribió).
 - INPUT desde `ipsecN` al router (para OSPF/BGP por IPsec).
@@ -43,14 +43,14 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
 `vpnvisor` descartado; demonio nuevo `pathvisor`, hasta 8 monitores, sin conmutación de SIM.
 - **Fase 0 fusionada** (PR #7 GRE en staticd, PR #8 IPsec por XFRM): falta probarla en
   placa (GRE: ruta `proto static`, cae y vuelve con `ip link set tun_gre0 down/up`).
-- **Fase 1 en la rama `pathvisor`** (`6cbe77d`, compilada con `-Werror`, sin probar):
-  demonio, shmem, `netmng monitor up|down|apply`, `distance`/`monitor` en estáticas,
-  `monitor` en túneles IPsec y consola. Abrir PR
-  (https://github.com/froca2/routex-rz-apps/pull/new/pathvisor), probar en placa con la
-  lista de `project_pathvisor.md` y fusionar.
-  **Montaje para mañana (2026-10-07)** con las VMs de Nacho: ver «Montaje de prueba» en
-  `project_pathvisor.md`. La placa queda con WAN SFP solo en running (reinicio → móvil).
-- Fases 2-3: RTT y pérdida → BFD y webif.
+- **Fase 1 + webif en la rama `pathvisor`** (hasta `ea7c401`): **probada en placa el
+  2026-10-07** (cambio de camino por estáticas, reinicio de IPsec, reinicio de FRR, parada
+  de pathvisor; webif vista en el navegador). Falta **abrir la PR y fusionar**:
+  https://github.com/froca2/routex-rz-apps/pull/new/pathvisor
+- Sin probar: método `tcp` (y `bind()` a `source`); POST de la página IPsec.
+- La placa de pruebas queda con estáticas, monitores `vma`/`tun` y túnel 1 de prueba
+  **solo en running** (WAN SFP sí guardada).
+- Fases 2-3: RTT y pérdida → BFD.
 - wanvisor al arrancar: `mdm1: mdm_keep_init failed, WAN sin keepalive` (visto
   2026-10-06, ajeno a pathvisor). Mirar por qué: ¿`keep` con nombre (`google.com`) en vez
   de IP? `keep_init` solo acepta IPs.

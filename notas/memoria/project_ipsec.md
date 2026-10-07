@@ -64,6 +64,15 @@ al cargar + el `swanctl -i` en segundo plano; charon lo junta en el mismo IKE_SA
 cortafuegos; el plugin `resolve` de charon escribiría `/etc/resolv.conf` si el extremo
 mandara DNS (no se piden).
 
+**Probado en placa por Claude (2026-10-07, pruebas de pathvisor)**: túnel PSK placa↔VM
+Ubuntu 24 (172.16.0.1↔172.16.0.2 por la SFP) con `local_subnet 192.168.13.0/24` y
+`remote_subnet 10.30.0.0/24`: `child-tun1` INSTALLED con `if_id 0x1` en los dos sentidos,
+ruta por `ipsec1` (`ip route 10.30.0.0/24 ipsec1` en `frr.conf`), ping LAN↔red remota OK,
+y relanzado desde la placa (`autostart on`) tras un corte. **Ojo con el origen**: un ping
+desde la propia placa sin `-I <IP de la red local>` sale con 192.168.10.1 (de `lan0`) y no
+pasa. Con `local_access off` la placa ofrece solo su IP WAN (/32) como selector local.
+Detalle en [[project-pathvisor]].
+
 **Pendiente de verificar en placa — lo hace Nacho**: `swanctl --list-sas` con una sola
 CHILD_SA y `if_id` (si hay dos, quitar el `swanctl -i`); `ip -d link show ipsec1`
 (`xfrm if_id 0x1`, MTU 1400: confirma `ip link add … type xfrm` sin `dev`); ruta por

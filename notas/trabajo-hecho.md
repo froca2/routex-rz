@@ -275,4 +275,15 @@ Detalle en `memoria/project_ipsec.md` y `memoria/project_pathvisor.md`.
   `icmp`/`tcp` (`keep`), estado en shmem, `netmng monitor up|down|apply`, estáticas con
   `distance` y `monitor` retiradas/repuestas en caliente con `vtysh`, reinicio de túneles
   IPsec con `monitor`, menú de consola. Detalle en `memoria/project_pathvisor.md`.
-- **Estado**: compilado con `-Werror`, **sin probar en placa**.
+
+## 12. pathvisor probado en placa y webif (R.74, R.67-69, 2026-10-07)
+
+- Montaje: placa con WAN SFP, switch de FO y dos VMs Ubuntu 24 de Nacho (strongSwan).
+- **Prueba 2**: túnel IPsec PSK LAN↔LAN cortado desde la VM → pathvisor lo detecta y la
+  placa lo relanza en <1 s. Primer túnel por XFRM verificado de punta a punta.
+- **Prueba 1**: cambio de camino por estáticas con respaldo (`distance 50`), también con
+  FRR reiniciado y con pathvisor parado.
+- Arreglos salidos de las pruebas: opción `source` (por un túnel XFRM la sonda necesita IP
+  de origen) y `restart` sin instancias dobles (busybox `start-stop-daemon` sin `--retry`).
+- Webif: Protocols > Path Monitors, Distance/Monitor en Routing, Monitor en IPsec.
+- **Estado**: rama `pathvisor` (`ea7c401`) probada; falta PR.
