@@ -39,7 +39,12 @@ Requisitos funcionales básicos que debe cumplir el equipo (entregados por el us
 - R.71 Autenticación: al menos SHA256, SHA384, SHA512 o superior.
 - R.72 Root of trust hardware para autenticidad de hardware y software.
 - R.74 Monitor de túnel/interfaz (latencia, disponibilidad extremo a extremo) con acciones
-  por umbral, p.ej. cambiar el tráfico de camino.
+  por umbral, p.ej. cambiar el tráfico de camino. **Verificado en placa 2026-10-07**
+  (pathvisor, PR #10-#13): disponibilidad por icmp/tcp/BFD, latencia y pérdida con
+  umbrales, cambio de camino por estáticas y por rutas de túnel IPsec, reinicio de IPsec.
+  Ver [[project-pathvisor]].
+- R.67-R.69: un túnel IPsec IKEv2 con PSK verificado de punta a punta en placa
+  (2026-10-07, interfaces XFRM); certificados sin verificar. Ver [[project-ipsec]].
 - R.75 IEEE 802.1X en puertos de acceso.
 - R.76 Filtros IPv4/IPv6 con ACL. R.77 Filtros de control de acceso de gestión.
 - R.78 Gestión in-band y out-of-band.
