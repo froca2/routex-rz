@@ -1,6 +1,6 @@
 ---
 name: project-pathvisor
-description: pathvisor — demonio nuevo de vigilancia de caminos (R.74), hasta 8 monitores; sustituye a vpnvisor; fase 1 + webif en rama pathvisor (ea7c401), PROBADA en placa 2026-10-07 (cambio de camino e IPsec); falta PR
+description: pathvisor — demonio nuevo de vigilancia de caminos (R.74), hasta 8 monitores; sustituye a vpnvisor; fase 1 + webif en rama pathvisor (5cd28eb), PROBADA en placa 2026-10-07 (cambio de camino e IPsec); falta PR
 metadata:
   type: project
 ---
@@ -75,8 +75,14 @@ renumeran. En IPsec el DPD (`monitorization none|dpd` en UCI) se llama **"DPD"**
   `frr.conf` lleva **siempre** todas (cambiarlo reiniciaría FRR) y `routing_start()`
   reaplica el estado tras arrancar o reiniciar FRR. `route_line()` da la línea de staticd
   para `frr.conf` y para `vtysh`.
-- IPsec: `option monitor` en `tunnel`. `ipsec_monitor_down()`: `--terminate --ike
-  conn-tunN --force` y, si es `autostart`, `swanctl -i --child child-tunN` en segundo plano.
+- IPsec: `option monitor` en `tunnel`. `ipsec_monitor_down()`, **solo con `autostart
+  on`**: `--terminate --ike conn-tunN --force` y `swanctl -i --child child-tunN` en segundo
+  plano. Con `autostart off` (la placa solo responde) **no se toca** (`5cd28eb`, decisión
+  del usuario 2026-10-07): solo syslog "tunnel N is not the initiator, not restarted".
+  Motivo: levantarlo es cosa del otro extremo, y tirarlo cada `retry` por una sonda que
+  falla por otra causa tumbaría un túnel sano en bucle. Probado en placa.
+- **Hueco**: las rutas de los túneles (`ip route RED ipsecN`/`tun_greN`) no llevan
+  `distance` ni `monitor`: si cae la SA no hay cambio de camino. En `pendiente.md`.
 - **`source`** (`4d2dc67`): `keep` tiene `src`: con ping `-I <IP>` (manda sobre `ifa`,
   busybox solo admite un `-I`), con tcp `bind()`. **Imprescindible por un túnel XFRM**:
   `ping -I ipsec1` sale con el origen que elige el kernel (192.168.10.1, de `lan0`), que no
