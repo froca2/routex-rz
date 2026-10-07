@@ -319,3 +319,12 @@ Detalle en `memoria/project_ipsec.md` y `memoria/project_pathvisor.md`.
   la PR #10); `routing_start()` no reiniciaba FRR al añadir un daemon (bfdd, ospfd, bgpd).
 - **Estado**: fusionado (PR #13) y probado en placa con FRR en VM-A. Con esto R.74
   (monitor de túnel/interfaz con acciones por umbral) tiene sus tres fases.
+
+## 16. Nombres de protocolo de ruta en rt_protos.d (mantenimiento, 2026-10-07)
+
+- Con iproute2 6.7 la lista del sistema está en `/usr/lib/iproute2/rt_protos` y
+  `/etc/iproute2/rt_protos` la sustituye entera. Las apps instalan solo
+  `/etc/iproute2/rt_protos.d/nox.conf`: `nox` (200), `noxb` (201) y los de FRR (186-197),
+  con el 196 como `frr-static` para no chocar con `static` (4).
+- **Estado**: fusionado (PR #14), sin probar en placa. En la placa de pruebas sobra el
+  `/etc/iproute2/rt_protos` viejo (`make install` no lo borra); no molesta.
