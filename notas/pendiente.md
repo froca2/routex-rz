@@ -115,7 +115,8 @@ out-of-band). Lista en `memoria/project_functional_requirements.md`.
 
 ### Cosas pequeñas apuntadas
 
-- **Consola con comandos por tubería** (visto 2026-10-07, ajeno a pathvisor): con
+- **Consola con comandos por tubería** (visto 2026-10-07, ajeno a pathvisor; **el usuario
+  lo deja pendiente** para más adelante, sin arreglo ni rama abierta): con
   `printf … | console`, al entrar en cualquier submenú (también `ntp`) se pierde el resto
   de la entrada, y al acabarse stdin no sale sino que entra en bucle (prompt sin fin, CPU
   al 100 %, 16 MB de salida en 3 s). El código lo prevé (`zmod_read_line` salta líneas `#`
