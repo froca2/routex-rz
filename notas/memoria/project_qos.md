@@ -137,9 +137,24 @@ carga `ip6_tables` en el namespace).
   - netmng: `sport` en lista + `dport` suelto daba error de iptables (`--dport` tomado por
     multiport). Primero los puertos sueltos y cada lista en su `-m multiport`.
 
+- **Intento con `iperf3` por la SFP (2026-10-08), no concluyente por el enlace.** WAN
+  `sfp0` 172.16.0.1, servidor en VM-A 172.16.0.2; `iperf3` 3.18 ya está en la imagen. El
+  camino va a 100 Mbit/s en dos tramos: el RGMII de la placa (`eth0`, conducto del switch)
+  por un fallo de hardware que se está corrigiendo, y el cable de 100 Mbit/s del switch de
+  la fibra a las VM. Bajada 94 Mbit/s limpia; **subida rota**: ping y UDP lento (≤5
+  Mbit/s) sin pérdidas, UDP a 20 Mbit/s 100 % perdido aunque `sfp0` cuenta las tramas
+  como enviadas, TCP 2 Mbit/s con cientos de retransmisiones. `tcpdump` en `sfp0`: **dos
+  tramas seguidas (<0,1 ms) se pierden las dos**; el reenvío suelto llega. No es MTU (ping
+  1472 bien) ni el checksum por hardware. Con QoS a 4000 kbit/s el UDP a 3 Mbit/s pasa
+  entero por la hoja `default` y el TCP no avanza (el HTB suelta los paquetes de dos en
+  dos), así que la parte de QoS funciona y el reparto/latencia **hay que medirlos con el
+  RGMII arreglado**. Pruebas previstas: TCP saturando `upload`; latencia de `realtime`
+  (sonda UDP a 33000-34000 con traceroute) frente a `default` (ping); reparto 50/30/20 con
+  `iperf3 -P 3 --cport 40001` y reglas por `sport` 40001/40002/40003.
+
 ## Pendiente
 
-- **Medir rendimiento con `iperf3`** (el usuario tiene servidor, lo tiene que montar):
+- **Medir rendimiento con `iperf3`** cuando esté arreglado el RGMII (servidor en VM-A 172.16.0.2; ver el intento de arriba):
   saturar la subida por encima del enlace (TCP/UDP, desde la placa o un PC en la LAN) y
   medir a la vez la latencia de `realtime` con QoS on/off, y el reparto 50/30/20 entre
   las WFQ. Desde un PC en la LAN prueba además `qos_mark` (tráfico reenviado), que solo
