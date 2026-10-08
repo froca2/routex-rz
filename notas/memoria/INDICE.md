@@ -17,4 +17,4 @@
 - [IPv6 y DHCP con dnsmasq](project_ipv6.md) — LAN (ip6/pd), dnsmasq en vez de kea (DNS, DHCPv4, RA, DHCPv6, relay), dhcpcd en la WAN SFP (PD, IPv6 estática); qué falta probar
 - [IPsec](project_ipsec.md) — swanctl sin stroke; interfaces XFRM ipsecN y rutas en staticd (PR #8); túnel PSK sube en placa, resto lo verifica Nacho; webif nueva fusionada (PR #9), DPD renombrado
 - [pathvisor](project_pathvisor.md) — monitor de caminos (R.74), hasta 8, sustituye a vpnvisor; sonda en pathvisor, acción en el objeto; fase 1 + webif (PR #10) y rutas de túneles con monitor/distance (PR #11), RTT/pérdida y DEGRADED (PR #12), BFD vía bfdd (PR #13); todo probado en placa 2026-10-07; para un túnel, iface + source
-- [QoS](project_qos.md) — BORRADOR 2026-10-07 pendiente de revisión: 4 clases por DSCP, HTB + ETS (1 estricta + 3 WFQ) en salida WAN, 802.1p por VLAN; preguntas abiertas al final
+- [QoS](project_qos.md) — diseño revisado 2026-10-08: 4 clases fijas por DSCP, HTB + ETS (1 estricta + 3 WFQ) solo en salida WAN, VLAN/802.1p fuera, sin fwmark (la marca de la WAN2 no estorba)

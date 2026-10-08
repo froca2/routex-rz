@@ -106,7 +106,7 @@ pinctrl, switch DSA, módem USB, SFP).
 
 ### Requisitos sin empezar
 
-R.50 (L2TPv3), R.60 (VRF), R.63-65 (QoS: borrador de diseño en `memoria/project_qos.md`, a revisar por el usuario), R.72 (root of
+R.50 (L2TPv3), R.60 (VRF), R.63-65 (QoS: diseño revisado en `memoria/project_qos.md`, falta el visto bueno para abrir rama), R.72 (root of
 trust hardware), R.74 (monitor de túnel/interfaz), R.75 (802.1X), R.78 (gestión
 out-of-band). Lista en `memoria/project_functional_requirements.md`.
 

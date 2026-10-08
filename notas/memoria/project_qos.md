@@ -1,31 +1,44 @@
 ---
 name: project-qos
-description: QoS (R.63-R.65) — BORRADOR de diseño 2026-10-07, pendiente de revisión del usuario; 4 clases por DSCP, HTB + ETS (1 estricta + 3 DRR) en la salida WAN, 802.1p por VLAN
+description: QoS (R.63-R.65) — diseño 2026-10-08 con decisiones del usuario: 4 clases fijas por DSCP, HTB + ETS (1 estricta + 3 WFQ) solo en salida WAN, 802.1p y qos_vlan fuera; sin fwmark; pendiente de visto bueno final
 metadata:
   type: project
 ---
 
-**Estado: borrador para revisar, sin rama.** Requisitos: R.63 (4 clases, DSCP o 802.1p),
+**Estado: diseño revisado, sin rama.** Requisitos: R.63 (4 clases, DSCP o 802.1p),
 R.64 (1 cola de prioridad + 3 WFQ), R.65 (multi-bearer 3GPP, fuera de este diseño).
+
+**Decisiones del usuario (2026-10-08)**
+- **4 clases fijas** (nombres, orden y tipo de cola no editables; sí DSCP y pesos).
+- Valores por defecto los que proponga Claude; se repasan después si hace falta.
+- **QoS solo en la salida WAN.**
+- Lo de VLAN (`qos_vlan`, PCP fija por VLAN) es herencia: **se puede quitar entero**.
 
 ## Lo que hay hoy (apps, `56f5f73`)
 
 - Paquete UCI `qos`: `qos.setting.qos_vlan` (on/off) y secciones `qos_vlan` (`vid`,
   `priority`). `netmng qos start` (`netmng/source/qos.c`) pone con `vconfig set_egress_map`
-  **la misma PCP a todo** lo que sale por esa VLAN. Consola `mod_qos.c`, webif
-  `qos-vlan.sh` y `status-qos.sh`, MIB `qosVLAN`. `apply.sh` hace `netmng qos stop/start`.
+  la misma PCP a todo lo que sale por esa VLAN. Consola `mod_qos.c`, webif `qos-vlan.sh`
+  y `status-qos.sh`, MIB `qosVLAN`. `apply.sh` hace `netmng qos stop/start`.
 - `qos.@pport[0]` (prioridad por puerto TCP/UDP en `ppp`) está en `#if 0` en `bridge.c`.
 - Mangle lo regenera entero `firewall.c` (`mangle_table_init`, `iptables-restore`): las
   reglas de QoS **tienen que salir de ahí**, si no un reinicio del cortafuegos las borra.
-- La marca `1` (CONNMARK sin máscara, `ip rule fwmark 1 table 201`) es del doble WAN:
-  QoS **no usa fwmark**.
+- **Marca de la WAN2** (doble WAN): `CONNMARK --set-mark 1` a las conexiones nuevas que
+  entran por la WAN2, `--restore-mark` en PREROUTING y OUTPUT, e `ip rule fwmark 1 table
+  201` (`bridge.c`, `mark_ppp1_traffic`); sin máscara, ocupa la marca entera. **No limita
+  a QoS**, que no usa fwmark (DSCP en la cabecera y tc por DSCP). Si algún día hace falta
+  fwmark (R.65 por APN, R.60 VRF), pasar esa marca a bit con máscara (`--set-xmark
+  0x1/0x1`, `--restore-mark --nfmask 0x1 --ctmask 0x1`, `fwmark 0x1/0x1`). Visto de
+  paso: la `ip rule` solo se pone en IPv4.
+- No hay WAN sobre VLAN: el 802.1p no tendría dónde aplicarse en la salida WAN. R.63 se
+  cumple con DSCP.
 - GRE se crea sin `tos inherit` (`gre.c:234`): la cabecera exterior sale con DSCP 0 y el
   túnel pierde la QoS. XFRM (IPsec) copia el DSCP interior por defecto.
 
-Kernel (`routex_defconfig`): HTB, ETS, PRIO, DRR, QFQ, fq_codel, cake, flower, u32,
-skbedit y `xt_CLASSIFY` están. **Faltan `CONFIG_NETFILTER_XT_TARGET_DSCP`** (remarcar DSCP;
-`xt_dscp` es solo el *match*) e **`CONFIG_IFB`** (bajada, fase 2). `iproute2-tc` y
-`iptables-module-xt-dscp` ya en la imagen; `kernel-modules` entra entero.
+Kernel (`routex_defconfig`): HTB, ETS, fq_codel, flower, u32 y skbedit están. **Falta
+`CONFIG_NETFILTER_XT_TARGET_DSCP`** (remarcar DSCP; `xt_dscp` es solo el *match*) y
+**`CONFIG_IFB`** (bajada, fase 2). `iproute2-tc` y `iptables-module-xt-dscp` ya en la
+imagen; `kernel-modules` entra entero.
 
 ## Modelo
 
@@ -34,32 +47,41 @@ al rutado, a IPsec y a GRE con `tos inherit`, y lo ve el siguiente salto):
 
 1. **Marcado** (iptables mangle, PREROUTING y OUTPUT): reglas por orden → DSCP de una
    clase. Sin regla que case: se respeta el DSCP que traiga (`trust 1`) o se pone a 0.
-2. **Planificación** (tc en la salida de cada WAN): DSCP → clase → cola.
+2. **Planificación** (tc en la salida de cada WAN con QoS): DSCP → clase → cola.
 
 ```
-                 LAN / local                                  WAN (wwan0, sfp0...)
- paquete ──► mangle PREROUTING/OUTPUT ──► rutado ──► POSTROUTING ──► tc root
-             reglas qos: -j DSCP            (IPsec/GRE copian DSCP)   HTB 1: rate=upload
-             (1ª que casa)                                             └ 1:1 ETS 10:
-                                                       CLASSIFY por    ├ banda 1 estricta (EF)  + police
-                                                       DSCP → prio ─►  ├ banda 2 DRR peso w2
-                                                       egress-qos-map  ├ banda 3 DRR peso w3
-                                                       (802.1p VLAN)   └ banda 4 DRR peso w4 (BE, defecto)
-                                                                         cada banda: fq_codel
+ paquete ──► mangle PREROUTING/OUTPUT ──► rutado ──► (IPsec/GRE copian DSCP) ──► WAN
+             reglas qos: -j DSCP                                                 tc root
+             (1ª que casa)                                          HTB 1: rate = upload
+                                                                     └ 1:1 ETS 10:
+                                                  flower ip_tos ─►     ├ realtime  estricta + police
+                                                                       ├ critical  WFQ peso 50
+                                                                       ├ business  WFQ peso 30
+                                                                       └ default   WFQ peso 20
+                                                                       cada banda: fq_codel
 ```
 
 - **ETS** (802.1Qaz) es literalmente R.64: `strict 1` + 3 bandas DRR con `quanta`
-  (pesos). Encima un **HTB de una sola clase** con el ancho de subida configurado: sin él la
-  cola se forma en el módem/driver y la planificación no hace nada (clave en 4G/5G).
-- La banda estricta lleva `police` (tope configurable) para que no deje sin servicio a las
-  demás.
-- Clasificación en tc con **flower `ip_tos`/máscara 0xfc**, IPv4 e IPv6, a la banda de la
-  clase. Lo que no casa va a la clase por defecto.
-- **802.1p (R.63)**: en mangle POSTROUTING `-m dscp --dscp X -j CLASSIFY --set-class 0:N`
-  (prioridad del skb = clase) y en cada VLAN `egress-qos-map N:PCP` según la clase.
-  Sustituye a la PCP fija por VLAN de hoy.
-  Limitación: la PCP de **entrada** no sirve para clasificar tráfico rutado
-  (`ip_forward` reescribe `skb->priority` desde el TOS); la confianza va por DSCP.
+  (pesos). Encima un **HTB de una sola clase** con el ancho de subida: sin él la cola se
+  forma en el módem/driver y la planificación no hace nada (clave en 4G/5G).
+- La banda estricta lleva `police` (tope) para no dejar sin servicio a las demás.
+- Clasificación con **flower `ip_tos`/máscara 0xfc**, IPv4 e IPv6. Lo que no casa va a
+  `default`.
+
+## Clases y valores por defecto
+
+| Clase | Cola | Marca | DSCP que caen en ella | Peso / tope |
+|---|---|---|---|---|
+| `realtime` | estricta | EF (46) | EF, VOICE-ADMIT (44), CS5, CS6, CS7 | tope 30 % |
+| `critical` | WFQ | AF41 (34) | AF3x, AF4x, CS3, CS4 | 50 |
+| `business` | WFQ | AF21 (18) | AF1x, AF2x, CS2 | 30 |
+| `default` | WFQ | CS0 (0) | el resto (CS0, CS1, sin listar) | 20 |
+
+- `realtime`: voz e interactivo; CS6/CS7 (control de red: OSPF, BGP, BFD, que FRR ya
+  marca CS6) van aquí para que la carga no tumbe las sesiones ni dispare pathvisor.
+- `critical`: telecontrol/SCADA, señalización, vídeo. `business`: datos de aplicación.
+- Tope de la estricta 30 % (la guía habitual de LLQ es ≤ 33 %).
+- Sin reglas por defecto; `enable 'off'`, `trust '1'`.
 
 ## UCI (paquete `qos`)
 
@@ -68,31 +90,29 @@ config qos 'setting'
 	option enable 'off'
 	option trust '1'            # sin regla que case: 1 respeta el DSCP, 0 lo pone a 0
 
-config class 'voice'          # 4 fijas: nombre, orden y tipo no editables
-	option sched 'strict'       # solo la primera
-	option dscp 'EF'            # marcado; tambien acepta numero 0-63
-	list match_dscp 'CS5'       # DSCP extra que caen en esta clase
-	option limit '30'           # % del ancho de la interfaz (police de la estricta)
-	option pcp '5'              # 802.1p en VLAN
+config class 'realtime'       # las 4 secciones fijas, con nombre
+	option dscp 'EF'            # marca que ponen las reglas; nombre o numero 0-63
+	list match_dscp 'VA'        # DSCP que caen en la clase (ademas de la marca)
+	list match_dscp 'CS5'
+	list match_dscp 'CS6'
+	list match_dscp 'CS7'
+	option limit '30'           # % de upload; solo realtime
 
 config class 'critical'
-	option sched 'wfq'
 	option dscp 'AF41'
-	list match_dscp 'CS4'
-	option weight '40'          # pesos relativos de las 3 WFQ
-	option pcp '4'
+	list match_dscp 'AF31' ...  # AF3x, AF4x, CS3, CS4
+	option weight '50'          # solo las WFQ
 
-config class 'business'       # AF21 / CS2, weight 30, pcp 2
-config class 'default'        # CS0, weight 30, pcp 0; aqui cae lo no clasificado
+config class 'business'       # AF21; AF1x, AF2x, CS2; weight 30
+config class 'default'        # CS0; weight 20; aqui cae lo no clasificado
 
-config interface              # una por WAN con QoS (anonima)
+config interface              # una por WAN con QoS (anonima); sin seccion = sin QoS
 	option iface 'wan1'         # nombre logico; el real sale de shmem
-	option upload '20000'       # kbit/s; 0 = sin shaper (solo ETS)
-	option download '0'         # fase 2 (IFB)
+	option upload '0'           # kbit/s; 0 = sin shaper (solo ETS, aviso en consola)
 
 config rule                   # anonimas, por orden; 1a que casa
 	option name 'SIP'
-	option class 'voice'
+	option class 'realtime'
 	option family 'any'         # ipv4|ipv6|any
 	option proto 'udp'
 	option src '' / dst ''      # red/prefijo
@@ -101,35 +121,30 @@ config rule                   # anonimas, por orden; 1a que casa
 	option dscp ''              # casar por DSCP de entrada (remarcar)
 ```
 
-Migración: `qos_vlan`/`setting.qos_vlan` se leen solo para avisar en syslog y se borran al
-guardar; `pport` desaparece (código muerto).
+Un DSCP no puede estar en dos clases (se valida al guardar).
 
 ## Dónde va el código
 
 - `netmng/source/qos.c` (reescrito): lee UCI, genera tc por WAN. `netmng qos
-  start|stop|restart` y además `qos_iface_up(wan)` al subir una WAN (wwan/ppp se recrean),
-  desde el mismo sitio que pone la ruta por defecto.
-- `firewall.c`: `mangle_table_init` llama a `qos_mangle_rules()` (cadenas `qos_mark` y
-  `qos_prio`), como el resto, por el `iptables-restore`.
+  start|stop|restart|status` y `qos_iface_up(wan)` al subir una WAN (wwan/ppp se
+  recrean), desde el mismo sitio que pone la ruta por defecto.
+- `firewall.c`: `mangle_table_init` llama a `qos_mangle_rules()` (cadena `qos_mark` desde
+  PREROUTING y OUTPUT), dentro del `iptables-restore`.
 - `gre.c`: `tos inherit` siempre.
-- Estado: `netmng qos status` = `tc -s class/qdisc` por WAN (bytes, paquetes, descartes por
-  clase) para consola y `status-qos.sh`. Sin shmem en la fase 1.
-- Consola `mod_qos.c` y webif nuevas (`qos-classes.sh`, `qos-rules.sh`), sustituyen a
-  `qos-vlan.sh`. MIB: después.
+- Estado: `netmng qos status` = `tc -s` por WAN (bytes, paquetes, descartes por clase)
+  para consola y `status-qos.sh`. Sin shmem en la fase 1.
+- **Fuera lo de VLAN**: `qos_vlan`/`setting.qos_vlan` y `pport` en `qos.c`, el nivel VLAN
+  y `pport` de `mod_qos.c`, `qos-vlan.sh`, `qosVLAN` de la MIB, el `#if 0` de `bridge.c`
+  y el paquete `qos` de los XML de fábrica (nuevo por defecto con las 4 clases).
+- Consola `mod_qos.c` nueva; webif `qos-classes.sh` y `qos-rules.sh` en la fase 2.
 - Yocto (proponer, no aplicar): `CONFIG_NETFILTER_XT_TARGET_DSCP=m`; fase 2
   `CONFIG_IFB=m`.
 
 ## Fases
 
-1. Clases + reglas + ETS/HTB en subida WAN + 802.1p + GRE `tos inherit`; consola y estado.
-2. Webif; bajada con IFB (o shaping en la salida LAN si solo hay una LAN).
+1. Clases + reglas + HTB/ETS en subida WAN + GRE `tos inherit` + quitar VLAN; consola y
+   estado.
+2. Webif; bajada con IFB.
 3. R.65 multi-bearer: los bearers dedicados los asigna la red con TFT y el módem los aplica
    en subida; del lado del router basta con conservar el DSCP. Varias PDN (APN por clase)
-   sería QMAP/rmnet con varias `wwan` y reglas de rutado: investigar aparte.
-
-## Preguntas abiertas para el usuario
-
-- ¿4 clases fijas (nombres y orden fijos) o configurables 4..8?
-- Valores por defecto de DSCP, pesos y tope de la estricta.
-- ¿QoS también en salida LAN/SFP-LAN, o solo WAN?
-- ¿Se puede romper la compatibilidad de `qos_vlan` (PCP fija por VLAN)?
+   sería QMAP/rmnet con varias `wwan` y rutado por clase: investigar aparte.
