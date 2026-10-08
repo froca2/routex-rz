@@ -202,7 +202,7 @@ al hacer `exec`.
 `sfp0` 172.16.0.1/24, gw 172.16.0.2 (`uci set wan.wan.type=ethernet` y
 `wan.@ethernet[0].ip/netmask/gateway` + `netmng wan restart`; ya estaba guardada en
 startup: sobrevivió al reinicio). Gestión por `lan3` 192.168.13.1 (`ssh -i root-key
-root@192.168.13.1`; las contraseñas de consola y web no las teclea Claude). Instalar apps:
+root@192.168.13.1`; `console` lanzado como root no pide contraseña; la de SSH/web la teclea el usuario). Instalar apps:
 copiar `apps-rzg2ul.tar.gz` a `/tmp`, `tar --exclude=usr/local/parameters -xzf … -C /`,
 `sync`, `reboot` (ojo: en el procedimiento escrito ponía `pararemeters`; con la errata se
 sobrescribe la configuración guardada). La configuración de las pruebas (estáticas,

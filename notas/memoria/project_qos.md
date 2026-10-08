@@ -1,6 +1,6 @@
 ---
 name: project-qos
-description: QoS (R.63-R.65) — fase 1 en rama qos (0fc3f32 + 4d3d1c2, sin PR), probada en placa por wwan0 2026-10-08 salvo consola, GRE/IPsec, SFP y rendimiento con iperf3; 4 clases fijas por DSCP, HTB (realtime prioritaria con tope) + ETS de 3 DRR en la salida WAN; VLAN/802.1p fuera; falta CONFIG_NETFILTER_XT_TARGET_DSCP
+description: QoS (R.63-R.65) — fase 1 en rama qos (0fc3f32, 4d3d1c2, 47fc3a4; sin PR), probada en placa por wwan0 y consola 2026-10-08 salvo GRE/IPsec, SFP y rendimiento con iperf3; 4 clases fijas por DSCP, HTB (realtime prioritaria con tope) + ETS de 3 DRR en la salida WAN; VLAN/802.1p fuera
 metadata:
   type: project
 ---
@@ -117,6 +117,25 @@ carga `ip6_tables` en el namespace).
   clases ni con QoS off: el `ping` de busybox solo genera ~1,9 Mbit/s, no satura ni el
   limitador ni el enlace; y `default` no se resiente porque WFQ + fq_codel atienden antes
   a los flujos pequeños (es lo esperado).
+- **Consola, probada en placa** (commit `47fc3a4` con los arreglos). `console` lanzado por
+  root (ssh con `root-key`) no pide contraseña: no tiene login propio (`main.c`); la
+  contraseña inicial `admin` es la de la cuenta de SSH/web (pública; a cada cliente se le
+  cambia). Para scriptarla: `ssh -tt` con las órdenes por stdin y pausas, salir con `quit`
+  (`exit` en la raíz no sale); `exec` aplica sin guardar en startup (`save`).
+  Comprobado: validaciones (`rule add bogus`, `dscp XX`, `upload 32`), comprobación al
+  `exec` (puertos sin tcp/udp, DSCP en dos clases), `rule move` y `delete` con varios
+  `exec` seguidos, listas con coma o espacios, opción a `none`, `info`, `status`, borrado
+  de `qos_vlan`/`setting.qos_vlan` al guardar, y desmontar con `rule flush`, `wan 1
+  delete`, `enable off`. Fallos encontrados y arreglados:
+  - La coma es separador de argumentos en toda la consola (`essep` en `z_mod.c`): las
+    listas llegaban partidas. `mod_qos.c` las vuelve a juntar (`MOD_MAX_ARGS` 10; más de 7
+    elementos, entre comillas).
+  - Reglas repetidas en UCI tras varios `exec`: `exec` hace `uci_save` (historial) +
+    `uci_commit` (lo reproduce), y borrar y recrear anónimas en la misma escritura lo
+    lía. Ahora se reutilizan en orden las secciones `rule` existentes. **Ojo para otros
+    módulos de consola con secciones anónimas que se reescriben.**
+  - netmng: `sport` en lista + `dport` suelto daba error de iptables (`--dport` tomado por
+    multiport). Primero los puertos sueltos y cada lista en su `-m multiport`.
 
 ## Pendiente
 
@@ -125,14 +144,11 @@ carga `ip6_tables` en el namespace).
   medir a la vez la latencia de `realtime` con QoS on/off, y el reparto 50/30/20 entre
   las WFQ. Desde un PC en la LAN prueba además `qos_mark` (tráfico reenviado), que solo
   se ha probado con tráfico propio (`qos_local`).
-- **Consola** (pide usuario/contraseña, la prueba el usuario): `qos`, `info`, `rule add`,
-  `rule <id> ...`, `rule move`, `wan 1 upload`, `enable on`; al guardar, comprobar con
-  `uci show qos` las reglas y que desaparecen `qos_vlan`/`pport`. También `status qos` y
-  la página web de estado.
+- `status qos` desde el menú de estado y la página web de estado (no probados).
 - GRE con DSCP exterior e IPsec con `replay_window` (verlo en `ip xfrm state`): necesitan
   túneles y extremo. `replay_window` también en el otro extremo de cada túnel.
 - Colas en la SFP y CPU del HTB a 1 Gbit/s (si pesa, `upload 0`).
-- PR de la rama `qos` (la abre el usuario cuando haya probado la consola).
+- PR de la rama `qos` (la abre el usuario).
 
 ## Fases
 
