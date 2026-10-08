@@ -1,6 +1,6 @@
 ---
 name: project-qos
-description: QoS (R.63-R.65) — fase 1 en rama qos (0fc3f32, 4d3d1c2, 47fc3a4; sin PR), probada en placa por wwan0 y consola 2026-10-08 salvo GRE/IPsec, SFP y rendimiento con iperf3; 4 clases fijas por DSCP, HTB (realtime prioritaria con tope) + ETS de 3 DRR en la salida WAN; VLAN/802.1p fuera
+description: QoS (R.63-R.65) — fase 1 en rama qos (0fc3f32, 4d3d1c2, 47fc3a4, d21ca8d; sin PR), probada en placa por wwan0 y consola 2026-10-08 salvo GRE/IPsec, SFP y rendimiento con iperf3; 4 clases fijas por DSCP, HTB (realtime prioritaria con tope) + ETS de 3 DRR en la salida WAN; VLAN/802.1p fuera
 metadata:
   type: project
 ---
@@ -136,6 +136,11 @@ carga `ip6_tables` en el namespace).
     módulos de consola con secciones anónimas que se reescriben.**
   - netmng: `sport` en lista + `dport` suelto daba error de iptables (`--dport` tomado por
     multiport). Primero los puertos sueltos y cada lista en su `-m multiport`.
+- **`hw-tc-offload off` en la WAN** (commit `d21ca8d`). En `sfp0` (puerto del switch ksz) el
+  kernel intentaba descargar la ETS al hardware; el driver la rechaza y lo deja en dmesg
+  ("Parent should be \"root\"" con `upload`, "Quanta/weights configuration is not
+  supported" sin él) y la cola queda en software. Ahora `qos_tc_wan` desactiva
+  `hw-tc-offload` antes de montar las colas: dmesg limpio y siempre colas en software.
 
 - **Intento con `iperf3` por la SFP (2026-10-08), no concluyente por el enlace.** WAN
   `sfp0` 172.16.0.1, servidor en VM-A 172.16.0.2; `iperf3` 3.18 ya está en la imagen. El
