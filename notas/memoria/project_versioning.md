@@ -29,6 +29,8 @@ instalación. Entre releases **no se toca por PR**.
   MAJOR/MINOR/PATCH.
 
 **i.MX287**: el código del W5 partió del de i.MX287 y el repo de apps sigue compilando
-para los dos (`SDK_SUBNAME`). Unificarlos sería bueno pero no es necesario y es difícil
-(i.MX287 en Yocto kirkstone con kernel 5.15). Los cambios del W5 pueden romper el
-i.MX287 (p.ej. la QoS por VLAN se quita para los dos); sus XML no se tocan.
+para los dos (`SDK_SUBNAME`), pero **la última release oficial del i.MX287 tiene su propio
+repositorio**: lo de aquí no afecta a lo instalado. Unificarlos sería bueno pero no es necesario y es difícil
+(i.MX287 en Yocto kirkstone con kernel 5.15). Los cambios del W5 pueden romper la compilación
+i.MX287 de este repo (p.ej. la QoS por VLAN se quita para los dos) sin que importe; sus XML
+no se tocan.
