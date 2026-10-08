@@ -1,6 +1,6 @@
 ---
 name: project-qos
-description: QoS (R.63-R.65) — fase 1 hecha en código (rama qos, 0fc3f32 + 4d3d1c2, sin PR ni prueba en placa); 4 clases fijas por DSCP, HTB (realtime prioritaria con tope) + ETS de 3 DRR en la salida WAN; VLAN/802.1p fuera; falta CONFIG_NETFILTER_XT_TARGET_DSCP
+description: QoS (R.63-R.65) — fase 1 en rama qos (0fc3f32 + 4d3d1c2, sin PR), probada en placa por wwan0 2026-10-08 salvo consola, GRE/IPsec, SFP y rendimiento con iperf3; 4 clases fijas por DSCP, HTB (realtime prioritaria con tope) + ETS de 3 DRR en la salida WAN; VLAN/802.1p fuera; falta CONFIG_NETFILTER_XT_TARGET_DSCP
 metadata:
   type: project
 ---
@@ -97,17 +97,42 @@ UCI (reglas inválidas y DSCP repetidos se saltan), los dos árboles de tc carga
 cortafuegos + `--noflush` (repetible, y vacío al desactivar). **IPv6 sin probar** (luna no
 carga `ip6_tables` en el namespace).
 
+**Probado en placa (2026-10-08)**, imagen nueva con `CONFIG_NETFILTER_XT_TARGET_DSCP=m`
+(aplicado por el usuario) y las apps de la rama `qos`; WAN móvil `wwan0`, todo en running
+(sin `save`) y deshecho al acabar (QoS off, sin reglas ni `wan1`):
+- Con QoS off (fábrica, XML 0.1.0) el cortafuegos crea y enlaza las cadenas vacías.
+- `enable on` + `wan1 upload` + reglas: mangle IPv4 **e IPv6** cargan con `-j DSCP`;
+  HTB + ETS + fq_codel y los filtros flower en `wwan0`, sin errores.
+- Clasificación con tráfico real del propio equipo (`qos_local`): ping → `critical`, UDP a
+  10000-10002 (traceroute) → `realtime` (EF, hoja `11:`), DNS/TCP → `default`; regla por
+  destino (`dst 8.8.8.8/32`) también. `netmng qos status` cuadra con `tc -s`.
+- Limitador a 256 kbit/s saturando `critical`: su cola descarta (350-565) y `realtime` no
+  pierde; ping de `realtime` 35/48 ms (media/máx) frente a 52/89 ms sin QoS.
+- `netmng firewall restart` rellena las cadenas (15 reglas v4, 13 v6); borrar la qdisc a
+  mano y `netmng bridge restart` (lo que hace wanvisor al volver la WAN) la repone.
+- SIM: la primera era de **APN privado** (solo red del operador: DNS 10.253.18.28 responde,
+  Internet no); se cambió por una **comercial** (`internet.digimobil.es`). Cambiar la SIM
+  en caliente dejó `wwan0` sin recibir (RX 0, errores) hasta reiniciar la placa.
+- Con la SIM comercial (límite 2000 kbit/s) no se vio diferencia de latencia entre
+  clases ni con QoS off: el `ping` de busybox solo genera ~1,9 Mbit/s, no satura ni el
+  limitador ni el enlace; y `default` no se resiente porque WFQ + fq_codel atienden antes
+  a los flujos pequeños (es lo esperado).
+
 ## Pendiente
 
-- **Yocto** (propuesto, lo aplica el usuario): `CONFIG_NETFILTER_XT_TARGET_DSCP=m` en
-  `routex_defconfig`. Sin él las reglas no cargan (syslog "DSCP target missing in the
-  kernel?") y solo se clasifica por el DSCP que traen los paquetes.
-- **Prueba en placa**: cadenas mangle en IPv4 e IPv6, colas en wwan/ppp y en la SFP,
-  reaplicado al caer y volver la WAN, `status qos`, GRE con DSCP exterior, IPsec con
-  `replay_window` (verlo en `swanctl --list-sas`/`ip xfrm state`), consola (guardar,
-  borrado de `qos_vlan`, `rule move`).
-- Revisar en placa la CPU del HTB con la SFP a 1 Gbit/s (si pesa, `upload 0`).
-- `replay_window` también en el otro extremo de cada túnel.
+- **Medir rendimiento con `iperf3`** (el usuario tiene servidor, lo tiene que montar):
+  saturar la subida por encima del enlace (TCP/UDP, desde la placa o un PC en la LAN) y
+  medir a la vez la latencia de `realtime` con QoS on/off, y el reparto 50/30/20 entre
+  las WFQ. Desde un PC en la LAN prueba además `qos_mark` (tráfico reenviado), que solo
+  se ha probado con tráfico propio (`qos_local`).
+- **Consola** (pide usuario/contraseña, la prueba el usuario): `qos`, `info`, `rule add`,
+  `rule <id> ...`, `rule move`, `wan 1 upload`, `enable on`; al guardar, comprobar con
+  `uci show qos` las reglas y que desaparecen `qos_vlan`/`pport`. También `status qos` y
+  la página web de estado.
+- GRE con DSCP exterior e IPsec con `replay_window` (verlo en `ip xfrm state`): necesitan
+  túneles y extremo. `replay_window` también en el otro extremo de cada túnel.
+- Colas en la SFP y CPU del HTB a 1 Gbit/s (si pesa, `upload 0`).
+- PR de la rama `qos` (la abre el usuario cuando haya probado la consola).
 
 ## Fases
 
