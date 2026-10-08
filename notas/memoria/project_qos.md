@@ -5,7 +5,7 @@ metadata:
   type: project
 ---
 
-**Estado: diseño revisado, sin rama.** Requisitos: R.63 (4 clases, DSCP o 802.1p),
+**Estado: diseño aprobado, rama `qos` abierta (2026-10-08), sin código aún.** Requisitos: R.63 (4 clases, DSCP o 802.1p),
 R.64 (1 cola de prioridad + 3 WFQ), R.65 (multi-bearer 3GPP, fuera de este diseño).
 
 **Decisiones del usuario (2026-10-08)**
@@ -140,10 +140,27 @@ Un DSCP no puede estar en dos clases (se valida al guardar).
 - Yocto (proponer, no aplicar): `CONFIG_NETFILTER_XT_TARGET_DSCP=m`; fase 2
   `CONFIG_IFB=m`.
 
+## Inconvenientes de hacerlo solo en WAN (revisado 2026-10-08)
+
+Ninguno de fondo: la cola se forma en la salida WAN y el marcado DSCP de entrada lo sigue
+viendo el siguiente salto. A tener en cuenta:
+- **IPsec, ventana anti-replay** (va en la fase 1): todas las clases comparten SA y la
+  estricta adelanta paquetes ESP; si uno de `default` espera más de lo que cubre la
+  ventana del otro extremo, lo descarta como repetido (pérdidas con carga que parecen
+  fallo del túnel). `netmng/source/ipsec.c` no pone `replay_window` (strongSwan usa 32).
+  Arreglo sencillo: `replay_window` mayor (p.ej. 1024) en swanctl, **en los dos extremos**;
+  el de fondo sería una SA por clase (RFC 4301), más complejo.
+- **CPU con la SFP a 1 Gbit/s**: el HTB cerca de 1 Gbit/s puede pesar en el A55; ahí
+  `upload 0` (solo ETS) o medirlo en placa.
+- Bajada: solo con IFB a la entrada de la WAN (fase 2), y siempre imperfecta.
+- `upload` fijo en móvil: por encima la cola vuelve al módem, por debajo se desperdicia;
+  más adelante podría ajustarse con el RTT de pathvisor.
+
 ## Fases
 
-1. Clases + reglas + HTB/ETS en subida WAN + GRE `tos inherit` + quitar VLAN; consola y
-   estado.
+1. Clases + reglas + HTB/ETS en subida WAN + GRE `tos inherit` + `replay_window` de
+   IPsec + quitar VLAN; consola y estado. Rama `qos` abierta 2026-10-08 en el clon de la
+   VM, desde `56f5f73`.
 2. Webif; bajada con IFB.
 3. R.65 multi-bearer: los bearers dedicados los asigna la red con TFT y el módem los aplica
    en subida; del lado del router basta con conservar el DSCP. Varias PDN (APN por clase)
