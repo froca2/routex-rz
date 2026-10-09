@@ -1,6 +1,6 @@
 ---
 name: project-qos
-description: QoS (R.63-R.65) — fase 1 en rama qos (0fc3f32, 4d3d1c2, 47fc3a4, d21ca8d; sin PR), probada en placa por wwan0 y consola 2026-10-08 salvo GRE/IPsec, SFP y rendimiento con iperf3; 4 clases fijas por DSCP, HTB (realtime prioritaria con tope) + ETS de 3 DRR en la salida WAN; VLAN/802.1p fuera
+description: QoS (R.63-R.65) — fase 1 en rama qos (0fc3f32, 4d3d1c2, 47fc3a4, d21ca8d; sin PR), probada en placa por wwan0 y consola 2026-10-08 y medida con iperf3 por la SFP (2026-10-09) salvo GRE/IPsec y tráfico reenviado; 4 clases fijas por DSCP, HTB (realtime prioritaria con tope) + ETS de 3 DRR en la salida WAN; VLAN/802.1p fuera
 metadata:
   type: project
 ---
@@ -142,32 +142,34 @@ carga `ip6_tables` en el namespace).
   supported" sin él) y la cola queda en software. Ahora `qos_tc_wan` desactiva
   `hw-tc-offload` antes de montar las colas: dmesg limpio y siempre colas en software.
 
-- **Intento con `iperf3` por la SFP (2026-10-08), no concluyente por el enlace.** WAN
-  `sfp0` 172.16.0.1, servidor en VM-A 172.16.0.2; `iperf3` 3.18 ya está en la imagen. El
-  camino va a 100 Mbit/s en dos tramos: el RGMII de la placa (`eth0`, conducto del switch)
-  por un fallo de hardware que se está corrigiendo, y el cable de 100 Mbit/s del switch de
-  la fibra a las VM. Bajada 94 Mbit/s limpia; **subida rota**: ping y UDP lento (≤5
-  Mbit/s) sin pérdidas, UDP a 20 Mbit/s 100 % perdido aunque `sfp0` cuenta las tramas
-  como enviadas, TCP 2 Mbit/s con cientos de retransmisiones. `tcpdump` en `sfp0`: **dos
-  tramas seguidas (<0,1 ms) se pierden las dos**; el reenvío suelto llega. No es MTU (ping
-  1472 bien) ni el checksum por hardware. Con QoS a 4000 kbit/s el UDP a 3 Mbit/s pasa
-  entero por la hoja `default` y el TCP no avanza (el HTB suelta los paquetes de dos en
-  dos), así que la parte de QoS funciona y el reparto/latencia **hay que medirlos con el
-  RGMII arreglado**. Pruebas previstas: TCP saturando `upload`; latencia de `realtime`
-  (sonda UDP a 33000-34000 con traceroute) frente a `default` (ping); reparto 50/30/20 con
-  `iperf3 -P 3 --cport 40001` y reglas por `sport` 40001/40002/40003.
+- **Medido con `iperf3` por la SFP (2026-10-09).** El 2026-10-08 la subida perdía las
+  ráfagas (dos tramas seguidas se perdían las dos) con el servidor en VM-A: **era el camino
+  hasta la VM, no la placa**. Con el servidor directamente en el PC (misma IP 172.16.0.2):
+  94 Mbit/s en TCP en los dos sentidos y UDP a 50 Mbit/s sin pérdidas. El cuello de
+  botella es el RGMII a 100 Mbit/s (`eth0`, fallo de hardware en corrección) y el cable de
+  100 Mbit/s tras el switch de la fibra. Sondas: `ping -Q 0xb8` (EF → `realtime` con
+  `trust on`) y `ping` sin marca (`default`); el `ping` de la imagen es el de iputils.
+  Resultados (tráfico propio de la placa, `qos_local`):
+  - **Limitador**: con `upload 20000`, TCP a 19,3 Mbit/s.
+  - **Latencia con la subida saturada por TCP en `default`**: sin QoS, EF 4,0 ms y
+    `default` 4,6 ms (en vacío ~1,1 ms); con QoS, EF 1,16 ms (como en vacío) y `default`
+    2,5 ms. Sin QoS la cola es corta porque el TCP es local (TSQ) y el cuello está en la
+    propia placa; con tráfico reenviado desde la LAN la diferencia debería ser mayor.
+  - **Reparto WFQ** (`iperf3 -P 3 --cport 40001`, reglas por `sport` 40001/2/3):
+    9,85 / 5,98 / 3,88 Mbit/s = **49,6 / 30,1 / 19,5 %** frente a 50/30/20 configurado.
+  - **Tope de `realtime`**: UDP EF a 15 Mbit/s → llegan 5,83 Mbit/s (tope 30 % de 20 =
+    6 Mbit/s), el resto se descarta en su cola.
+  - **CPU**: con `upload 95000`, TCP a 90,9 Mbit/s con la CPU un 45 % libre; sin QoS 94,0
+    Mbit/s y 50 % libre. El HTB apenas pesa a 100 Mbit/s (a 1 Gbit/s, sin medir).
 
 ## Pendiente
 
-- **Medir rendimiento con `iperf3`** cuando esté arreglado el RGMII (servidor en VM-A 172.16.0.2; ver el intento de arriba):
-  saturar la subida por encima del enlace (TCP/UDP, desde la placa o un PC en la LAN) y
-  medir a la vez la latencia de `realtime` con QoS on/off, y el reparto 50/30/20 entre
-  las WFQ. Desde un PC en la LAN prueba además `qos_mark` (tráfico reenviado), que solo
-  se ha probado con tráfico propio (`qos_local`).
+- **Tráfico reenviado desde un PC de la LAN** (`qos_mark`): solo se ha probado el propio
+  del equipo (`qos_local`). Y repetir latencias cuando el RGMII vaya a 1 Gbit/s.
 - `status qos` desde el menú de estado y la página web de estado (no probados).
 - GRE con DSCP exterior e IPsec con `replay_window` (verlo en `ip xfrm state`): necesitan
   túneles y extremo. `replay_window` también en el otro extremo de cada túnel.
-- Colas en la SFP y CPU del HTB a 1 Gbit/s (si pesa, `upload 0`).
+- CPU del HTB a 1 Gbit/s cuando el RGMII esté arreglado (si pesa, `upload 0`).
 - PR de la rama `qos` (la abre el usuario).
 
 ## Fases
