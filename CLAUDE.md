@@ -93,7 +93,7 @@ Tabuladores; comentarios en castellano sin acentos. `STRNCPY`/`STRNCAT` en vez d
 webif: `cry` con comillas y `_old` desde lo guardado. Puede haber ficheros **CRLF**: un `sed`
 con `$` falla en silencio.
 
-## Estado en una línea (2026-10-07)
+## Estado en una línea (2026-10-09)
 
 Apps en GitHub (`froca2/routex-rz-apps`) con flujo de ramas y PR.
 
@@ -110,4 +110,7 @@ IPsec/GRE con `monitor` y `distance` (PR #11) y fase 2, RTT y pérdida con estad
 estática en la SFP, todo fusionado; la LAN probada en placa, la WAN SFP se probará con los
 routers de la oficina. Cortafuegos IPv6 cerrado con IPv6
 desactivado (PR #6), probado en placa. SAVA-RC2100 **aparcado**. SIM TGEL con FG132-GL a la espera de
-Fibocom. Avahi y rpcbind fuera de la imagen (sin probar en equipo). Ver `notas/pendiente.md`.
+Fibocom. Avahi y rpcbind fuera de la imagen (sin probar en equipo). QoS (R.63/R.64,
+`memoria/project_qos.md`): 4 clases por DSCP con HTB + ETS en la salida WAN, fusionada (PR #15)
+y probada en placa; falta la página web de configuración (rama `qos-webif`). Versiones con
+SemVer por release (`memoria/project_versioning.md`). Ver `notas/pendiente.md`.

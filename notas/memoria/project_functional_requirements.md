@@ -28,8 +28,10 @@ Requisitos funcionales básicos que debe cumplir el equipo (entregados por el us
   solapados en el mismo equipo.
 
 **6.2.2 QoS**
-- R.63 Mínimo 4 clases de servicio con marcado DSCP o 802.1p.
-- R.64 Una cola de prioridad y tres WFQ.
+- R.63 Mínimo 4 clases de servicio con marcado DSCP o 802.1p. **Verificado en placa
+  2026-10-09** (4 clases por DSCP, PR #15), ver [[project-qos]].
+- R.64 Una cola de prioridad y tres WFQ. **Verificado en placa 2026-10-09**: reparto
+  medido 49,6/30,1/19,5 % frente a 50/30/20 y prioridad con tope; ver [[project-qos]].
 - R.65 QoS multi-bearer en 4G/LTE/5G según 3GPP (varios bearers simultáneos).
 
 **6.3 Security**

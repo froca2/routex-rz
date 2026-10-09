@@ -1,14 +1,15 @@
 ---
 name: project-qos
-description: QoS (R.63-R.65) — fase 1 en rama qos (0fc3f32, 4d3d1c2, 47fc3a4, d21ca8d, f495a60; sin PR), probada en placa por wwan0 y consola 2026-10-08 y medida con iperf3 por la SFP (2026-10-09) y con tráfico reenviado salvo GRE/IPsec; 4 clases fijas por DSCP, HTB (realtime prioritaria con tope) + ETS de 3 DRR en la salida WAN; VLAN/802.1p fuera
+description: QoS (R.63-R.65) — fase 1 fusionada (PR #15, d245cea, 2026-10-09) y probada en placa (wwan0, SFP con iperf3, tráfico reenviado, consola y status) salvo GRE/IPsec; 4 clases fijas por DSCP, HTB (realtime prioritaria con tope) + ETS de 3 DRR en la salida WAN; VLAN/802.1p fuera; página web de configuración en la rama qos-webif
 metadata:
   type: project
 ---
 
-**Estado (2026-10-08): fase 1 en la rama `qos` de `froca2/routex-rz-apps`, commit
-`0fc3f32`, subida y sin PR. Compila (zlib, netmng, consola, config, webif, zmibs). No
-probada en placa.** Requisitos: R.63 (4 clases, DSCP o 802.1p), R.64 (1 cola de
-prioridad + 3 WFQ), R.65 (multi-bearer, aparte).
+**Estado (2026-10-09): fase 1 fusionada en `main` (PR #15, merge `d245cea`; commits
+`0fc3f32`, `4d3d1c2`, `47fc3a4`, `d21ca8d`, `f495a60`) y probada en placa salvo GRE/IPsec.
+R.63 y R.64 verificados. Página web de configuración: rama `qos-webif` abierta desde
+`d245cea`.** Requisitos: R.63 (4 clases, DSCP o 802.1p), R.64 (1 cola de prioridad + 3
+WFQ), R.65 (multi-bearer, aparte).
 
 **Decisiones del usuario (2026-10-08)**: 4 clases fijas; valores por defecto los de
 Claude (se repasan si hace falta); QoS **solo en la salida WAN**; lo de VLAN (`qos_vlan`,
@@ -181,7 +182,8 @@ carga `ip6_tables` en el namespace).
   páginas de estado (`f495a60`).
 - GRE con DSCP exterior e IPsec con `replay_window` (verlo en `ip xfrm state`): necesitan
   túneles y extremo. `replay_window` también en el otro extremo de cada túnel.
-- PR de la rama `qos` (la abre el usuario).
+- Página web de configuración (rama `qos-webif`): general, clases, colas por WAN y reglas
+  ordenadas; vuelve la categoría QoS al menú con la de estado.
 
 ## Fases
 
