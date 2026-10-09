@@ -188,8 +188,7 @@ carga `ip6_tables` en el namespace).
   tipos dscp, dscp-list, port-list, qos-rate, qos-iface y qos-classes. Probada en placa
   ejecutando el CGI con los campos en QUERY_STRING: guardado, errores, reordenado sin
   duplicar, borrado de `qos_vlan` y Apply Changes (`netmng qos restart`). **Falta verla en
-  el navegador** (diseño y botones ▲▼); antes decía: general, clases, colas por WAN y reglas
-  ordenadas; vuelve la categoría QoS al menú con la de estado.
+  el navegador** (diseño y botones ▲▼). Vuelve la categoría QoS al menú.
 
 ## Fases
 
