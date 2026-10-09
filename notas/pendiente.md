@@ -106,7 +106,7 @@ pinctrl, switch DSA, módem USB, SFP).
 
 ### Requisitos sin empezar
 
-R.50 (L2TPv3), R.60 (VRF), R.65 (QoS multi-bearer; R.63-64 hechos, falta la web de configuración: `memoria/project_qos.md`), R.72 (root of
+R.50 (L2TPv3), R.60 (VRF), R.65 (QoS multi-bearer; R.63-64 hechos con consola y web: `memoria/project_qos.md`), R.72 (root of
 trust hardware), R.74 (monitor de túnel/interfaz), R.75 (802.1X), R.78 (gestión
 out-of-band). Lista en `memoria/project_functional_requirements.md`.
 

@@ -1,14 +1,14 @@
 ---
 name: project-qos
-description: QoS (R.63-R.65) — fase 1 fusionada (PR #15, d245cea, 2026-10-09) y probada en placa (wwan0, SFP con iperf3, tráfico reenviado, consola y status) salvo GRE/IPsec; 4 clases fijas por DSCP, HTB (realtime prioritaria con tope) + ETS de 3 DRR en la salida WAN; VLAN/802.1p fuera; página web de configuración en la rama qos-webif
+description: QoS (R.63-R.65) — fase 1 fusionada (PR #15, d245cea, 2026-10-09) y probada en placa (wwan0, SFP con iperf3, tráfico reenviado, consola y status) salvo GRE/IPsec; 4 clases fijas por DSCP, HTB (realtime prioritaria con tope) + ETS de 3 DRR en la salida WAN; VLAN/802.1p fuera; página web de configuración fusionada (PR #16)
 metadata:
   type: project
 ---
 
 **Estado (2026-10-09): fase 1 fusionada en `main` (PR #15, merge `d245cea`; commits
 `0fc3f32`, `4d3d1c2`, `47fc3a4`, `d21ca8d`, `f495a60`) y probada en placa salvo GRE/IPsec.
-R.63 y R.64 verificados. Página web de configuración: rama `qos-webif` abierta desde
-`d245cea`.** Requisitos: R.63 (4 clases, DSCP o 802.1p), R.64 (1 cola de prioridad + 3
+R.63 y R.64 verificados. Página web de configuración fusionada (PR #16, `5cc553c`), rama
+`qos-webif` desde `d245cea`.** Requisitos: R.63 (4 clases, DSCP o 802.1p), R.64 (1 cola de prioridad + 3
 WFQ), R.65 (multi-bearer, aparte).
 
 **Decisiones del usuario (2026-10-08)**: 4 clases fijas; valores por defecto los de
@@ -182,7 +182,7 @@ carga `ip6_tables` en el namespace).
   páginas de estado (`f495a60`).
 - GRE con DSCP exterior e IPsec con `replay_window` (verlo en `ip xfrm state`): necesitan
   túneles y extremo. `replay_window` también en el otro extremo de cada túnel.
-- Página web de configuración QoS > Settings (rama `qos-webif`, `58391d9`, sin PR): general,
+- Página web de configuración QoS > Settings, **fusionada (PR #16, merge `5cc553c`)**: general,
   clases, colas por WAN (interfaz sacada de `netmng qos status`), reglas con ▲▼ (el JS
   intercambia los valores con la fila visible de al lado) y estado abajo; `revalidate` con
   tipos dscp, dscp-list, port-list, qos-rate, qos-iface y qos-classes. Probada en placa
