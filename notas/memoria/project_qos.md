@@ -187,8 +187,8 @@ carga `ip6_tables` en el namespace).
   intercambia los valores con la fila visible de al lado) y estado abajo; `revalidate` con
   tipos dscp, dscp-list, port-list, qos-rate, qos-iface y qos-classes. Probada en placa
   ejecutando el CGI con los campos en QUERY_STRING: guardado, errores, reordenado sin
-  duplicar, borrado de `qos_vlan` y Apply Changes (`netmng qos restart`). **Falta verla en
-  el navegador** (diseño y botones ▲▼). Vuelve la categoría QoS al menú.
+  duplicar, borrado de `qos_vlan` y Apply Changes (`netmng qos restart`). Vista y probada en
+  el navegador por el usuario (2026-10-09, diseño y ▲▼ bien). Vuelve la categoría QoS al menú.
 
 ## Fases
 
