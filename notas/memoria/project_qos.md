@@ -1,6 +1,6 @@
 ---
 name: project-qos
-description: QoS (R.63-R.65) — fase 1 en rama qos (0fc3f32, 4d3d1c2, 47fc3a4, d21ca8d; sin PR), probada en placa por wwan0 y consola 2026-10-08 y medida con iperf3 por la SFP (2026-10-09) salvo GRE/IPsec y tráfico reenviado; 4 clases fijas por DSCP, HTB (realtime prioritaria con tope) + ETS de 3 DRR en la salida WAN; VLAN/802.1p fuera
+description: QoS (R.63-R.65) — fase 1 en rama qos (0fc3f32, 4d3d1c2, 47fc3a4, d21ca8d; sin PR), probada en placa por wwan0 y consola 2026-10-08 y medida con iperf3 por la SFP (2026-10-09) y con tráfico reenviado salvo GRE/IPsec; 4 clases fijas por DSCP, HTB (realtime prioritaria con tope) + ETS de 3 DRR en la salida WAN; VLAN/802.1p fuera
 metadata:
   type: project
 ---
@@ -161,15 +161,24 @@ carga `ip6_tables` en el namespace).
     6 Mbit/s), el resto se descarta en su cola.
   - **CPU**: con `upload 95000`, TCP a 90,9 Mbit/s con la CPU un 45 % libre; sin QoS 94,0
     Mbit/s y 50 % libre. El HTB apenas pesa a 100 Mbit/s (a 1 Gbit/s, sin medir).
+- **Tráfico reenviado (`qos_mark`), 2026-10-09.** Cliente simulado en la propia placa: un
+  namespace `lanc` con un par veth (`vlanh` 192.168.50.1 / `vlanc` 192.168.50.2), que
+  entra por una interfaz no WAN, pasa por `qos_mark` y sale enmascarado por `sfp0` (94
+  Mbit/s sin QoS). Se borra con `ip netns del lanc`. Resultados:
+  - Latencia con TCP desde la LAN saturando: sin QoS EF y `default` ~5,1 ms (en vacío
+    1,2); con QoS a 90 Mbit/s ~1,6-1,7 ms las dos (86 Mbit/s de TCP); con QoS a 20 Mbit/s
+    EF 1,09 ms y `default` 1,8 ms (TCP 19,3 Mbit/s).
+  - Reparto WFQ con reglas `in_iface vlanh` + `sport`: 9,85 / 5,98 / 3,77 Mbit/s (≈50/30/20);
+    los contadores de `qos_mark` cuadran con los de las colas.
+  - `trust off`: la sonda EF desde la LAN sin regla cae en `default` (DSCP puesto a 0);
+    la misma sonda desde el propio equipo (`qos_local`) sigue en `realtime`.
 
 ## Pendiente
 
-- **Tráfico reenviado desde un PC de la LAN** (`qos_mark`): solo se ha probado el propio
-  del equipo (`qos_local`). Y repetir latencias cuando el RGMII vaya a 1 Gbit/s.
+- Repetir latencias y medir la CPU del HTB cuando el RGMII vaya a 1 Gbit/s.
 - `status qos` desde el menú de estado y la página web de estado (no probados).
 - GRE con DSCP exterior e IPsec con `replay_window` (verlo en `ip xfrm state`): necesitan
   túneles y extremo. `replay_window` también en el otro extremo de cada túnel.
-- CPU del HTB a 1 Gbit/s cuando el RGMII esté arreglado (si pesa, `upload 0`).
 - PR de la rama `qos` (la abre el usuario).
 
 ## Fases
