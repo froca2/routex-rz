@@ -1,6 +1,6 @@
 ---
 name: project-qos
-description: QoS (R.63-R.65) — fase 1 en rama qos (0fc3f32, 4d3d1c2, 47fc3a4, d21ca8d; sin PR), probada en placa por wwan0 y consola 2026-10-08 y medida con iperf3 por la SFP (2026-10-09) y con tráfico reenviado salvo GRE/IPsec; 4 clases fijas por DSCP, HTB (realtime prioritaria con tope) + ETS de 3 DRR en la salida WAN; VLAN/802.1p fuera
+description: QoS (R.63-R.65) — fase 1 en rama qos (0fc3f32, 4d3d1c2, 47fc3a4, d21ca8d, f495a60; sin PR), probada en placa por wwan0 y consola 2026-10-08 y medida con iperf3 por la SFP (2026-10-09) y con tráfico reenviado salvo GRE/IPsec; 4 clases fijas por DSCP, HTB (realtime prioritaria con tope) + ETS de 3 DRR en la salida WAN; VLAN/802.1p fuera
 metadata:
   type: project
 ---
@@ -176,7 +176,9 @@ carga `ip6_tables` en el namespace).
 ## Pendiente
 
 - Repetir latencias y medir la CPU del HTB cuando el RGMII vaya a 1 Gbit/s.
-- `status qos` desde el menú de estado y la página web de estado (no probados).
+- ~~`status qos`~~ probado 2026-10-09: menú `status` de la consola y página web Status → QoS
+  (vista por el usuario en el navegador); `status-qos.sh` con el formato de las demás
+  páginas de estado (`f495a60`).
 - GRE con DSCP exterior e IPsec con `replay_window` (verlo en `ip xfrm state`): necesitan
   túneles y extremo. `replay_window` también en el otro extremo de cada túnel.
 - PR de la rama `qos` (la abre el usuario).
