@@ -182,7 +182,13 @@ carga `ip6_tables` en el namespace).
   páginas de estado (`f495a60`).
 - GRE con DSCP exterior e IPsec con `replay_window` (verlo en `ip xfrm state`): necesitan
   túneles y extremo. `replay_window` también en el otro extremo de cada túnel.
-- Página web de configuración (rama `qos-webif`): general, clases, colas por WAN y reglas
+- Página web de configuración QoS > Settings (rama `qos-webif`, `58391d9`, sin PR): general,
+  clases, colas por WAN (interfaz sacada de `netmng qos status`), reglas con ▲▼ (el JS
+  intercambia los valores con la fila visible de al lado) y estado abajo; `revalidate` con
+  tipos dscp, dscp-list, port-list, qos-rate, qos-iface y qos-classes. Probada en placa
+  ejecutando el CGI con los campos en QUERY_STRING: guardado, errores, reordenado sin
+  duplicar, borrado de `qos_vlan` y Apply Changes (`netmng qos restart`). **Falta verla en
+  el navegador** (diseño y botones ▲▼); antes decía: general, clases, colas por WAN y reglas
   ordenadas; vuelve la categoría QoS al menú con la de estado.
 
 ## Fases
