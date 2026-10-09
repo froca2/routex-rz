@@ -19,3 +19,4 @@
 - [pathvisor](project_pathvisor.md) — monitor de caminos (R.74), hasta 8, sustituye a vpnvisor; sonda en pathvisor, acción en el objeto; fase 1 + webif (PR #10) y rutas de túneles con monitor/distance (PR #11), RTT/pérdida y DEGRADED (PR #12), BFD vía bfdd (PR #13); todo probado en placa 2026-10-07; para un túnel, iface + source
 - [QoS](project_qos.md) — fase 1 fusionada (PR #15) y probada en placa (R.63/R.64 verificados) salvo GRE/IPsec; web de configuración fusionada (PR #16)
 - [Versiones](project_versioning.md) — SemVer 2.0.0, solo en cada release oficial (salida a cliente), no por PR; W5 = 0.1.0 (XML 0.1.0_*), i.MX287 = 6.2.1
+- [VRF](project_vrf.md) — R.60 APARCADO para el final; borrador: VRF-lite, opción vrf en cada objeto, FRR por vrf, zonas de conntrack; falta CONFIG_NET_VRF; 5 preguntas abiertas
