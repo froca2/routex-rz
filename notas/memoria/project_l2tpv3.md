@@ -30,7 +30,9 @@ Hecho en la rama (compila con `-Werror`, toda la `make build`):
   módulos cargan solos; `l2_prueba1` a 1500 en el puente; regla INPUT solo desde `remote`.
   El puente queda `UP/LOWER_UP` sin cable en el puerto (el seudocable siempre está arriba):
   dnsmasq y las rutas de esa LAN siguen activas, correcto.
-- **Limitación: CGNAT.** La SIM de pruebas tiene IP privada (10.x). Sin protocolo de control
+- **Caso de uso típico (usuario, 2026-10-15):** los dos extremos en una VPN del cliente con
+  visibilidad directa entre sus IPs; ahí no hay NAT y lo de abajo no aplica.
+- **Limitación: CGNAT** (solo fuera del caso típico). La SIM de pruebas tiene IP privada (10.x). Sin protocolo de control
   el otro extremo no aprende el puerto que pone el NAT y espera los paquetes desde 1701:
   para la prueba con otro equipo, APN con IP pública o WAN Ethernet, o que el otro tenga IP
   pública y el NAT conserve el puerto (si no, su `dport` = el puerto traducido).
