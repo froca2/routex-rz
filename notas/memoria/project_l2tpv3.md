@@ -48,15 +48,23 @@ Consecuencias que hay que documentar al usuario final:
   control necesitaría un demonio que Linux no tiene). Un túnel = una sesión = un seudocable
   Ethernet `l2_<nombre>`. **Hasta 4.**
 - **Qué se une** (`attach`), las tres opciones:
-  - `lanN` (modo sin switch): puente propio con el puerto y el seudocable; viaja todo,
-    también tramas con etiqueta VLAN.
-  - `br0` (modo switch): el seudocable entra como un miembro más de `br0`.
-  - `lan0.N`: solo esa VLAN, sin etiqueta dentro del túnel (puente propio con `lan0.N`, o
-    miembro de `br0` con `pvid N untagged` si el filtrado de VLAN está activo: elegir al
-    implementar según cómo monte hoy netmng las VLAN).
+  - `lanN` (solo modo sin switch; en modo switch los `lanN` ya son de `br0`): puente propio
+    con el puerto y el seudocable; viaja todo, también tramas con etiqueta VLAN.
+  - `br0` (modo switch): el seudocable entra como un miembro más de `br0` (con `stp` on,
+    el STP es de toda la LAN).
+  - una VLAN, **por interfaz + VID** (`attach 'lan0'` + `vid '100'`), no por nombre: el
+    nombre de la subinterfaz es `<ifa>.<indice>` y cambia si se reordenan las VLAN. Solo
+    esa VLAN viaja, sin etiqueta dentro del túnel.
+- **Renombrado (acordado 2026-10-15)**: dnsmasq (`lan%d`/`br%d` en el código), cortafuegos y
+  `lan6.c` (`pshmem->lan.ifa[]`) buscan la LAN por nombre. Para no tocarlos, cuando un
+  `lanN` lleva seudocable `network.c` renombra el puerto a `lanNp` y crea un puente llamado
+  **`lanN`** con la IP; con una VLAN, la subinterfaz pasa a `<ifa>.<i>p` y el puente se llama
+  `<ifa>.<i>` (secundarias y rutas por interfaz siguen valiendo). `br0` no cambia.
+- **El puente lo monta `network.c` al arrancar** (lee el paquete `l2tp`), para que la LAN
+  funcione sin WAN; `l2tp.c` en `bridge start` solo crea túnel y sesión y mete o saca
+  `l2_<nombre>` del puente. Si cae la WAN, la LAN local sigue igual.
 - **IP del router en el segmento: opcional.** Si el segmento tenía IP (de `br0`, de la VLAN
-  o del puerto) se conserva, pasándola al puente cuando haga falta; sin IP es un cable
-  transparente.
+  o del puerto) queda en el puente; sin IP es un cable transparente.
 - **Encapsulado `udp` (por defecto, puertos 1701) o `ip`** (protocolo 115). IPv4 o IPv6.
 - **Identificadores**: `tunnel_id`/`peer_tunnel_id` y `session_id`/`peer_session_id`
   (1..2^32-1), cookie opcional de 4 u 8 bytes en cada sentido (hex).
@@ -84,7 +92,8 @@ config l2tp 'setting'
 
 config tunnel 'sede1'            # nombre <= 12 (dispositivo l2_<nombre>)
 	option enable 'on'
-	option attach 'lan1'           # lanN | br0 | lan0.N
+	option attach 'lan1'           # lanN | br0 (con vid: la VLAN de esa interfaz)
+	option vid ''                  # vacio = la interfaz entera
 	option remote '203.0.113.10'
 	option local ''                # vacio = src de "ip route get <remote>"
 	option encap 'udp'             # udp | ip
@@ -107,5 +116,9 @@ config tunnel 'sede1'            # nombre <= 12 (dispositivo l2_<nombre>)
 - `firewall.c`: reglas INPUT por túnel.
 - Consola `mod_l2tp.c` (`l2tp` en el menú raíz y en `status`), webif VPN > L2TPv3,
   `apply.sh`, XML 0.1.0 con el paquete vacío.
-- Antes de empezar: mirar en netmng cómo se montan `br0`, `lanN` y las VLAN (y si `br0`
-  usa filtrado de VLAN) para decidir el puenteado de `lan0.N` y el paso de la IP al puente.
+- `network.c`: renombrado y puentes de los segmentos con seudocable (ver arriba). Hoy:
+  `br0` con los `lanN` en modo switch (`NXSET_BRG_MAX = 1`), `lanN` = `ethN` renombrados
+  con IP propia en modo sin switch, VLAN 802.1Q con `nnet_vlan_add_to_ifa` (sin filtrado de
+  VLAN en el puente).
+- Visto de paso: las VLAN no tienen reglas propias en el cortafuegos ni DHCP en dnsmasq
+  (ninguno las conoce). Fuera de este tema; confirmar si es a propósito.
