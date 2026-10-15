@@ -23,8 +23,19 @@ Hecho en la rama (compila con `-Werror`, toda la `make build`):
   `l2tp-cookie`, `lan-iface`); `apply.sh`: `firewall restart` + `l2tp restart` y aviso de
   REBOOT si cambia el segmento (como `network`/`vlan`, que tampoco se aplican en caliente).
 - `d70702f` XML 0.1.0 (factory y oem_DEF): paquete `l2tp` con `enable off`.
-- Falta: probar en placa (consola, web, puentes, túnel con otro extremo). NOXIUM-MIB sin
-  tocar (QoS sí lo hizo).
+- **Probado en placa 2026-10-15** (`attach lan0` sin cable, remote ficticio 192.0.2.1):
+  `lan0p` en el puente `lan0` con la IP y la MAC del puerto; la MAC fija hace falta (la de
+  `l2_prueba1`, `9e:78:…`, era menor y el puente la habría tomado); `ip l2tp` acepta la
+  `local` sacada de `ip route get` (10.44.59.103 por `wwan0`) y `l2spec_type none`; los
+  módulos cargan solos; `l2_prueba1` a 1500 en el puente; regla INPUT solo desde `remote`.
+  El puente queda `UP/LOWER_UP` sin cable en el puerto (el seudocable siempre está arriba):
+  dnsmasq y las rutas de esa LAN siguen activas, correcto.
+- **Limitación: CGNAT.** La SIM de pruebas tiene IP privada (10.x). Sin protocolo de control
+  el otro extremo no aprende el puerto que pone el NAT y espera los paquetes desde 1701:
+  para la prueba con otro equipo, APN con IP pública o WAN Ethernet, o que el otro tenga IP
+  pública y el NAT conserve el puerto (si no, su `dport` = el puerto traducido).
+- Falta: vuelta atrás (`enable off` + reinicio), consola, web, VLAN y túnel con otro
+  extremo. NOXIUM-MIB sin tocar (QoS sí lo hizo).
 - En el clon de la VM hay un `wanvisor/source/wan_mob.c` modificado que no es de este tema
   (módem a CFUN mínimo en vez de apagarlo): no meterlo en los commits de la rama.
 - Por probar en placa: si `ip l2tp` exige `local` y si vale `0.0.0.0`; carga automática de
