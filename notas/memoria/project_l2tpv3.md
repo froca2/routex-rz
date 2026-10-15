@@ -16,8 +16,15 @@ Hecho en la rama (compila con `-Werror`, toda la `make build`):
   explícita; `stop` borra todos los túneles; puente de una VLAN buscado en
   `/proc/net/vlan/config`. Validación `chk_is_l2tp_*` (chk_n.h) y `chk_is_l2tp_id` (zlib).
 - `a63c2b7` firewall: INPUT desde `remote` (UDP al `sport` o protocolo 115).
-- Falta: consola `mod_l2tp.c`, webif VPN > L2TPv3, `apply.sh` (un cambio de L2TP necesita
-  `network restart` + `firewall restart` + `l2tp restart`), XML 0.1.0, y probar en placa.
+- `02a2c16` consola: `vpn > l2tp` (secciones con nombre, como pathvisor) y `status l2tp`;
+  crosscheck: `tunnel_id` único y `sport` distinto entre túneles UDP (cada túnel ata su
+  socket al puerto).
+- `380b8fa` webif VPN > L2TPv3 (`vpn-l2tp.sh`), revalidate (`l2tp-name`, `l2tp-id`,
+  `l2tp-cookie`, `lan-iface`); `apply.sh`: `firewall restart` + `l2tp restart` y aviso de
+  REBOOT si cambia el segmento (como `network`/`vlan`, que tampoco se aplican en caliente).
+- `d70702f` XML 0.1.0 (factory y oem_DEF): paquete `l2tp` con `enable off`.
+- Falta: probar en placa (consola, web, puentes, túnel con otro extremo). NOXIUM-MIB sin
+  tocar (QoS sí lo hizo).
 - En el clon de la VM hay un `wanvisor/source/wan_mob.c` modificado que no es de este tema
   (módem a CFUN mínimo en vez de apagarlo): no meterlo en los commits de la rama.
 - Por probar en placa: si `ip l2tp` exige `local` y si vale `0.0.0.0`; carga automática de
@@ -103,7 +110,7 @@ Consecuencias que hay que documentar al usuario final:
 ## UCI (paquete `l2tp`)
 
 ```
-config l2tp 'setting'
+config setting                   # tipo setting (como GRE), no "config l2tp 'setting'"
 	option enable 'off'
 
 config tunnel 'sede1'            # nombre <= 12 (dispositivo l2_<nombre>)
