@@ -31,7 +31,9 @@ Hecho en la rama (compila con `-Werror`, toda la `make build`):
   El puente queda `UP/LOWER_UP` sin cable en el puerto (el seudocable siempre está arriba):
   dnsmasq y las rutas de esa LAN siguen activas, correcto.
 - **Caso de uso típico (usuario, 2026-10-15):** los dos extremos en una VPN del cliente con
-  visibilidad directa entre sus IPs; ahí no hay NAT y lo de abajo no aplica.
+  visibilidad directa entre sus IPs; ahí no hay NAT y lo de abajo no aplica. Esa VPN es
+  un **APN privado del operador**: la IP de `wwan0` ya es la de la VPN, `local` vacía (la
+  de `ip route get`) vale tal cual y la red del operador separa el tráfico (sin cifrar).
 - **Limitación: CGNAT** (solo fuera del caso típico). La SIM de pruebas tiene IP privada (10.x). Sin protocolo de control
   el otro extremo no aprende el puerto que pone el NAT y espera los paquetes desde 1701:
   para la prueba con otro equipo, APN con IP pública o WAN Ethernet, o que el otro tenga IP
