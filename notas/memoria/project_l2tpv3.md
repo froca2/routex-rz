@@ -5,8 +5,24 @@ metadata:
   type: project
 ---
 
-**Estado: diseño acordado con el usuario (2026-10-15), sin rama.** Requisito R.50: L2TPv3,
-encapsulado de tráfico de nivel 2 sobre IP.
+**Estado (2026-10-15): rama `l2tpv3` en GitHub, sin PR y sin probar en placa.** Requisito
+R.50: L2TPv3, encapsulado de tráfico de nivel 2 sobre IP.
+
+Hecho en la rama (compila con `-Werror`, toda la `make build`):
+- `158d014` network: puentes de los segmentos con renombrado (`lanNp`, `<ifa>.<i>p`), MAC
+  fija en el puente, STP; `stop` lo deshace mirando qué existe.
+- `08a01bd` `l2tp.c`: `netmng l2tp start|stop|restart|status`; `start` para antes (se llama
+  en cada `bridge start`); IP local por `ip route get`; `l2spec_type none`; MTU 1500
+  explícita; `stop` borra todos los túneles; puente de una VLAN buscado en
+  `/proc/net/vlan/config`. Validación `chk_is_l2tp_*` (chk_n.h) y `chk_is_l2tp_id` (zlib).
+- `a63c2b7` firewall: INPUT desde `remote` (UDP al `sport` o protocolo 115).
+- Falta: consola `mod_l2tp.c`, webif VPN > L2TPv3, `apply.sh` (un cambio de L2TP necesita
+  `network restart` + `firewall restart` + `l2tp restart`), XML 0.1.0, y probar en placa.
+- En el clon de la VM hay un `wanvisor/source/wan_mob.c` modificado que no es de este tema
+  (módem a CFUN mínimo en vez de apagarlo): no meterlo en los commits de la rama.
+- Por probar en placa: si `ip l2tp` exige `local` y si vale `0.0.0.0`; carga automática de
+  los módulos (por si acaso hay un `modprobe -a l2tp_eth l2tp_ip l2tp_ip6`); interop de
+  `l2spec_type none` con Cisco/MikroTik.
 
 ## Qué se pretende
 
