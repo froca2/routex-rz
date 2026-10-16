@@ -337,4 +337,4 @@ Detalle en `memoria/project_ipsec.md` y `memoria/project_pathvisor.md`.
   `$_sec` (vacía) en vez de `$sec`: Delete no quitaba la regla de uci, Flush solo la
   quitaba del navegador y cada Save duplicaba las reglas existentes como `dnat` nuevas.
   Venía de la importación inicial.
-- **Estado**: rama `fix-nat-delete` (sin fusionar), probado en placa 2026-10-16.
+- **Estado**: fusionado (PR #17) y probado en placa 2026-10-16.
