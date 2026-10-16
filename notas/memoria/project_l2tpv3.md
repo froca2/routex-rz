@@ -38,8 +38,15 @@ Hecho en la rama (compila con `-Werror`, toda la `make build`):
   el otro extremo no aprende el puerto que pone el NAT y espera los paquetes desde 1701:
   para la prueba con otro equipo, APN con IP pública o WAN Ethernet, o que el otro tenga IP
   pública y el NAT conserve el puerto (si no, su `dport` = el puerto traducido).
-- Falta: vuelta atrás (`enable off` + reinicio), consola, web, VLAN y túnel con otro
-  extremo. NOXIUM-MIB sin tocar (QoS sí lo hizo).
+- **Probado entre dos W5 2026-10-16**: `lan0`↔`lan0` por `sfp0` (192.0.2.1 ↔ 192.0.2.5,
+  ids cruzados, `local` vacía). Las dos `lan0` con IP distinta de la misma red (misma IP =
+  conflicto ARP), un solo DHCP en el segmento, MAC distintas. iperf3 entre un PC en cada
+  lado: **87,3 Mbit/s** con dos tramos de 100 Mbit/s. Es el límite del cable: la trama de
+  1514 + 36 de L2TPv3/UDP/IP no cabe en 1500 y va en dos fragmentos, 1448 / 1646 bytes en
+  el cable = 88 % (sin túnel, 94 %). Bajar la MTU a 1464 daría ~92 % pero obliga a tocar
+  todos los equipos de la LAN: no compensa.
+- Falta: vuelta atrás (`enable off` + reinicio), consola, web y VLAN; luego la PR.
+  NOXIUM-MIB sin tocar (QoS sí lo hizo).
 - En el clon de la VM hay un `wanvisor/source/wan_mob.c` modificado que no es de este tema
   (módem a CFUN mínimo en vez de apagarlo): no meterlo en los commits de la rama.
 - Por probar en placa: si `ip l2tp` exige `local` y si vale `0.0.0.0`; carga automática de
