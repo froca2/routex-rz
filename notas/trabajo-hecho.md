@@ -330,3 +330,11 @@ Detalle en `memoria/project_ipsec.md` y `memoria/project_pathvisor.md`.
   `rt_protos` viejo apartado a `/tmp/rt_protos.viejo` (sin reinstalar ni reiniciar).
   `ip route` enseña `proto nox`, `proto noxb` y `proto frr-static`, y se filtra y se
   añade por esos nombres.
+
+## 17. Borrado de reglas NAT/Port Forwarding en la webif (mantenimiento, 2026-10-16)
+
+- `webif/files/www/cgi-bin/firewall-nat.sh` pintaba el campo oculto `ruleN_sec` con
+  `$_sec` (vacía) en vez de `$sec`: Delete no quitaba la regla de uci, Flush solo la
+  quitaba del navegador y cada Save duplicaba las reglas existentes como `dnat` nuevas.
+  Venía de la importación inicial.
+- **Estado**: rama `fix-nat-delete` (sin fusionar), probado en placa 2026-10-16.
