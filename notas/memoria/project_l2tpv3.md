@@ -45,7 +45,8 @@ Hecho en la rama (compila con `-Werror`, toda la `make build`):
   1514 + 36 de L2TPv3/UDP/IP no cabe en 1500 y va en dos fragmentos, 1448 / 1646 bytes en
   el cable = 88 % (sin túnel, 94 %). Bajar la MTU a 1464 daría ~92 % pero obliga a tocar
   todos los equipos de la LAN: no compensa.
-- Falta: vuelta atrás (`enable off` + reinicio), consola, web y VLAN; luego la PR.
+- La configuración de esa prueba se hizo desde la web (VPN > L2TPv3): **web probada**.
+- Falta: vuelta atrás (`enable off` + reinicio), consola y VLAN; luego la PR.
   NOXIUM-MIB sin tocar (QoS sí lo hizo).
 - En el clon de la VM hay un `wanvisor/source/wan_mob.c` modificado que no es de este tema
   (módem a CFUN mínimo en vez de apagarlo): no meterlo en los commits de la rama.

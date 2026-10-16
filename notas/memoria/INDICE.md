@@ -20,4 +20,4 @@
 - [QoS](project_qos.md) — fase 1 fusionada (PR #15) y probada en placa (R.63/R.64 verificados) salvo GRE/IPsec; web de configuración fusionada (PR #16)
 - [Versiones](project_versioning.md) — SemVer 2.0.0, solo en cada release oficial (salida a cliente), no por PR; W5 = 0.1.0 (XML 0.1.0_*), i.MX287 = 6.2.1
 - [VRF](project_vrf.md) — R.60 APARCADO para el final; borrador: VRF-lite, opción vrf en cada objeto, FRR por vrf, zonas de conntrack; falta CONFIG_NET_VRF; 5 preguntas abiertas
-- [L2TPv3](project_l2tpv3.md) — R.50 rama l2tpv3 completa; probado entre dos W5 (87,3 Mbit/s en 100), faltan vuelta atrás, consola, web y VLAN: seudocables Ethernet estáticos con ip l2tp puenteados a lanN/br0/VLAN; UDP o IP; IP local por ruta como GRE; IPsec en fase 2
+- [L2TPv3](project_l2tpv3.md) — R.50 rama l2tpv3 completa; probado entre dos W5 (87,3 Mbit/s en 100), web probada; faltan vuelta atrás, consola y VLAN: seudocables Ethernet estáticos con ip l2tp puenteados a lanN/br0/VLAN; UDP o IP; IP local por ruta como GRE; IPsec en fase 2
