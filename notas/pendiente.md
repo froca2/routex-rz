@@ -100,11 +100,11 @@ funciones por portar en `memoria/project_sava_rc2100.md`.
 
 ### Ayuda de la webif en Markdown — ver `memoria/project_webif_help.md`
 
-- **Mecanismo + piloto QoS** en la PR #18 (rama `webif-help`, `45b0fbb`), probado en placa
-  el 2026-10-17; falta fusionar (lo decide el usuario).
-- **Migrar el resto**: `network-dhcp6`, `network-wan`, `protocols-pathvisor`,
-  `protocols-routing`, `vpn-gre`, `command`, `log-syslog` y `log-kernel` (estas dos con
-  `settings-help`); después quitar `.settings-help` y `.more-help` del CSS.
+- **Mecanismo + piloto QoS fusionados** (PR #18, `7030f63`), probados en placa.
+- **Resto de páginas** (8, con el CSS viejo fuera) en la rama `webif-help-pages`
+  (`dd839ed`), probadas en placa el 2026-10-17; **PR por abrir** y fusionar.
+- Páginas sin ayuda todavía (las que no tenían texto): escribirla al tocarlas.
+- Quitar el código viejo de ayuda de `common.awk`/`form.awk` (sin uso).
 - **Manual** con pandoc a partir de los `.md`, en el orden del menú.
 - Panel cortado en el móvil: viene de que la webif es más ancha que la pantalla.
 
