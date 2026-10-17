@@ -21,3 +21,4 @@
 - [Versiones](project_versioning.md) — SemVer 2.0.0, solo en cada release oficial (salida a cliente), no por PR; W5 = 0.1.0 (XML 0.1.0_*), i.MX287 = 6.2.1
 - [VRF](project_vrf.md) — R.60 APARCADO para el final; borrador: VRF-lite, opción vrf en cada objeto, FRR por vrf, zonas de conntrack; falta CONFIG_NET_VRF; 5 preguntas abiertas
 - [L2TPv3](project_l2tpv3.md) — R.50 rama l2tpv3 completa; probado entre dos W5 (87,3 Mbit/s en 100), web probada; faltan vuelta atrás, consola y VLAN: seudocables Ethernet estáticos con ip l2tp puenteados a lanN/br0/VLAN; UDP o IP; IP local por ruta como GRE; IPsec en fase 2
+- [Ayuda de la webif](project_webif_help.md) — help/<página>.md cargado bajo demanda en panel lateral (help.js con Markdown propio); piloto QoS, PR #18, probado en placa; faltan 9 páginas y el manual con pandoc

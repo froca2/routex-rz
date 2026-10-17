@@ -98,6 +98,16 @@ El módem rechaza `AT+CGDCONT`/`AT+CGAUTH` hasta `+CPIN: READY`, lo que obliga a
 máquina de estados de wanvisor. Retomar solo si el usuario lo pide. Estado del código y
 funciones por portar en `memoria/project_sava_rc2100.md`.
 
+### Ayuda de la webif en Markdown — ver `memoria/project_webif_help.md`
+
+- **Mecanismo + piloto QoS** en la PR #18 (rama `webif-help`, `45b0fbb`), probado en placa
+  el 2026-10-17; falta fusionar (lo decide el usuario).
+- **Migrar el resto**: `network-dhcp6`, `network-wan`, `protocols-pathvisor`,
+  `protocols-routing`, `vpn-gre`, `command`, `log-syslog` y `log-kernel` (estas dos con
+  `settings-help`); después quitar `.settings-help` y `.more-help` del CSS.
+- **Manual** con pandoc a partir de los `.md`, en el orden del menú.
+- Panel cortado en el móvil: viene de que la webif es más ancha que la pantalla.
+
 ### Fase B de la actualización de capas
 
 `meta-renesas` sigue en `tmp`, 128 commits por detrás de `origin/scarthgap/rz` (kernel

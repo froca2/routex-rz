@@ -113,4 +113,6 @@ desactivado (PR #6), probado en placa. SAVA-RC2100 **aparcado**. SIM TGEL con FG
 Fibocom. Avahi y rpcbind fuera de la imagen (sin probar en equipo). QoS (R.63/R.64,
 `memoria/project_qos.md`): 4 clases por DSCP con HTB + ETS en la salida WAN, fusionada (PR #15)
 y probada en placa, con consola y página web (PR #16); faltan GRE/IPsec con extremos. Versiones con
-SemVer por release (`memoria/project_versioning.md`). Ver `notas/pendiente.md`.
+SemVer por release (`memoria/project_versioning.md`). Ayuda de la webif en Markdown bajo
+demanda (`memoria/project_webif_help.md`): piloto QoS en PR #18, probado en placa. Ver
+`notas/pendiente.md`.
