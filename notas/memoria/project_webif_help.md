@@ -1,13 +1,13 @@
 ---
 name: project-webif-help
-description: Ayuda de cada página de la webif en Markdown (help/<página>.md), cargada bajo demanda en un panel lateral; mecanismo + QoS fusionados (PR #18), resto de páginas en rama webif-help-pages; todo probado en placa 2026-10-17; base del manual
+description: Ayuda de cada página de la webif en Markdown (help/<página>.md), cargada bajo demanda en un panel lateral; mecanismo + QoS (PR #18) y 8 páginas más (PR #19) fusionados y probados en placa 2026-10-17; base del manual
 metadata:
   type: project
 ---
 
 **Estado (2026-10-17):** mecanismo + piloto QoS **fusionados** (PR #18, merge `7030f63`).
-El resto de páginas en la rama `webif-help-pages` (`dd839ed`, desde `7030f63`), **PR por
-abrir**. Las dos partes **probadas en placa** por el usuario (se ve y funciona bien). No la
+El resto de páginas **fusionado** (PR #19, rama `webif-help-pages`, merge `6c9d88d`). Las
+dos partes **probadas en placa** por el usuario (se ve y funciona bien). No la
 pide ningún R.xx: es usabilidad y la base del manual del equipo.
 
 Páginas con ayuda: `qos-settings`, `log-syslog`, `log-kernel`, `network-dhcp6`,
@@ -55,7 +55,6 @@ solo se descarga si se pide, y en Markdown para servir de base al manual.
 
 ## Pendiente
 
-- Fusionar `webif-help-pages` (lo decide el usuario).
 - Ayuda de las páginas que no tenían texto (el resto de WAN, LAN, cortafuegos...), a
   medida que se toquen.
 - `common.awk`/`form.awk` aún generan el `blockquote.settings-help` viejo (`helpitem`,

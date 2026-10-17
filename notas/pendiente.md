@@ -101,8 +101,8 @@ funciones por portar en `memoria/project_sava_rc2100.md`.
 ### Ayuda de la webif en Markdown — ver `memoria/project_webif_help.md`
 
 - **Mecanismo + piloto QoS fusionados** (PR #18, `7030f63`), probados en placa.
-- **Resto de páginas** (8, con el CSS viejo fuera) en la rama `webif-help-pages`
-  (`dd839ed`), probadas en placa el 2026-10-17; **PR por abrir** y fusionar.
+- **Resto de páginas** (8, con el CSS viejo fuera) fusionadas (PR #19, `6c9d88d`),
+  probadas en placa el 2026-10-17.
 - Páginas sin ayuda todavía (las que no tenían texto): escribirla al tocarlas.
 - Quitar el código viejo de ayuda de `common.awk`/`form.awk` (sin uso).
 - **Manual** con pandoc a partir de los `.md`, en el orden del menú.
