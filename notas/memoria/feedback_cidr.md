@@ -21,7 +21,7 @@ bastante libertad para cambiar estas cosas".
 - Guardar en `option ip` la IP/prefijo (se mantiene el nombre `ip`) y quitar `netmask`.
   Para una dirección de interfaz, prefijo 1..32. En netmng, `nnet_ifa_add_cidr` (zlib).
 - Consola y web siempre iguales: un solo campo IP/prefijo, y así en `info` y tablas.
-- Hecho: **VLAN** (rama `fix-vlan-console`: `548eb76` consola y web, `fbbd589` guardado en
+- Hecho: **VLAN** (PR #22, `eda7ab6`: `548eb76` consola y web, `fbbd589` guardado en
   CIDR; revalidate `vlan-addr`, `chk_is_vlan_addr`), probado en placa 2026-10-19.
 - Pendientes con IP + máscara: LAN y switch (`network.c`, `dnsmasq.c`, `mod_network.c`,
   `network-lan.sh`, XML), secundarias y dummy (network), WAN Ethernet (`wanvisor/wan_eth.c`,

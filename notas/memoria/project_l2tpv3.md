@@ -55,8 +55,8 @@ Hecho en la rama (compila con `-Werror`, toda la `make build`):
   atrás con `enable off` + reinicio, bien; consola, bien, con error al repetir puerto UDP
   local o `tunnel_id`.
 - Al crear la VLAN de la prueba salió un fallo de la consola ajeno a L2TPv3 (`vlan > add`
-  daba siempre "Too much entries"): rama **`fix-vlan-console`** (`f0cb8d9`, sin PR, sin
-  probar en placa). Comprobación del máximo al revés, argumentos en otro orden que la
+  daba siempre "Too much entries"): rama **`fix-vlan-console`**, **fusionada (PR #22,
+  `eda7ab6`)** y probada en placa. Comprobación del máximo al revés, argumentos en otro orden que la
   ayuda, no guardaba `name`, el apply llamaba a un `netmng vlan` que no existe (ahora
   `network restart`, como el menú network) y límite de 3 por interfaz. Después, `main`
   fusionado en la rama (`eb63394`) y dirección como IP/prefijo en consola y web
