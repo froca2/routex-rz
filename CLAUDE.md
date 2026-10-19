@@ -117,5 +117,5 @@ SemVer por release (`memoria/project_versioning.md`). Ayuda de la webif en Markd
 demanda (`memoria/project_webif_help.md`): QoS (PR #18) y 8 páginas más (PR #19),
 fusionado y probado en placa. Módems encendidos entre reinicios de wanvisor
 (`memoria/project_modem_power.md`): power/powerkey como gpio-leds del DT, rama
-`wanvisor-mdm-on` probada en placa, PR sin abrir; DT en meta-noxium `8054985`. Ver
+fusionado (PR #20) y probado en placa; DT en meta-noxium `8054985`. Ver
 `notas/pendiente.md`.

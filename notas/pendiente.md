@@ -86,12 +86,6 @@ Falta la parte modelada de OSPF/BGP (hoy solo el "modo experto" en base64) y VRF
   en SA llega antes con `redcap_search_timer` a 10 s.
 - Dos propuestas sin decidir sobre el encendido en placas sin M.2 (en la nota).
 
-### Módems encendidos entre reinicios de wanvisor — ver `memoria/project_modem_power.md`
-
-- Rama `wanvisor-mdm-on` (power/powerkey como gpio-leds, CFUN=0 al salir, reset fuera de
-  wanvisor) **probada en placa el 2026-10-19**: falta abrir la PR.
-- El nodo `modem-power` de `routex-w5.dtsi` está en `meta-noxium` (`8054985`).
-
 ### Registro de una SIM TGEL con el FG132-GL — a la espera de Fibocom
 
 La SIM (`iot.tgel.es`, Vodafone GDSP) acampa con `+CEREG: 3,2` sin causa de rechazo; registra
@@ -207,7 +201,7 @@ out-of-band). Lista en `memoria/project_functional_requirements.md`.
   usuario lo ha probado por nivel y funciona. Por eso el modo nivel va por placa
   (`mdm_m2` en `sysi_hw_str`), no por modelo.
 - **Los dos módems no se encienden a la vez** porque la fuente sufre con los picos
-  simultáneos. Con los gpio-leds (`default-state = "off"`, rama `wanvisor-mdm-on`) el
+  simultáneos. Con los gpio-leds (`default-state = "off"`, PR #20) el
   escalonado lo da la máquina de estados, que enciende `mdm1` y luego `mdm2`. No encenderlos
   juntos desde el DT.
 - **wanvisor no gestiona el reset de los módems** (2026-10-19): si la señal existe, la levanta

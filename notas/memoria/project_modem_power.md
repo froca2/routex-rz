@@ -5,8 +5,8 @@ metadata:
   type: project
 ---
 
-**Probado en placa el 2026-10-19 y funciona.** Rama `wanvisor-mdm-on` de
-`froca2/routex-rz-apps` (4 commits sobre `6c9d88d`), PR sin abrir. El cambio del DT está
+**Probado en placa el 2026-10-19 y funciona.** Fusionado en
+`froca2/routex-rz-apps` (PR #20, rama `wanvisor-mdm-on`, `b8f10f0`). El cambio del DT está
 en `meta-noxium` (`routex-w5.dtsi`, nodo `modem-power`, commit `8054985`).
 
 **Problema.** Al reiniciar wanvisor, el módem siempre aparecía apagado y había que esperar a
