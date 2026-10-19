@@ -1,12 +1,12 @@
 ---
 name: project-l2tpv3
-description: L2TPv3 (R.50) — diseño ACORDADO 2026-10-15, sin rama: seudocables Ethernet estáticos con ip l2tp (sin protocolo de control) puenteados a lanN, br0 o VLAN; UDP o IP; IP local por ruta; IPsec en fase 2; el kernel ya lo soporta
+description: L2TPv3 (R.50) — rama l2tpv3 lista para PR, probada en placa entre dos W5 (lanN entera y VLAN, consola, web, vuelta atrás): seudocables Ethernet estáticos con ip l2tp puenteados a lanN, br0 o VLAN; UDP o IP; IP local por ruta; IPsec en fase 2
 metadata:
   type: project
 ---
 
-**Estado (2026-10-15): rama `l2tpv3` en GitHub, sin PR y sin probar en placa.** Requisito
-R.50: L2TPv3, encapsulado de tráfico de nivel 2 sobre IP.
+**Estado (2026-10-19): rama `l2tpv3` en GitHub, probada en placa, falta abrir la PR.**
+Requisito R.50: L2TPv3, encapsulado de tráfico de nivel 2 sobre IP.
 
 Hecho en la rama (compila con `-Werror`, toda la `make build`):
 - `158d014` network: puentes de los segmentos con renombrado (`lanNp`, `<ifa>.<i>p`), MAC
@@ -50,11 +50,24 @@ Hecho en la rama (compila con `-Werror`, toda la `make build`):
   módems; sin conflictos) y la página pasada a la norma de la ayuda (`5c31849`): sin `<p>`,
   texto y aviso de REBOOT en `www/help/vpn-l2tp.md`. El `wan_mob.c` suelto de la VM acabó
   en la PR #20 (`3440ae0`).
-- Falta: vuelta atrás (`enable off` + reinicio), consola y VLAN; luego la PR.
-  NOXIUM-MIB sin tocar (QoS sí lo hizo).
-- Por probar en placa: si `ip l2tp` exige `local` y si vale `0.0.0.0`; carga automática de
-  los módulos (por si acaso hay un `modprobe -a l2tp_eth l2tp_ip l2tp_ip6`); interop de
-  `l2spec_type none` con Cisco/MikroTik.
+- **Probado en placa 2026-10-19** (usuario): `pw1` con `attach lan0` + `vid 50` entre las
+  dos W5 (`remote` = la IP `sfp0` del otro, como siempre): **solo pasa la VLAN 50**; vuelta
+  atrás con `enable off` + reinicio, bien; consola, bien, con error al repetir puerto UDP
+  local o `tunnel_id`.
+- Al crear la VLAN de la prueba salió un fallo de la consola ajeno a L2TPv3 (`vlan > add`
+  daba siempre "Too much entries"): rama **`fix-vlan-console`** (`f0cb8d9`, sin PR, sin
+  probar en placa). Comprobación del máximo al revés, argumentos en otro orden que la
+  ayuda, no guardaba `name`, el apply llamaba a un `netmng vlan` que no existe (ahora
+  `network restart`, como el menú network) y límite de 3 por interfaz.
+- `bc66601` (propuesta del usuario): `tunnel_id` y puerto UDP local repetidos se rechazan
+  **solo entre seudocables activos** (consola y web; sin mirar el enable general), para
+  tener varios preconfigurados y activar uno. Aviso de REBOOT afinado: solo si cambian los
+  segmentos con seudocable (attach, vid o stp de uno activo, o un segmento que gana el
+  primero o pierde el último); cambiar cuál de varios del mismo segmento está activo se
+  aplica sin reiniciar (el puente ya existe). Sin probar en placa.
+- Sin ver en placa: el enlace *Help* de la página. NOXIUM-MIB sin tocar (QoS sí lo hizo).
+- Sin resolver (no hace falta para lo que se usa): si `ip l2tp` admite `local 0.0.0.0`;
+  interop de `l2spec_type none` con Cisco/MikroTik.
 
 ## Qué se pretende
 
