@@ -64,7 +64,9 @@ Hecho en la rama (compila con `-Werror`, toda la `make build`):
   tener varios preconfigurados y activar uno. Aviso de REBOOT afinado: solo si cambian los
   segmentos con seudocable (attach, vid o stp de uno activo, o un segmento que gana el
   primero o pierde el último); cambiar cuál de varios del mismo segmento está activo se
-  aplica sin reiniciar (el puente ya existe). Sin probar en placa.
+  aplica sin reiniciar (el puente ya existe). **Probado en placa 2026-10-19** (usuario): dos
+  preconfigurados con el mismo `tunnel_id`, se guarda, y cambiar el activo funciona sin
+  reiniciar.
 - Sin ver en placa: el enlace *Help* de la página. NOXIUM-MIB sin tocar (QoS sí lo hizo).
 - Sin resolver (no hace falta para lo que se usa): si `ip l2tp` admite `local 0.0.0.0`;
   interop de `l2spec_type none` con Cisco/MikroTik.
