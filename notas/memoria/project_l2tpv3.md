@@ -48,8 +48,6 @@ Hecho en la rama (compila con `-Werror`, toda la `make build`):
 - La configuración de esa prueba se hizo desde la web (VPN > L2TPv3): **web probada**.
 - Falta: vuelta atrás (`enable off` + reinicio), consola y VLAN; luego la PR.
   NOXIUM-MIB sin tocar (QoS sí lo hizo).
-- En el clon de la VM hay un `wanvisor/source/wan_mob.c` modificado que no es de este tema
-  (módem a CFUN mínimo en vez de apagarlo): no meterlo en los commits de la rama.
 - Por probar en placa: si `ip l2tp` exige `local` y si vale `0.0.0.0`; carga automática de
   los módulos (por si acaso hay un `modprobe -a l2tp_eth l2tp_ip l2tp_ip6`); interop de
   `l2spec_type none` con Cisco/MikroTik.

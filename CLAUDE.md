@@ -115,5 +115,7 @@ Fibocom. Avahi y rpcbind fuera de la imagen (sin probar en equipo). QoS (R.63/R.
 y probada en placa, con consola y página web (PR #16); faltan GRE/IPsec con extremos. Versiones con
 SemVer por release (`memoria/project_versioning.md`). Ayuda de la webif en Markdown bajo
 demanda (`memoria/project_webif_help.md`): QoS (PR #18) y 8 páginas más (PR #19),
-fusionado y probado en placa. Ver
+fusionado y probado en placa. Módems encendidos entre reinicios de wanvisor
+(`memoria/project_modem_power.md`): power/powerkey como gpio-leds del DT, rama
+`wanvisor-mdm-on` probada en placa, PR sin abrir y DT sin commit en meta-noxium. Ver
 `notas/pendiente.md`.

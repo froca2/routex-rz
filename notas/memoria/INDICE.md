@@ -22,3 +22,4 @@
 - [VRF](project_vrf.md) — R.60 APARCADO para el final; borrador: VRF-lite, opción vrf en cada objeto, FRR por vrf, zonas de conntrack; falta CONFIG_NET_VRF; 5 preguntas abiertas
 - [L2TPv3](project_l2tpv3.md) — R.50 rama l2tpv3 completa; probado entre dos W5 (87,3 Mbit/s en 100), web probada; faltan vuelta atrás, consola y VLAN: seudocables Ethernet estáticos con ip l2tp puenteados a lanN/br0/VLAN; UDP o IP; IP local por ruta como GRE; IPsec en fase 2
 - [Ayuda de la webif](project_webif_help.md) — help/<página>.md cargado bajo demanda en panel lateral (help.js con Markdown propio); QoS (PR #18) y 8 páginas más (PR #19) fusionados y probados en placa; falta el manual con pandoc
+- [Encendido de los módems](project_modem_power.md) — power/powerkey como gpio-leds (pinctrl-rzg2l suelta las líneas como entrada); CFUN=0 al salir, apagado por stopping/wan.power_off/fallo; reset fuera de wanvisor; rama wanvisor-mdm-on probada, PR sin abrir
