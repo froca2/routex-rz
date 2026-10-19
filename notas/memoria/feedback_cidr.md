@@ -1,6 +1,6 @@
 ---
 name: feedback-cidr
-description: El usuario prefiere notación CIDR (IP/prefijo) sobre IP + máscara donde se pueda, también en lo guardado; se migra paquete a paquete (netmng + consola + web + XML a la vez); hecho VLAN
+description: El usuario prefiere notación CIDR (IP/prefijo) sobre IP + máscara donde se pueda, también en lo guardado; se migra paquete a paquete (netmng + consola + web + XML a la vez); hecho VLAN y network (LAN)
 metadata:
   type: feedback
 ---
@@ -23,6 +23,11 @@ bastante libertad para cambiar estas cosas".
 - Consola y web siempre iguales: un solo campo IP/prefijo, y así en `info` y tablas.
 - Hecho: **VLAN** (PR #22, `eda7ab6`: `548eb76` consola y web, `fbbd589` guardado en
   CIDR; revalidate `vlan-addr`, `chk_is_vlan_addr`), probado en placa 2026-10-19.
-- Pendientes con IP + máscara: LAN y switch (`network.c`, `dnsmasq.c`, `mod_network.c`,
-  `network-lan.sh`, XML), secundarias y dummy (network), WAN Ethernet (`wanvisor/wan_eth.c`,
-  `ifas.c`, `mod_wan.c`, `network-wan.sh`), DMVPN (`vpnvisor`).
+- Hecho: paquete **network** entero (LAN, switch, dummy y secundarias), rama `lan-cidr`
+  (`96f1a98`, PR pendiente de abrir/fusionar; **sin probar en placa**): netmng con
+  `ifa_add_cidr` (también la VLAN), dnsmasq parte el CIDR en IP y máscara para
+  `dhcp-relay`/`dhcp-range`; consola `<iface> <ip/len>`, `dummy add <ip/len>`,
+  `secondary add <iface> <ip/len>`; web con un campo Address/Prefix; revalidate
+  `lan-addr`, `chk_is_lan_addr` (1..32); XML 0.1.0.
+- Pendientes con IP + máscara: WAN Ethernet (`wanvisor/wan_eth.c`, `ifas.c`, `mod_wan.c`,
+  `network-wan.sh`, `status-wan.sh`), DMVPN (`vpnvisor`).
