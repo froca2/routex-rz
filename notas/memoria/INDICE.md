@@ -24,3 +24,4 @@
 - [Ayuda de la webif](project_webif_help.md) — help/<página>.md cargado bajo demanda en panel lateral (help.js con Markdown propio); QoS (PR #18) y 8 páginas más (PR #19) fusionados y probados en placa; falta el manual con pandoc
 - [Encendido de los módems](project_modem_power.md) — power/powerkey como gpio-leds (pinctrl-rzg2l suelta las líneas como entrada); CFUN=0 al salir, apagado por stopping/wan.power_off/fallo; reset fuera de wanvisor; fusionado (PR #20) y probado en placa; DT en meta-noxium 8054985
 - [CIDR en vez de IP + máscara](feedback_cidr.md) — preferencia del usuario, también en lo guardado (option ip con prefijo); paquete a paquete, completo cada uno; hecho VLAN (PR #22) y network/LAN (rama lan-cidr, sin probar); faltan WAN Ethernet y DMVPN
+- [CRA](project_cra.md) — W5 como router clase I desde 2027; Anexo I parte I con inventario técnico (2026-10-19): sin arranque seguro, debug-tweaks, actualización con clave simétrica común; 8 hilos propuestos

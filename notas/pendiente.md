@@ -4,6 +4,17 @@
 
 Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/INDICE.md`).
 
+### CRA, clase I (seguridad; los R.xx funcionales en pausa) — ver `memoria/project_cra.md`
+
+- **Análisis general abierto (2026-10-19)**: tabla del Anexo I parte I con el inventario
+  técnico de la imagen. Lo más gordo: sin arranque seguro (R.72), `debug-tweaks` (root sin
+  contraseña), `upgradefw` con clave simétrica común y sin A/B, herramientas de depuración
+  en la imagen, `cve-check` sin pasar y kernel sin fase B.
+- **Ocho hilos propuestos** en la nota. El primero: credenciales por defecto y accesos de
+  depuración.
+- **Falta del usuario**: referencia exacta del SoC definitivo (variante segura) y lo que
+  recopile de la empresa.
+
 ### IPv6 y DHCP (R.49, R.54-56, R.76) — ver `memoria/project_ipv6.md`
 
 - **`ipv6-off-firewall` fusionada y probada en placa** (PR #6, 2026-10-05: `ip6tables -S` da

@@ -93,9 +93,12 @@ Tabuladores; comentarios en castellano sin acentos. `STRNCPY`/`STRNCAT` en vez d
 webif: `cry` con comillas y `_old` desde lo guardado. Puede haber ficheros **CRLF**: un `sed`
 con `$` falla en silencio.
 
-## Estado en una línea (2026-10-09)
+## Estado en una línea (2026-10-19)
 
 Apps en GitHub (`froca2/routex-rz-apps`) con flujo de ramas y PR.
+
+**Ahora: seguridad para el CRA (clase I)**, los R.xx funcionales en pausa. Análisis general
+en `memoria/project_cra.md`, del que salen los hilos de trabajo.
 
 FRR 9.1.3 sustituye a Quagga (estáticas en `staticd`, texto nativo en base64, `frr.conf`
 generado: `vtysh write memory` no sirve); falta la parte modelada de OSPF/BGP y VRF (R.60).
