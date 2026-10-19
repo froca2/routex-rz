@@ -58,7 +58,9 @@ Hecho en la rama (compila con `-Werror`, toda la `make build`):
   daba siempre "Too much entries"): rama **`fix-vlan-console`** (`f0cb8d9`, sin PR, sin
   probar en placa). Comprobación del máximo al revés, argumentos en otro orden que la
   ayuda, no guardaba `name`, el apply llamaba a un `netmng vlan` que no existe (ahora
-  `network restart`, como el menú network) y límite de 3 por interfaz.
+  `network restart`, como el menú network) y límite de 3 por interfaz. Después, `main`
+  fusionado en la rama (`eb63394`) y dirección como IP/prefijo en consola y web
+  (`548eb76`, ver `feedback_cidr.md`); sin probar en placa.
 - `bc66601` (propuesta del usuario): `tunnel_id` y puerto UDP local repetidos se rechazan
   **solo entre seudocables activos** (consola y web; sin mirar el enable general), para
   tener varios preconfigurados y activar uno. Aviso de REBOOT afinado: solo si cambian los
