@@ -46,6 +46,10 @@ Hecho en la rama (compila con `-Werror`, toda la `make build`):
   el cable = 88 % (sin túnel, 94 %). Bajar la MTU a 1464 daría ~92 % pero obliga a tocar
   todos los equipos de la LAN: no compensa.
 - La configuración de esa prueba se hizo desde la web (VPN > L2TPv3): **web probada**.
+- 2026-10-19: `main` fusionado en la rama (`30a5e52`, ayuda de la webif y encendido de
+  módems; sin conflictos) y la página pasada a la norma de la ayuda (`5c31849`): sin `<p>`,
+  texto y aviso de REBOOT en `www/help/vpn-l2tp.md`. El `wan_mob.c` suelto de la VM acabó
+  en la PR #20 (`3440ae0`).
 - Falta: vuelta atrás (`enable off` + reinicio), consola y VLAN; luego la PR.
   NOXIUM-MIB sin tocar (QoS sí lo hizo).
 - Por probar en placa: si `ip l2tp` exige `local` y si vale `0.0.0.0`; carga automática de
