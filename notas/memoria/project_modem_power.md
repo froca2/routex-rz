@@ -7,7 +7,7 @@ metadata:
 
 **Probado en placa el 2026-10-19 y funciona.** Rama `wanvisor-mdm-on` de
 `froca2/routex-rz-apps` (4 commits sobre `6c9d88d`), PR sin abrir. El cambio del DT está
-aplicado en `meta-noxium` (`routex-w5.dtsi`, nodo `modem-power`) **sin commit**.
+en `meta-noxium` (`routex-w5.dtsi`, nodo `modem-power`, commit `8054985`).
 
 **Problema.** Al reiniciar wanvisor, el módem siempre aparecía apagado y había que esperar a
 que arrancara. Causa: `rzg2l_gpio_free()` (`drivers/pinctrl/renesas/pinctrl-rzg2l.c`) pone

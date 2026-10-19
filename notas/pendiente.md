@@ -90,7 +90,7 @@ Falta la parte modelada de OSPF/BGP (hoy solo el "modo experto" en base64) y VRF
 
 - Rama `wanvisor-mdm-on` (power/powerkey como gpio-leds, CFUN=0 al salir, reset fuera de
   wanvisor) **probada en placa el 2026-10-19**: falta abrir la PR.
-- El nodo `modem-power` de `routex-w5.dtsi` está aplicado en `meta-noxium` **sin commit**.
+- El nodo `modem-power` de `routex-w5.dtsi` está en `meta-noxium` (`8054985`).
 
 ### Registro de una SIM TGEL con el FG132-GL — a la espera de Fibocom
 
