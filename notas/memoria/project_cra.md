@@ -43,7 +43,7 @@ de riesgos) y las letras a–m del apartado 2.
 |---|---|---|---|
 | 1 | Seguridad según análisis de riesgos | Ningún análisis de riesgos del producto | Hacer el análisis de riesgos/amenazas del W5 (base de todo lo demás) |
 | a | Sin vulnerabilidades explotables conocidas | Kernel 6.12.43-cip7 (fase B pendiente); busybox 1.36.1, dropbear 2022.83, strongswan 5.9.14, openssl 3.5.8. Ya se genera SPDX (`*.spdx.tar.zst`). `cve-check` nunca se ha pasado | Pasar `cve-check`/VEX en cada build; fase B del kernel; triar |
-| b | Seguro por defecto, sin contraseñas por defecto, vuelta a fábrica | `debug-tweaks`: root sin contraseña. `pam_unix nullok` en `common-auth`. getty de root en `ttySC0` (y en `tty1` sin pantalla). `snmpd.conf` de serie con `public` (snmpd no arranca en rc5; ver qué genera la app) | Quitar `debug-tweaks` y decidir las credenciales de primer arranque (contraseña única por equipo o cambio obligatorio). Revisar SNMP y vuelta a fábrica |
+| b | Seguro por defecto, sin contraseñas por defecto, vuelta a fábrica | **`usrn.sh` pone a root, `routex`, `guest` y `at` un hash fijo común a todos los equipos** (hilo 1, [[project-cra-credenciales]]). `debug-tweaks`: root sin contraseña. `pam_unix nullok` en `common-auth`. getty de root en `ttySC0` (y en `tty1` sin pantalla). `snmpd.conf` de serie con `public` (snmpd no arranca en rc5; ver qué genera la app) | Quitar `debug-tweaks` y decidir las credenciales de primer arranque (contraseña única por equipo o cambio obligatorio). Revisar SNMP y vuelta a fábrica |
 | c | Actualizaciones de seguridad, automáticas por defecto (desactivables) | `upgradefw`: `tar -xpf` sobre `/` de un `.nox` cifrado con AES-256-GCM y **clave simétrica común** (`CRY_META_KEY_NOXIUM`), con scripts pre/post. Sin firma, sin A/B, sin vuelta atrás, sin bootloader/kernel. Imagen wic con una sola partición ext4 | Actualización firmada (clave privada fuera del equipo) y atómica con A/B y vuelta atrás (SWUpdate o RAUC); comprobación automática; aviso al usuario |
 | d | Protección frente a acceso no autorizado | Webif con HTTP Basic + PAM sobre TLS (`auth.cache` 600 s). SSH con dropbear (defaults: `MAX_AUTH_TRIES` 10, sin bloqueo). PAM con radius/tacacs (`libnss-ato` mapea usuarios desconocidos a uno). u-boot con `bootdelay=2` interrumpible → consola de u-boot | Bloqueo o retardo por intentos fallidos; u-boot sin consola interactiva en producción; revisar sesiones de la web (Basic no tiene logout) |
 | e | Confidencialidad (en tránsito y en reposo) | TLS en la web, SSH, IPsec, SNMPv3 (R.59). Secretos de UCI con `cry` (clave común). Rootfs en claro. NTP con MD5/SHA1 | Clave por equipo (ligada al HW seguro) para los secretos; ver el certificado de lighttpd (¿único por equipo?) |
@@ -58,7 +58,8 @@ de riesgos) y las letras a–m del apartado 2.
 
 ## Hilos que salen de aquí (propuesta, por orden)
 
-1. **Credenciales por defecto y accesos de depuración** (b, d, j): `debug-tweaks`, `nullok`,
+1. **Credenciales por defecto y accesos de depuración** (b, d, j) — **diseño propuesto
+   (2026-10-19), sin aplicar**: `memoria/project_cra_credenciales.md`. `debug-tweaks`, `nullok`,
    getty de `tty1`, u-boot interrumpible, perfil de producción sin herramientas de depuración.
    Revisa la decisión anterior de mantener `debug-tweaks` (`pendiente.md` §2).
 2. **SBOM y CVE** (a): `cve-check`/VEX en el build, informe por release, triaje.

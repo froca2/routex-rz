@@ -12,6 +12,11 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
   en la imagen, `cve-check` sin pasar y kernel sin fase B.
 - **Ocho hilos propuestos** en la nota. El primero: credenciales por defecto y accesos de
   depuración.
+- **Hilo 1, credenciales y depuración** (`memoria/project_cra_credenciales.md`): diseño y
+  diffs de Yocto propuestos, sin aplicar. Hallazgo: `usrn.sh` pone hashes fijos comunes a
+  root, `routex`, `guest` y `at`. Propuesta: `routex-image` de producción y
+  `routex-image-dev`, root bloqueado, contraseña única por equipo para `routex`, u-boot sin
+  consola. Preguntas abiertas en la nota (producción, tcpdump, ZMODEM, shell de soporte).
 - **Falta del usuario**: referencia exacta del SoC definitivo (variante segura) y lo que
   recopile de la empresa.
 
@@ -184,7 +189,8 @@ out-of-band). Lista en `memoria/project_functional_requirements.md`.
 - **Actualizar toda la rama estable en vez de seguir con cherry-picks**: los cherry-picks solo
   tapaban lo que se veía (net-snmp, FRR) y dejaban abierta la deuda de seguridad de más de un
   año; el requisito R.82 pide seguridad al día. El kernel se separa en una fase B.
-- **`debug-tweaks` se mantiene**: se quitó, se explicó qué implica (root sin contraseña,
+- **`debug-tweaks` se mantiene** (en revisión por el CRA, hilo 1: se propone quitarlo de
+  producción): se quitó, se explicó qué implica (root sin contraseña,
   login de root permitido) y el usuario prefirió conservarlo porque la cuenta de root se
   normaliza en el primer arranque.
 - **`keyid` del NTP configurable**, no fijo a 1.
