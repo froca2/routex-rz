@@ -1,11 +1,11 @@
 ---
 name: project-l2tpv3
-description: L2TPv3 (R.50) — rama l2tpv3 lista para PR, probada en placa entre dos W5 (lanN entera y VLAN, consola, web, vuelta atrás): seudocables Ethernet estáticos con ip l2tp puenteados a lanN, br0 o VLAN; UDP o IP; IP local por ruta; IPsec en fase 2
+description: L2TPv3 (R.50) — FUSIONADO (PR #21, ebdeea2), probado en placa entre dos W5 (lanN entera y VLAN, consola, web, vuelta atrás): seudocables Ethernet estáticos con ip l2tp puenteados a lanN, br0 o VLAN; UDP o IP; IP local por ruta; IPsec en fase 2
 metadata:
   type: project
 ---
 
-**Estado (2026-10-19): rama `l2tpv3` en GitHub, probada en placa, falta abrir la PR.**
+**Estado (2026-10-19): fusionado (PR #21, merge `ebdeea2`) y probado en placa.**
 Requisito R.50: L2TPv3, encapsulado de tráfico de nivel 2 sobre IP.
 
 Hecho en la rama (compila con `-Werror`, toda la `make build`):
