@@ -29,6 +29,17 @@ quedan en pausa mientras se ve la seguridad.
   criptográfico). **SoC (usuario, 2026-10-20)**: los 5 prototipos del W5 llevan
   **R9A07G043U11GBG**. Para la serie, probablemente **R9A07G043U15GBG**, con OTP y
   coprocesador criptográfico: de él depende R.72 (hilo 5). Falta confirmarlo.
+- **Pack de seguridad de Renesas** en `doc/renesas-seguridad/RTK0EF0121Z00000ZJ-02-6.12-v2.0.zip`
+  (BSP Plus kernel 6.12 v2.0, oct. 2025): TF-A 2.10, OP-TEE 3.19, `meta-rz-features` (capa
+  `meta-rz-security`), Security Configurator (BSD-3), Manifest Generation Tool, guía de
+  arranque (R11AN1000), manual de usuario (R11AN1002) y claves UFPK **de ejemplo**, que no
+  sirven para producción. Sin marcas de NDA (se descarga con cuenta de Renesas). Según la
+  tabla 4 del manual, **el U11 es la variante "normal": no admite las funciones de
+  seguridad**; sí las admiten U15 y U16. Con los 5 prototipos no se puede probar el
+  arranque seguro: hacen falta muestras con U15. Funciones: arranque seguro con cadena de
+  certificados y RoT PK en OTP, imágenes cifradas, anti-rollback (`SECBTOPTION0`), JTAG
+  con autenticación o bloqueado (`OTPJAM`), claves envueltas con la HUK (Secure IP) y
+  `SECBTOPTION1` para desactivar la descarga por SCIF.
 
 ## Inventario técnico (2026-10-19, solo lectura)
 
@@ -75,6 +86,5 @@ de riesgos) y las letras a–m del apartado 2.
 
 ## Pendiente de recibir del usuario
 
-Confirmar el SoC de serie (U15). La documentación del pack de seguridad de Renesas la tiene
-el usuario: va a `doc/` en esta carpeta (2026-10-20). Falta también lo que
+Confirmar el SoC de serie (U15) y conseguir muestras con él. Falta también lo que
 recopile de la empresa (RED-DA de otros productos, pliego completo con R.73, R.83-85 y R.87).

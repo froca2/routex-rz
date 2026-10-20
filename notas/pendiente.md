@@ -21,7 +21,8 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
   habilitada por el administrador. Pendiente: visto bueno a los diffs y decidir si
   `soporte` puede llegar a root.
 - **SoC**: prototipos con R9A07G043U11GBG; la serie, probablemente con R9A07G043U15GBG (OTP y
-  criptografía). Documentación del pack de seguridad de Renesas: va a `doc/`.
+  criptografía). El pack de seguridad de Renesas (`doc/renesas-seguridad/`) dice que el U11
+  **no** admite las funciones de seguridad: el arranque seguro necesita muestras con U15.
 - **Falta del usuario**: lo que recopile de la empresa.
 
 ### IPv6 y DHCP (R.49, R.54-56, R.76) — ver `memoria/project_ipv6.md`

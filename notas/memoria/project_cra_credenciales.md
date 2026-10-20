@@ -275,6 +275,24 @@ CONFIG_ENV_IS_NOWHERE=y
 Falta ver que `merge_config.sh` no se queja de los `CONFIG_SYS_MMC_ENV_*` huérfanos y probar
 en placa que no hay prompt ni con el teclado pulsado ni con la eMMC sin kernel.
 
+## JTAG y descarga por SCIF (pack de seguridad de Renesas, 2026-10-20)
+
+Accesos de depuración por hardware, que este hilo no había visto:
+- **JTAG**: en el U11 de los prototipos siempre está abierto, porque esa variante no
+  tiene las funciones de seguridad. En el U15, `OTPJAM` elige entre JTAG sin autenticación
+  (lo de fábrica), con un ID de 128 bits del que la OTP guarda solo el hash, o bloqueado.
+  Propuesta para la serie: **con ID único por equipo** (generado en producción como la
+  contraseña de `routex` y guardado de forma segura) si hace falta depurar devoluciones; si
+  no, bloqueado. Además, `OTPWPAUTHID` para que no se pueda reescribir. Es OTP: no tiene
+  vuelta atrás, hay que probarlo antes en muestras.
+- **Descarga por SCIF** (flash writer): es la vía de recuperación que propone el punto 6, y
+  también una forma de grabar otra cosa en el equipo. Con el arranque seguro activo, la
+  imagen grabada tiene que estar firmada igualmente; `SECBTOPTION1` permite desactivar la
+  descarga por SCIF y el arranque de emergencia. Decidirlo en el hilo 5 (dejarla con la
+  firma obligatoria parece suficiente y conserva la recuperación).
+- Detalle en el manual de usuario R11AN1002, §3.3 (Secure Debug) y §3.5 (Provisioning), y
+  en la guía R11AN1000 (tabla de ajustes OTP).
+
 ## Pruebas en placa (cuando se aplique)
 
 `grep root /etc/shadow` da `root:*`; `login root` en `ttySC0`, `ssh root@` y la web con root
