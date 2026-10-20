@@ -16,9 +16,13 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
   diffs de Yocto propuestos, sin aplicar. Hallazgo: `usrn.sh` pone hashes fijos comunes a
   root, `routex`, `guest` y `at`. Propuesta: `routex-image` de producción y
   `routex-image-dev`, root bloqueado, contraseña única por equipo para `routex`, u-boot sin
-  consola. Preguntas abiertas en la nota (producción, tcpdump, ZMODEM, shell de soporte).
-- **Falta del usuario**: referencia exacta del SoC definitivo (variante segura) y lo que
-  recopile de la empresa.
+  consola. Respuestas del usuario del 2026-10-20 incorporadas: contraseña por equipo en
+  producción (aleatoria), tcpdump/iperf3 y ZMODEM se quedan, cuenta `soporte` con shell
+  habilitada por el administrador. Pendiente: visto bueno a los diffs y decidir si
+  `soporte` puede llegar a root.
+- **SoC**: prototipos con R9A07G043U11GBG; la serie, probablemente con R9A07G043U15GBG (OTP y
+  criptografía). Documentación del pack de seguridad de Renesas: va a `doc/`.
+- **Falta del usuario**: lo que recopile de la empresa.
 
 ### IPv6 y DHCP (R.49, R.54-56, R.76) — ver `memoria/project_ipv6.md`
 

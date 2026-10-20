@@ -26,7 +26,9 @@ quedan en pausa mientras se ve la seguridad.
 - **i.MX287 se descontinúa**: el W5 es su sustituto. Sin trabajo CRA para él aquí.
 - **HW definitivo con la variante segura del SoC** (el usuario dice "TrustZone"; la tienen
   todos los Cortex-A55, lo que importa es el arranque seguro con OTP y el motor
-  criptográfico). **Falta la referencia exacta del SoC**: de ella depende R.72.
+  criptográfico). **SoC (usuario, 2026-10-20)**: los 5 prototipos del W5 llevan
+  **R9A07G043U11GBG**. Para la serie, probablemente **R9A07G043U15GBG**, con OTP y
+  coprocesador criptográfico: de él depende R.72 (hilo 5). Falta confirmarlo.
 
 ## Inventario técnico (2026-10-19, solo lectura)
 
@@ -73,5 +75,6 @@ de riesgos) y las letras a–m del apartado 2.
 
 ## Pendiente de recibir del usuario
 
-Referencia exacta del SoC definitivo, documentación de seguridad de Renesas para él, y lo que
+Confirmar el SoC de serie (U15). La documentación del pack de seguridad de Renesas la tiene
+el usuario: va a `doc/` en esta carpeta (2026-10-20). Falta también lo que
 recopile de la empresa (RED-DA de otros productos, pliego completo con R.73, R.83-85 y R.87).

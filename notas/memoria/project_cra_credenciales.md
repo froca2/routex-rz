@@ -5,12 +5,23 @@ metadata:
   type: project
 ---
 
-**Estado (2026-10-19): diseño propuesto, nada aplicado.** Los diffs de Yocto de abajo
+**Estado (2026-10-20): diseño propuesto con las respuestas del usuario, nada aplicado.** Los diffs de Yocto de abajo
 esperan el visto bueno del usuario, cambio a cambio; los de las apps irán en una rama con PR
 cuando se cierre el diseño. Hilo madre: [[project-cra]]. Requisitos: Anexo I parte I letras
 b (seguro por defecto, sin contraseñas por defecto), d (acceso no autorizado) y j
 (superficie de ataque); en el pliego, R.79 (perfiles y login), R.82 (estado del arte) y
 R.86 (login local si cae el AAA).
+
+**Respuestas del usuario (2026-10-20)**, ya incorporadas abajo:
+- Producción **sí** puede grabar una contraseña por equipo (cómo generarla: diseño, punto 3).
+- `tcpdump` e `iperf3` son **función de producto**: se quedan en producción, pendientes de
+  integrar como herramientas de diagnóstico de la consola y la web.
+- ZMODEM (`rz`/`sz`) **se mantiene** en la consola: sirve para pasar configuración o
+  firmware por la serie sin servidor SFTP (se hizo para equipos sin Ethernet). No es
+  imprescindible.
+- La shell de root ha sido hasta ahora **imprescindible para el diagnóstico**. Se quiere
+  conservar una cuenta con shell de Linux, aunque no sea root (diseño, punto 2). Si no se
+  pudiera, habría que ampliar mucho el diagnóstico por web y consola.
 
 Fuentes: imagen `routex-image-routex-w5.rootfs-20261019092005` de luna, recetas de poky,
 meta-renesas y meta-noxium (`8054985`), y las apps en `main` de GitHub (`eda7ab6`, PR #22;
@@ -83,12 +94,12 @@ no llaman a `fw_setenv`).
 | Paquete | Lo mete | ¿Lo usan las apps? | Propuesta |
 |---|---|---|---|
 | `stress-ng`, `devmem2` | `packagegroup-nox-bringup` | No | Solo imagen dev |
-| `iperf3` | `-bringup` y `-apps` | No | Solo dev (salvo que sea función de producto) |
-| `tcpdump` | `-bringup` | No | Solo dev; **pregunta**: ¿captura de tráfico como función para soporte? |
+| `iperf3` | `-bringup` y `-apps` | Todavía no | **Función de producto**: se queda en `-apps`, falta integrarlo como diagnóstico |
+| `tcpdump` | `-bringup` | Todavía no | **Función de producto**: pasa a `-apps`, falta integrarlo como diagnóstico |
 | `curl`, `ncurses` | `-bringup` | No (`ncurses` lo pide `minicom`) | Solo dev |
 | `ethtool` | `-bringup` | Solo `ztest` (prueba de fábrica) | Pasar a `-core` |
 | `minicom` | `-apps` | No | Solo dev |
-| `lrzsz` | `RRECOMMENDS` de `minicom` | **Sí**: `rz`/`sz` de `console` (`z_mod.c`) | Explícito en `-apps` (o quitar ZMODEM de la consola: **pregunta**) |
+| `lrzsz` | `RRECOMMENDS` de `minicom` | **Sí**: `rz`/`sz` de `console` (`z_mod.c`) | Se queda (decidido): explícito en `-apps` |
 | `sshpass` | `-apps` | **Sí**: `remote.c` (copias por SFTP con contraseña) | Se queda; arreglar el uso (hilo 6) |
 | `i2c-tools` | `-core` | No (zinit usa `/dev/i2c-2` directo) | Solo dev |
 | `openssl-ossl-module-legacy` | `RRECOMMENDS:libcrypto` de poky | Indirecto: SNMPv3 con `DES` (web y `chk_is_snmp_encryp`) y DMVPN con `3des` necesitan el proveedor legacy | Quitar DES/3DES de las apps (R.70 pide AES-128 o más) y luego `BAD_RECOMMENDATIONS` |
@@ -105,10 +116,24 @@ fase B y el fragmento de endurecimiento; aquí solo se anota.
    root con una contraseña de desarrollo (hash en `local.conf` de cada uno, fuera de git)
    + `allow-root-login` + `post-install-logging`. Nunca sale a cliente.
 2. **root bloqueado en producción** (`root:*`, lo que deja poky): sin login por contraseña
-   en ningún sitio (serie, SSH, web). `usrn.sh` deja de tocar root. El mantenimiento se hace
-   con `routex` y sus comandos de consola. `sulogin` (util-linux) con root bloqueado no da
-   shell. **Pregunta**: ¿soporte necesita shell de root en equipos de cliente? Si sí, por
-   clave SSH que instale el cliente, nunca una contraseña o clave común de fábrica.
+   en ningún sitio (serie, SSH, web). `usrn.sh` deja de tocar root. `sulogin` (util-linux)
+   con root bloqueado no da shell.
+   **Cuenta de soporte con shell** (propuesta, 2026-10-20). El CRA no prohíbe una shell. Lo
+   que prohíbe es que se entre con una credencial por defecto o común, o sin que lo sepa
+   quien administra el equipo. Propuesta:
+   - Cuenta `soporte` (uid fuera de `< 500`, shell `/bin/sh`), **bloqueada de fábrica**.
+   - La habilita el administrador (`routex`) desde la consola o la web, con su contraseña
+     o con una clave SSH pública que da él, y con **caducidad** (p. ej. 24 h, con
+     `chage -E` o una tarea de `zcrond` que la vuelve a bloquear). Nada de clave o
+     contraseña de soporte común en la imagen: sería una puerta trasera.
+   - Se registra cuándo se habilita, cuándo se entra y cuándo caduca (letra l, hilo 7).
+   - Privilegios: lo que hoy pide root se le da por grupo (`diag`) y capacidades de
+     fichero (p. ej. `tcpdump` con `cap_net_raw,cap_net_admin`, lectura de logs), y no con
+     `su` o `sudo` a root. Si en la práctica hace falta root completo, la alternativa es un
+     `su` a root limitado a `soporte` (`pam_wheel group=diag`) con la contraseña que fija
+     el administrador al habilitarla. Es más simple pero equivale a root: hay que decidirlo.
+   - Con RADIUS/TACACS+, `soporte` va siempre en local, igual que root (`uid < 500` no le
+     afecta: excluirla aparte en `pam_succeed_if`).
 3. **Contraseña única por equipo para `routex`** (opción recomendada): se genera aleatoria
    en la línea de producción (≥ 12 caracteres), se graba su hash en el equipo en un fichero
    solo de root (no en el `registry` de UCI, que se exporta) y se imprime en la etiqueta.
@@ -121,9 +146,27 @@ fase B y el fragmento de endurecimiento; aquí solo se anota.
    - Alternativa C, contraseña derivada del número de serie con un secreto común: si se
      filtra el secreto caen todas. Descartada.
    - Se puede añadir más adelante un aviso en consola y web mientras siga la de fábrica.
-   - **Pregunta**: ¿producción puede generar, grabar e imprimir la contraseña? ¿Cómo se
-     graba hoy el `registry` (número de serie, MAC)? El modo `USRN_MODE_TGEL` (admin, user,
-     localad) seguiría el mismo esquema.
+   - Producción puede hacerlo (usuario, 2026-10-20). Falta saber cómo se graba hoy el
+     `registry` (número de serie, MAC), para hacerlo en el mismo paso. El modo
+     `USRN_MODE_TGEL` (admin, user, localad) seguiría el mismo esquema.
+   - **Cómo generarla: aleatoria, no derivada.** Un hash del número de serie no sirve: el
+     número de serie es público (etiqueta, SNMP, web) y el algoritmo acabaría sabiéndose, así
+     que cualquiera calcularía la contraseña de cualquier equipo. Con un secreto
+     (HMAC(secreto, serie)) es mejor pero no basta: si el secreto se filtra caen todos los
+     equipos, incluidos los vendidos (la EN 303 645 5.1-2 y la EN 18031-1 lo desaconsejan).
+     Propuesta:
+     - La estación de producción la saca de un generador criptográfico
+       (`openssl rand`, `secrets` de Python o `/dev/urandom`).
+     - 12 caracteres de un alfabeto sin ambiguos (sin `0/O`, `1/l/I`): unos 70 bits,
+       suficiente con el retardo por intentos fallidos del hilo 6.
+     - Al equipo solo va el **hash** (`openssl passwd -6`, SHA-512 crypt como el resto), no
+       la contraseña.
+     - La contraseña se imprime en la etiqueta y en la documentación del equipo.
+     - Mejor no guardar en claro la lista de contraseñas: la vuelta a fábrica restaura la de
+       la etiqueta y no hace falta recuperarla. Si se guarda para soporte, en la base de
+       datos de producción con acceso restringido.
+     - Con la OTP del U15 se podría ligar el hash al equipo, pero para la etiqueta sigue
+       haciendo falta una contraseña aleatoria.
 4. **Sin `nullok`** en `common-auth` (postproceso de la imagen) aunque hoy casi no se use.
 5. **Consolas**: `USE_VT = "0"` (fuera el getty de `tty1`). `ttySC0` se queda con login: es
    la gestión fuera de banda (R.78), y con root bloqueado solo entra `routex`.
@@ -198,8 +241,9 @@ EXTRA_USERS_PARAMS = "${@'usermod -p \'%s\' root;' % d.getVar('ROUTEX_DEV_ROOT_H
 (El `$` del hash hay que escaparlo como `\$` en `local.conf`; comprobar con `bitbake -e`.)
 
 **4. Packagegroups**: `packagegroup-nox-bringup.bb` se renombra a `packagegroup-nox-debug.bb`
-con `stress-ng iperf3 curl ncurses devmem2 tcpdump minicom i2c-tools`; `ethtool` pasa a
-`-core` e `i2c-tools` sale de él; en `-apps` salen `iperf3` y `minicom` y entra `lrzsz`.
+con `stress-ng curl ncurses devmem2 minicom i2c-tools`; `ethtool` pasa a `-core` e
+`i2c-tools` sale de él; en `-apps` sale `minicom`, se queda `iperf3` y entran `tcpdump` y
+`lrzsz` (las tres, función de producto, decidido el 2026-10-20).
 
 **5. `meta-routex/conf/machine/routex-w5.conf`**
 ```diff
