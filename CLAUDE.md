@@ -68,8 +68,10 @@ identidad `froca` (procedimiento en `notas/pendiente.md` §3).
 
 `MACHINE = routex-w5`, `DISTRO = routex`. Qué entra en la imagen:
 `meta-noxium/meta-routex/recipes-core/packagegroups/packagegroup-nox-*.bb`. El `.manifest` de
-`deploy/images/routex-w5/` dice la versión de cada paquete. `debug-tweaks` se mantiene **a
-propósito**.
+`deploy/images/routex-w5/` dice la versión de cada paquete. **Sin `debug-tweaks`** (CRA,
+2026-10-20): `routex-image` es la de producción y no se construye con él; para desarrollo,
+`routex-image-dev` (herramientas de depuración y root con `ROUTEX_DEV_ROOT_HASH` de
+`local.conf`). Ver `notas/memoria/project_cra_credenciales.md`.
 
 ## Aplicaciones propias
 

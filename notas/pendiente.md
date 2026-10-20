@@ -15,7 +15,7 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
 - **Hilo 1, credenciales y depuración** (`memoria/project_cra_credenciales.md`): **diffs de
   Yocto 1 a 5 aplicados el 2026-10-20** (sin `debug-tweaks`, `routex-image` de producción y
   `routex-image-dev`, packagegroup de depuración, `USE_VT = "0"`); el 6 (u-boot), al hilo 5.
-  Push de meta-noxium: lo hace el usuario. Hallazgo: `usrn.sh` pone hashes fijos comunes a
+  Con push (`30a4f2c`) y probado en placa por el usuario. Hallazgo: `usrn.sh` pone hashes fijos comunes a
   root, `routex`, `guest` y `at`. Propuesta: `routex-image` de producción y
   `routex-image-dev`, root bloqueado, contraseña única por equipo para `routex`, u-boot sin
   consola. Respuestas del usuario del 2026-10-20 incorporadas: contraseña por equipo en
@@ -198,8 +198,8 @@ out-of-band). Lista en `memoria/project_functional_requirements.md`.
 - **Actualizar toda la rama estable en vez de seguir con cherry-picks**: los cherry-picks solo
   tapaban lo que se veía (net-snmp, FRR) y dejaban abierta la deuda de seguridad de más de un
   año; el requisito R.82 pide seguridad al día. El kernel se separa en una fase B.
-- **`debug-tweaks` se mantiene** (en revisión por el CRA, hilo 1: se propone quitarlo de
-  producción): se quitó, se explicó qué implica (root sin contraseña,
+- **`debug-tweaks` fuera de producción** (2026-10-20, CRA hilo 1; antes se mantenía):
+  la decisión anterior era esta: se quitó, se explicó qué implica (root sin contraseña,
   login de root permitido) y el usuario prefirió conservarlo porque la cuenta de root se
   normaliza en el primer arranque.
 - **`keyid` del NTP configurable**, no fijo a 1.

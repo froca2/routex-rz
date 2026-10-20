@@ -352,8 +352,8 @@ entrega una lista (serie → contraseña) por un canal seguro y no se queda copi
 
 ## Aplicado (2026-10-20)
 
-meta-noxium **`30a4f2c`** ("CRA: production image without debug access", sin push: lo hace el
-usuario desde `sdk 7`), más `build/conf/local.conf` de luna (fuera de git), con los diffs 1
+meta-noxium **`30a4f2c`** ("CRA: production image without debug access", con push del
+usuario), más `build/conf/local.conf` de luna (fuera de git), con los diffs 1
 a 5 tal como están abajo. Comprobado:
 - `bitbake -p` sin errores. `routex-image`: `IMAGE_FEATURES = ssh-server-dropbear`; con
   `EXTRA_IMAGE_FEATURES=debug-tweaks` se salta con su mensaje. `routex-image-dev`: añade
@@ -362,7 +362,11 @@ a 5 tal como están abajo. Comprobado:
   `common-auth` sin `nullok`, solo el getty de `ttySC0` (sin `tty1`) y
   `/etc/default/dropbear` con `-w` (zinit lo reescribe con `-g`). Fuera stress-ng, devmem2,
   curl, minicom, i2c-tools y ncurses; dentro iperf3, tcpdump, lrzsz, ethtool y sshpass.
-- **Sin probar en placa.** `routex-image-dev` no se ha construido todavía.
+- **Probado en placa por el usuario (2026-10-20): funciona.** `routex-image-dev` no se ha
+  construido todavía.
+- Acceso por la consola de debug mientras no cambien las apps: root está bloqueado hasta
+  que zinit ejecuta `usrn.sh`, que le pone el hash común. Si las apps no arrancan, no hay
+  login: usar `routex-image-dev`.
 
 ## Diffs de Yocto (1 a 5 aplicados el 2026-10-20; el 6, al hilo 5)
 
