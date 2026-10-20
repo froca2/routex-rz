@@ -12,15 +12,18 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
   en la imagen, `cve-check` sin pasar y kernel sin fase B.
 - **Ocho hilos propuestos** en la nota. El primero: credenciales por defecto y accesos de
   depuración.
-- **Hilo 1, credenciales y depuración** (`memoria/project_cra_credenciales.md`): diseño y
-  diffs de Yocto propuestos, sin aplicar. Hallazgo: `usrn.sh` pone hashes fijos comunes a
+- **Hilo 1, credenciales y depuración** (`memoria/project_cra_credenciales.md`): **diffs de
+  Yocto 1 a 5 aplicados el 2026-10-20** (sin `debug-tweaks`, `routex-image` de producción y
+  `routex-image-dev`, packagegroup de depuración, `USE_VT = "0"`); el 6 (u-boot), al hilo 5.
+  Push de meta-noxium: lo hace el usuario. Hallazgo: `usrn.sh` pone hashes fijos comunes a
   root, `routex`, `guest` y `at`. Propuesta: `routex-image` de producción y
   `routex-image-dev`, root bloqueado, contraseña única por equipo para `routex`, u-boot sin
   consola. Respuestas del usuario del 2026-10-20 incorporadas: contraseña por equipo en
   producción (aleatoria), tcpdump/iperf3 y ZMODEM se quedan, cuenta `soporte` con shell
   habilitada por el administrador y con `su` a root, JTAG de la serie bloqueado. Pendiente:
-  cerrar el modelo de usuarios y roles (propuesta en la nota) y después el visto bueno a
-  los diffs.
+  cerrar el modelo de usuarios y roles (propuesta en la nota y en el documento para los
+  colaboradores) y después la rama de las apps. Hasta entonces `usrn.sh` sigue poniendo el
+  hash común a root.
 - **SoC**: prototipos con R9A07G043U11GBG; la serie, probablemente con R9A07G043U15GBG (OTP y
   criptografía). El pack de seguridad de Renesas (`doc/renesas-seguridad/`) dice que el U11
   **no** admite las funciones de seguridad: el arranque seguro necesita muestras con U15.

@@ -5,9 +5,13 @@ metadata:
   type: project
 ---
 
-**Estado (2026-10-20): diseño propuesto con las respuestas del usuario; falta cerrar usuarios y roles; nada aplicado.** Los diffs de Yocto de abajo
-esperan el visto bueno del usuario, cambio a cambio; los de las apps irán en una rama con PR
-cuando se cierre el diseño. Hilo madre: [[project-cra]]. Requisitos: Anexo I parte I letras
+**Estado (2026-10-20): diffs de Yocto 1 a 5 aplicados en meta-noxium** (visto bueno del
+usuario), con `bitbake -p` limpio y `routex-image` construida y revisada (ver "Aplicado").
+**El 6 (u-boot) pasa al hilo 5.** Los cambios de las apps (usuarios y roles, `usrn.sh`) irán
+en una rama con PR cuando se cierre el modelo de usuarios, que el usuario consulta con sus
+colaboradores. Mientras tanto, `usrn.sh` sigue poniendo el hash común a root en el primer
+arranque: la imagen sola no basta.
+ Hilo madre: [[project-cra]]. Requisitos: Anexo I parte I letras
 b (seguro por defecto, sin contraseñas por defecto), d (acceso no autorizado) y j
 (superficie de ataque); en el pliego, R.79 (perfiles y login), R.82 (estado del arte) y
 R.86 (login local si cae el AAA).
@@ -83,6 +87,13 @@ el clon de luna se puso al día con `--ff-only`).
 - `routex-image-minimal.bb` usa `packagegroup-msrz-*`, que ya no existen.
 
 ### u-boot
+
+**Aplazado al hilo 5 (usuario, 2026-10-20).** Hoy los W5 arrancan desde la SD con el u-boot
+de Aries que viene pregrabado en el SOM (MSRZG2UL); el u-boot de meta-renesas no se usa. El
+firmware definitivo arrancará desde la eMMC con u-boot propio y "todas las seguridades":
+eso se hace con el arranque seguro (U15). Lo de abajo (y el diff 6) queda como entrada
+para ese hilo.
+
 
 `u-boot-initial-env` desplegado: `bootdelay=2`, `bootcmd=env default -a;run
 bootcmd_check;run bootimage` (en `include/configs/smarc-rzg2ul.h` de
@@ -339,7 +350,21 @@ entrega una lista (serie → contraseña) por un canal seguro y no se queda copi
   fabricante; se le advierte en la documentación.
 - El aviso de "sigue la contraseña de la etiqueta" es solo informativo, no bloquea.
 
-## Diffs de Yocto propuestos (sin aplicar)
+## Aplicado (2026-10-20)
+
+meta-noxium **`30a4f2c`** ("CRA: production image without debug access", sin push: lo hace el
+usuario desde `sdk 7`), más `build/conf/local.conf` de luna (fuera de git), con los diffs 1
+a 5 tal como están abajo. Comprobado:
+- `bitbake -p` sin errores. `routex-image`: `IMAGE_FEATURES = ssh-server-dropbear`; con
+  `EXTRA_IMAGE_FEATURES=debug-tweaks` se salta con su mensaje. `routex-image-dev`: añade
+  `allow-root-login` y `post-install-logging`.
+- `bitbake routex-image` correcto (`rootfs-20261020144030`). En el rootfs: `root:*`,
+  `common-auth` sin `nullok`, solo el getty de `ttySC0` (sin `tty1`) y
+  `/etc/default/dropbear` con `-w` (zinit lo reescribe con `-g`). Fuera stress-ng, devmem2,
+  curl, minicom, i2c-tools y ncurses; dentro iperf3, tcpdump, lrzsz, ethtool y sshpass.
+- **Sin probar en placa.** `routex-image-dev` no se ha construido todavía.
+
+## Diffs de Yocto (1 a 5 aplicados el 2026-10-20; el 6, al hilo 5)
 
 **1. `build/conf/local.conf` y `meta-routex/conf/templates/routex/local.conf.sample`**
 ```diff
@@ -447,6 +472,19 @@ Accesos de depuración por hardware, que este hilo no había visto:
   firma obligatoria parece suficiente y conserva la recuperación).
 - Detalle en el manual de usuario R11AN1002, §3.3 (Secure Debug) y §3.5 (Provisioning), y
   en la guía R11AN1000 (tabla de ajustes OTP).
+
+## Botón de vuelta a fábrica (2026-10-20, para el hilo 7)
+
+`zcrond/source/button.c`: una pulsación de 0,3 a 2,5 s libera el puerto serie para la
+consola; de 5 a 10 s carga `oem.xml` (`parameters manufacturer`) y reinicia. Es aceptable, y
+el CRA lo espera (letra b, volver al estado original), si:
+- Lleva a la contraseña de la etiqueta y nunca a una común; `soporte` y root quedan
+  bloqueados.
+- Borra secretos, claves, cuentas creadas y logs (letra m).
+- El riesgo que queda es de disponibilidad, con acceso físico. Para limitarlo, propuesta:
+  pulsación de 10 s o más con aviso por LED; mandar el evento al syslog remoto antes de
+  borrar; y, opcional, botón configurable por el administrador (habilitado, solo reinicio o
+  deshabilitado).
 
 ## Pruebas en placa (cuando se aplique)
 

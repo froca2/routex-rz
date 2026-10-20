@@ -78,7 +78,9 @@ de riesgos) y las letras a–m del apartado 2.
 2. **SBOM y CVE** (a): `cve-check`/VEX en el build, informe por release, triaje.
 3. **Kernel**: fase B (`meta-renesas`) más un fragmento de endurecimiento (a, j, k).
 4. **Actualización firmada y A/B** (c, f): sustituir o envolver `upgradefw`.
-5. **Arranque seguro y root of trust** (f, e; R.72): espera a la referencia del SoC.
+5. **Arranque seguro y root of trust** (f, e; R.72): necesita muestras con U15. Incluye el
+   u-boot propio en eMMC (hoy arranca desde SD con el u-boot de Aries del SOM MSRZG2UL)
+   sin consola ni pausa: entrada en `project_cra_credenciales.md`, apartado u-boot y diff 6.
 6. **Endurecimiento de servicios** (d, h, e): dropbear, lighttpd/webif, SNMP, bloqueo por
    intentos, certificado TLS por equipo.
 7. **Registro de seguridad y vuelta a fábrica** (l, m).
