@@ -123,6 +123,7 @@ fusionado y probado en placa. Módems encendidos entre reinicios de wanvisor
 fusionado (PR #20) y probado en placa; DT en meta-noxium `8054985`. L2TPv3 (R.50,
 `memoria/project_l2tpv3.md`): seudocables Ethernet estáticos puenteados a `lanN`, `br0` o
 una VLAN, con consola y web, fusionado (PR #21) y probado en placa entre dos W5; VLAN
-con la dirección en CIDR en consola, web y configuración (PR #22; criterio en
+con la dirección en CIDR en consola, web y configuración (PR #22), y el paquete network
+(LAN, switch, dummy y secundarias) igual (PR #23); criterio en
 `memoria/feedback_cidr.md`). Ver
 `notas/pendiente.md`.
