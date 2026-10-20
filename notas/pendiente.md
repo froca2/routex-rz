@@ -141,7 +141,7 @@ pinctrl, switch DSA, módem USB, SFP).
 
 ### Requisitos sin empezar
 
-R.50 (L2TPv3: fusionado (PR #21) y probado en placa; VLAN de la consola arreglada y en CIDR (PR #22); LAN/switch/dummy/secundarias en CIDR en la rama `lan-cidr`, sin probar en placa (`memoria/feedback_cidr.md`); ver `memoria/project_l2tpv3.md`), R.60 (VRF, **aparcado para el final**: borrador en `memoria/project_vrf.md`; necesita
+R.50 (L2TPv3: fusionado (PR #21) y probado en placa; VLAN de la consola arreglada y en CIDR (PR #22); LAN/switch/dummy/secundarias en CIDR en la rama `lan-cidr`, probado en placa 2026-10-20 (falta la PR) (`memoria/feedback_cidr.md`); ver `memoria/project_l2tpv3.md`), R.60 (VRF, **aparcado para el final**: borrador en `memoria/project_vrf.md`; necesita
 `CONFIG_NET_VRF=m`, `CONFIG_NF_CONNTRACK_ZONES=y` y `CONFIG_NETFILTER_XT_TARGET_CT=m`), R.65 (QoS multi-bearer; R.63-64 hechos con consola y web: `memoria/project_qos.md`), R.72 (root of
 trust hardware), R.75 (802.1X), R.78 (gestión
 out-of-band). Lista en `memoria/project_functional_requirements.md`.

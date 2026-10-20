@@ -24,7 +24,7 @@ bastante libertad para cambiar estas cosas".
 - Hecho: **VLAN** (PR #22, `eda7ab6`: `548eb76` consola y web, `fbbd589` guardado en
   CIDR; revalidate `vlan-addr`, `chk_is_vlan_addr`), probado en placa 2026-10-19.
 - Hecho: paquete **network** entero (LAN, switch, dummy y secundarias), rama `lan-cidr`
-  (`96f1a98`, PR pendiente de abrir/fusionar; **sin probar en placa**): netmng con
+  (`96f1a98`), probado en placa 2026-10-20; PR pendiente de abrir/fusionar: netmng con
   `ifa_add_cidr` (también la VLAN), dnsmasq parte el CIDR en IP y máscara para
   `dhcp-relay`/`dhcp-range`; consola `<iface> <ip/len>`, `dummy add <ip/len>`,
   `secondary add <iface> <ip/len>`; web con un campo Address/Prefix; revalidate
