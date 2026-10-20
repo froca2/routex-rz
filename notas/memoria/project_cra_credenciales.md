@@ -5,7 +5,7 @@ metadata:
   type: project
 ---
 
-**Estado (2026-10-20): diseño propuesto con las respuestas del usuario, nada aplicado.** Los diffs de Yocto de abajo
+**Estado (2026-10-20): diseño propuesto con las respuestas del usuario; falta cerrar usuarios y roles; nada aplicado.** Los diffs de Yocto de abajo
 esperan el visto bueno del usuario, cambio a cambio; los de las apps irán en una rama con PR
 cuando se cierre el diseño. Hilo madre: [[project-cra]]. Requisitos: Anexo I parte I letras
 b (seguro por defecto, sin contraseñas por defecto), d (acceso no autorizado) y j
@@ -22,6 +22,10 @@ R.86 (login local si cae el AAA).
 - La shell de root ha sido hasta ahora **imprescindible para el diagnóstico**. Se quiere
   conservar una cuenta con shell de Linux, aunque no sea root (diseño, punto 2). Si no se
   pudiera, habría que ampliar mucho el diagnóstico por web y consola.
+
+**Decisiones del usuario (2026-10-20, segunda tanda)**: `soporte` **sí** puede pasar a root
+con `su`. El JTAG de la serie, **bloqueado** (`OTPJAM` = 11b). Antes de aprobar los diffs de
+Yocto quiere cerrar la gestión de usuarios y roles: propuesta más abajo, sin decidir.
 
 Fuentes: imagen `routex-image-routex-w5.rootfs-20261019092005` de luna, recetas de poky,
 meta-renesas y meta-noxium (`8054985`), y las apps en `main` de GitHub (`eda7ab6`, PR #22;
@@ -127,11 +131,9 @@ fase B y el fragmento de endurecimiento; aquí solo se anota.
      `chage -E` o una tarea de `zcrond` que la vuelve a bloquear). Nada de clave o
      contraseña de soporte común en la imagen: sería una puerta trasera.
    - Se registra cuándo se habilita, cuándo se entra y cuándo caduca (letra l, hilo 7).
-   - Privilegios: lo que hoy pide root se le da por grupo (`diag`) y capacidades de
-     fichero (p. ej. `tcpdump` con `cap_net_raw,cap_net_admin`, lectura de logs), y no con
-     `su` o `sudo` a root. Si en la práctica hace falta root completo, la alternativa es un
-     `su` a root limitado a `soporte` (`pam_wheel group=diag`) con la contraseña que fija
-     el administrador al habilitarla. Es más simple pero equivale a root: hay que decidirlo.
+   - Privilegios: **`su` a root** (decidido, 2026-10-20), limitado a los miembros del
+     grupo de `soporte` (`pam_wheel`) y con la contraseña de root que fija el
+     administrador al habilitar la cuenta; al caducar, root vuelve a quedar bloqueado.
    - Con RADIUS/TACACS+, `soporte` va siempre en local, igual que root (`uid < 500` no le
      afecta: excluirla aparte en `pam_succeed_if`).
 3. **Contraseña única por equipo para `routex`** (opción recomendada): se genera aleatoria
@@ -181,6 +183,161 @@ fase B y el fragmento de endurecimiento; aquí solo se anota.
    hash por equipo; cambio de contraseña en la web arreglado y sin `argv`; la web solo para
    `routex`/`guest` (`at` y root fuera); quitar DES de SNMPv3 y 3DES de DMVPN;
    `dir-listing.activate = "disable"`.
+
+## Usuarios y roles (propuesta del 2026-10-20, sin decidir)
+
+### Cómo es hoy
+
+| Cuenta | Qué es | Cómo se decide el permiso |
+|---|---|---|
+| root | En la práctica, soporte | Todo |
+| `routex` (uid 2000) | Rol de administración | Consola: escribe si el uid es 2000 o 0 (`z_mod.c`). Web: `USER_ROLE=admin` |
+| `guest` (2001) | Rol de consulta | Consola: no escribe. Web: **solo se oculta el botón de guardar** (`webif.sh`); el servidor no comprueba nada, así que un POST hecho a mano guarda igual |
+| `at` (2002, grupo de `routex`) | Comandos AT (`console_at`) | Web: cualquier nombre que no sea `guest` sale `admin`, también `at`, root y los usuarios de RADIUS/TACACS+ |
+| Usuarios de RADIUS/TACACS+ | `libnss-ato` los mapea todos a `routex` | Todos administradores. No se mira ni `priv-lvl` ni ningún atributo. `USER_ROLE_ENV` (con `NOX_ROLE`) está a medias y desactivado |
+
+`USRN_CAP_*` (`usrn.h`) define capacidades finas, pero `usrn_get()` no está implementada.
+R.79 pide perfiles de usuario y ámbito de comandos.
+
+### Propuesta
+
+1. **Cuentas con nombre y roles aparte.** Cada persona tiene su propia cuenta, para que el
+   registro (letra l) diga quién hizo qué. El rol es una propiedad de la cuenta, no su
+   nombre. Roles fijos al empezar:
+   - `admin` (el `routex` de hoy): toda la configuración y todos los comandos.
+   - `monitor` (el `guest` de hoy): solo lectura.
+   - `at`: solo `console_at`, sin web ni consola general.
+   - `soporte`: shell de Linux y `su` a root.
+
+   Más adelante se pueden añadir otros, como un operador que reinicia y diagnostica pero no
+   configura. En Linux, el rol es el **grupo primario** (por ejemplo `nox-admin`,
+   `nox-monitor`, `nox-at`, `nox-soporte`). La consola y la web miran el grupo, no el uid ni
+   el nombre, y cada rol se traduce a las `USRN_CAP_*` de una tabla, que es lo que pide R.79.
+2. **Una sola cuenta para web y consola**, con la misma contraseña y el mismo rol por los
+   dos caminos (todo pasa por PAM). Qué canales admite cada rol: `admin` y `monitor`, web,
+   SSH y serie; `at`, solo consola; `soporte`, solo SSH y serie.
+3. **De fábrica, solo `routex`** (rol `admin`) con la contraseña única de la etiqueta. Se
+   conserva el nombre porque lo usan los manuales, los clientes y el mapeo de AAA. `guest` y
+   `at` dejan de existir de fábrica: si hacen falta, el administrador crea cuentas con esos
+   roles (y con los nombres `guest` o `at`, si quiere). `soporte`, bloqueada hasta que la
+   habilite el administrador. root, bloqueado siempre salvo el `su` desde `soporte`.
+4. **Sin "entrar como consulta y promocionar"** al estilo del `enable` de Cisco. Necesitaría
+   un segundo secreto por equipo (otra credencial que gestionar y otro posible valor por
+   defecto), con HTTP Basic no hay forma limpia de cambiar de nivel a mitad de sesión, y el
+   CRA no lo pide. Quien quiera trabajar normalmente en lectura se crea una cuenta
+   `monitor`. La única promoción es `soporte` → root con `su`, que ya está decidida.
+   Opcional y sin secreto: que en la consola `admin` entre en lectura y pase a escritura con
+   un comando (`configure`), solo para evitar cambios por descuido.
+5. **El permiso se comprueba en el servidor.** En la web, `webif.sh` saca el rol del grupo
+   de `$REMOTE_USER` y rechaza cualquier POST que guarde o ejecute si el rol no es `admin`,
+   en un único punto antes de cada CGI. Un nombre o grupo desconocido da **sin acceso**, no
+   `admin`. Lo mismo en la consola.
+6. **AAA (RADIUS/TACACS+) con rol.** Por defecto, quien no traiga rol entra como
+   **`monitor`**, no como `admin` (mínimo privilegio). El rol sale de un atributo:
+   - TACACS+: `priv-lvl` (15 → `admin`, 1 → `monitor`) o un AV propio `nox-role=`.
+   - RADIUS: `Service-Type` (`Administrative-User` → `admin`, `NAS-Prompt-User` →
+     `monitor`) o `Class`/`Filter-Id` con el nombre del rol.
+
+   Cómo se implementa queda **por decidir**. `libnss-ato` solo sabe mapear a una cuenta, así
+   que habría que tener una cuenta de mapeo por rol y elegir la del atributo en la sesión de
+   PAM, o terminar `USER_ROLE_ENV`. El rol tiene que venir de algo que el cliente SSH no
+   pueda tocar (grupo o NSS, nunca una variable de entorno que mande el cliente). `soporte`
+   y root van siempre en local, y R.86 (local si el servidor no responde) sigue igual.
+7. **Límites**: un máximo de cuentas locales (por ejemplo 16); nombres validados;
+   contraseña con `pam_passwdqc` (hoy mínimo 8, se puede subir) en todas las cuentas;
+   bloqueo o retardo por intentos fallidos (hilo 6); caducidad opcional por cuenta
+   (obligatoria en `soporte`).
+8. **Dónde se guardan las cuentas**: propuesta, en UCI con `shadow` generado (más abajo).
+   Las dos opciones eran:
+   - Solo en `/etc/passwd` y `/etc/shadow`, como hoy: el `.nox` no las pisa (comprobarlo) y
+     las copias de la configuración no llevan contraseñas.
+   - O también en UCI (paquete `users`, con nombre, rol, habilitada, caducidad y el hash
+     cifrado con `cry`), para que una configuración clonada en varios equipos los deje
+     iguales. A cambio, el hash viaja con cada copia de la configuración, y con la clave
+     común de `cry` eso pide la clave por equipo del hilo 6.
+
+**Cuentas en UCI y `shadow` generado (propuesta del 2026-10-20).** Mismo criterio que
+`frr.conf`: UCI es la única fuente y `/etc/passwd`, `/etc/group` y `/etc/shadow` se
+**generan** a partir de ella, en un solo sentido.
+- **Paquete `users`**: una sección `user` por cuenta, con `name`, `role`, `enable`,
+  `expire` y `hash` (SHA-512 crypt, cifrado con `cry` como los demás secretos). El uid se
+  asigna en el rango propio 2000-2999 y se guarda para que no cambie.
+- **`routex` sin `hash` en UCI usa el de la etiqueta** (el que graba producción). Si la
+  configuración se queda sin ningún `admin` utilizable, se reconstruye `routex` con ese hash,
+  para no dejar nunca el equipo sin administrador.
+- **Quién sincroniza**: un servicio nuevo `netmng users` (junto a `netmng auth`, que ya
+  genera PAM y NSS). Hace lo que hoy hace `usrn.sh` y lo sustituye.
+- **Cuándo**: al arrancar (zinit, donde hoy se llama a `usrn_init()`, antes de lanzar
+  servicios), después de cada cambio de cuentas por consola o web, al importar un `.nox`,
+  al cargar `oem.xml` o `factory.xml` y en la vuelta a fábrica (todos llaman a
+  `netmng users restart`, como hacen ya los demás paquetes), y en `zcrond` para las
+  caducidades por horas (`soporte`). Para la caducidad por días basta el campo de caducidad
+  de `shadow`.
+- **Cómo**:
+  - Lee UCI y conserva las cuentas de sistema (uid < 1000) tal cual.
+  - Reescribe solo las del rango 2000-2999: crea, actualiza y borra las que ya no están, y
+    crea los grupos de rol, los `home` y los `authorized_keys`.
+  - Escribe los ficheros nuevos con `lckpwdf()` y `rename()` atómico, dejando la copia `-`
+    que ya usa `usrn.sh` para recuperarse.
+- **Cambiar una contraseña** ya no llama a `passwd`: la consola y la web calculan el hash
+  (`crypt()` con sal aleatoria de `getrandom()`; la contraseña nunca va en `argv`), lo
+  guardan en UCI y lanzan la sincronización. `pam_passwdqc` se aplica antes, desde el mismo
+  código.
+- **root y `soporte`, fuera de lo exportable.** Su estado va en un fichero local que no
+  viaja en los `.nox` ni en `oem.xml`, para que ninguna importación pueda habilitarlos.
+  root queda `*` salvo mientras `soporte` está habilitada.
+- **Sesiones abiertas**: un cambio de rol vale desde el siguiente login. Deshabilitar o
+  borrar una cuenta corta sus sesiones de consola y SSH y vacía la caché de la web
+  (`auth.cache` de 600 s, reiniciando lighttpd).
+- **Ventaja de paso**: si `upgradefw` o lo que sea pisa `/etc/shadow`, el siguiente
+  arranque lo deja como dice UCI.
+- **Exportar**: el `.nox` lleva las cuentas con el hash cifrado. Opción de exportar sin
+  cuentas. Mientras `cry` use clave común, el hash cifrado de un `.nox` filtrado se puede
+  descifrar y atacar por fuerza bruta: otro motivo para la clave por equipo (hilo 6) y
+  para contraseñas largas.
+
+**Para la consola** (cambios en las apps cuando se apruebe): comandos `user add | del | role
+| password | enable | disable | expire` (solo `admin`) y una página web equivalente, que
+sustituye a la de *Password*. `usrn_get()` implementada con la tabla de roles a capacidades.
+
+### Producción e instalación en campo (propuesta del 2026-10-20, sin decidir)
+
+Objetivo: que un despliegue masivo **no obligue a una sesión interactiva** por equipo. El
+CRA no exige que el instalador cambie nada: la contraseña de la etiqueta, que es única,
+ya cumple. Mecanismos que existen en las apps: perfiles `factory.xml` y `oem.xml` (perfil
+por cliente, `parameters setmanufacturer`), importar y exportar `.nox` por web, consola o
+SFTP (`remote`), ZMODEM por la serie, y claves SSH públicas en UCI (`ssh.@pubkey`).
+
+**En producción, igual para todos:** grabar la imagen; aprovisionar el número de serie, las
+MAC y el hash de la contraseña de `routex` (imprimir la etiqueta). En la serie también la OTP:
+JTAG bloqueado y, más adelante, las claves del arranque seguro.
+
+**En producción, por cliente (opcional, para despliegues grandes):** cargar su `oem.xml`
+con lo común a su flota: servidores RADIUS/TACACS+ con roles, SNMPv3, NTP, syslog, sus
+claves SSH públicas, sus cuentas si las quiere locales y, si la usa, la dirección del
+servidor de aprovisionamiento. El equipo sale de fábrica listo y la vuelta a fábrica vuelve a
+ese perfil. Si el cliente quiere las contraseñas de etiqueta de su lote, producción le
+entrega una lista (serie → contraseña) por un canal seguro y no se queda copia.
+
+**En la instalación, de menos a más automático:**
+1. **Nada por equipo**: con el `oem.xml` del cliente y AAA central, el instalador solo
+   conecta. Los usuarios viven en el RADIUS/TACACS+ y `routex` con la contraseña de etiqueta
+   queda como acceso local de reserva (R.86).
+2. **Un fichero por equipo**: el instalador importa el `.nox` de ese equipo (web, consola,
+   ZMODEM por la serie o SFTP). Con una sola acción quedan direcciones, nombre y usuarios.
+3. **Aprovisionamiento automático (nuevo, propuesto)**: si el equipo arranca con la
+   configuración de fábrica o del OEM, descarga `<serie>.nox` del servidor que diga el
+   `oem.xml` y lo aplica. Hace falta comprobar la clave del servidor, fijada en el
+   `oem.xml`: hoy `remote.c` usa `UserKnownHostsFile=/dev/null` (hilo 6).
+
+**Consecuencias para el diseño de cuentas**:
+- La pregunta 8 se inclina por **cuentas en UCI** (nombre, rol, habilitada, caducidad, hash
+  cifrado): así viajan en el `oem.xml` y en los `.nox`, y se automatizan.
+- Una importación **no puede** habilitar `soporte` ni tocar root.
+- Para flotas, mejor AAA o claves SSH que contraseñas locales comunes. Una contraseña que
+  el cliente elige para toda su flota la decide él, no es un valor por defecto del
+  fabricante; se le advierte en la documentación.
+- El aviso de "sigue la contraseña de la etiqueta" es solo informativo, no bloquea.
 
 ## Diffs de Yocto propuestos (sin aplicar)
 
@@ -281,10 +438,8 @@ Accesos de depuración por hardware, que este hilo no había visto:
 - **JTAG**: en el U11 de los prototipos siempre está abierto, porque esa variante no
   tiene las funciones de seguridad. En el U15, `OTPJAM` elige entre JTAG sin autenticación
   (lo de fábrica), con un ID de 128 bits del que la OTP guarda solo el hash, o bloqueado.
-  Propuesta para la serie: **con ID único por equipo** (generado en producción como la
-  contraseña de `routex` y guardado de forma segura) si hace falta depurar devoluciones; si
-  no, bloqueado. Además, `OTPWPAUTHID` para que no se pueda reescribir. Es OTP: no tiene
-  vuelta atrás, hay que probarlo antes en muestras.
+  **Decidido (2026-10-20): bloqueado en la serie** (`OTPJAM` = 11b), grabado en producción.
+  Es OTP y no tiene vuelta atrás: probar antes el procedimiento en muestras.
 - **Descarga por SCIF** (flash writer): es la vía de recuperación que propone el punto 6, y
   también una forma de grabar otra cosa en el equipo. Con el arranque seguro activo, la
   imagen grabada tiene que estar firmada igualmente; `SECBTOPTION1` permite desactivar la

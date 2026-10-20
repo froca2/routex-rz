@@ -18,8 +18,9 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
   `routex-image-dev`, root bloqueado, contraseña única por equipo para `routex`, u-boot sin
   consola. Respuestas del usuario del 2026-10-20 incorporadas: contraseña por equipo en
   producción (aleatoria), tcpdump/iperf3 y ZMODEM se quedan, cuenta `soporte` con shell
-  habilitada por el administrador. Pendiente: visto bueno a los diffs y decidir si
-  `soporte` puede llegar a root.
+  habilitada por el administrador y con `su` a root, JTAG de la serie bloqueado. Pendiente:
+  cerrar el modelo de usuarios y roles (propuesta en la nota) y después el visto bueno a
+  los diffs.
 - **SoC**: prototipos con R9A07G043U11GBG; la serie, probablemente con R9A07G043U15GBG (OTP y
   criptografía). El pack de seguridad de Renesas (`doc/renesas-seguridad/`) dice que el U11
   **no** admite las funciones de seguridad: el arranque seguro necesita muestras con U15.
