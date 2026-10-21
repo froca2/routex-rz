@@ -74,6 +74,42 @@ https://claude.ai/artifact/WWsxbUQfXdAsxBimb6spco):
     a `routex` (uid 2000) como hoy: la consola concede escritura por uid.
 - Abierto: lista exacta de comandos de `operator` y de diagnósticos (la prepara el usuario).
 
+**Pendiente de decidir (2026-10-21)**. Para empezar la rama de las apps:
+1. **Cuenta `repair` por `ttySC0` con desafío-respuesta** (propuesta del 2026-10-21): viene
+   en la imagen y no en UCI, así que el cliente no puede romperla; `pam_access` la limita a
+   la tty `ttySC0` y queda fuera de las pilas `sshd` y `web`; da shell y root, con registro.
+   La credencial es un reto (número aleatorio y número de serie) que Noxium firma con una
+   clave privada Ed25519 guardada fuera de los equipos; el equipo lo comprueba con la clave
+   pública de la imagen y cada reto vale una vez. Alternativa: una contraseña por equipo
+   que solo conoce Noxium, con una base de datos que habría que proteger. Opción
+   "acceso de reparación: sí/no" por R.185 (sí por defecto; ENEL puede fijar "no" en su
+   `oem.xml`).
+2. Lista de comandos de `operator` y de diagnósticos de `monitor` (la prepara el usuario).
+3. Caducidad gestionada por la consola y la web (no por `shadow`), y si "cambio en el
+   primer acceso" es opción por proyecto.
+4. Política por rol (R.156): `admin` y `support` ≥ 14, `operator`, `monitor` y `at` ≥ 12;
+   etiqueta de 16.
+5. Canales por cuenta (web, SSH o consola de depuración) y, si se quiere, también por red
+   de origen con `pam_access` y redes en CIDR. Falta comprobar que dropbear pasa
+   `PAM_RHOST`.
+6. Bloqueo del último `admin` (R.157): bloqueo temporal, filtro de acceso de gestión (R.77),
+   AAA y vuelta a fábrica como mitigación.
+7. RADIUS: `Management-Privilege-Level` 15/7/2/1 → `admin`/`operator`/`at`/`monitor`,
+   rechazo sin el atributo, y si se hace la fase 2 (VSA con el PEN 27937).
+8. Usuarios SNMPv3 con rol (R.85): ninguno de fábrica; lectura para `monitor` y
+   `operator`, escritura para `admin`.
+
+Dónde se hace: 9. **la web con sesiones** en vez de HTTP Basic (R.158), en este hilo o en el
+6.
+
+Cambios de Yocto, con visto bueno uno a uno cuando toque: 10. `pam-plugin-faillock` (y
+`pam-plugin-access` si sale el punto 5); 11. fuera `openssl-ossl-module-legacy`, después de
+quitar DES de SNMPv3 y 3DES de DMVPN en las apps (R.70, R.188).
+
+En otros hilos: dropbear u OpenSSH para certificados (R.190) y NETCONF/RESTCONF (R.87) y la
+clave por equipo de `cry`, hilo 6; botón y vuelta a fábrica, hilo 7; u-boot propio,
+hilo 5.
+
 **La consola serie no es del usuario (usuario, 2026-10-21).** En el W5 la consola es
 siempre SSH. `ttySC0` es un puerto de depuración interno: para usarlo hay que abrir la
 carcasa y poner un convertidor TTL/USB en unos pads de agujero pasante. El uso compartido
