@@ -116,7 +116,7 @@ https://claude.ai/artifact/WWsxbUQfXdAsxBimb6spco):
   `vpn-dmvpn.sh`, `mod_dmvpn` y sus referencias en la consola, `apply.sh`, `status-vpn.sh`,
   `wan_mob.c` y el paquete `dmvpn` de los XML 0.1.0 (los del i.MX287 no se tocan; la MIB
   antigua `NOXIUM-MIB.txt`, que no se instala, tampoco). Las 23 apps compilan.
-- **Diff 8 aplicado (2026-10-21, visto bueno del usuario): fuera `openssl-ossl-module-legacy`**, meta-noxium `9c2b808` (push: el usuario), `routex-image` construida (`rootfs-20261021161852`, `/usr/lib/ossl-modules/` vacío); falta probar PPP con CHAP e IPsec en placa. Quién intenta
+- **Diff 8 aplicado (2026-10-21, visto bueno del usuario): fuera `openssl-ossl-module-legacy`**, meta-noxium `9c2b808` (con push), `routex-image` construida (`rootfs-20261021161852`, `/usr/lib/ossl-modules/` vacío); la prueba en placa de PPP con CHAP e IPsec la hace Nacho (previsto el 2026-10-22). Quién intenta
   cargar el proveedor `legacy`:
   - `pppd` 2.5.0 (`PPP_crypto_init()` en `crypto.c`): no comprueba el resultado; sin
     `legacy` sigue el proveedor por defecto (MD5 de CHAP). Solo se perdería MS-CHAP
@@ -126,6 +126,124 @@ https://claude.ai/artifact/WWsxbUQfXdAsxBimb6spco):
   - Nada más en las apps (DES y 3DES ya fuera). En `routex-image.bb`, descomentar
     `BAD_RECOMMENDATIONS += "openssl-ossl-module-legacy"`. Probar en placa una conexión
     móvil por PPP con CHAP y un túnel IPsec.
+
+**Hora sin RTC (usuario, 2026-10-21)**: el W5 no tiene RTC. Al arrancar, poky
+(`bootmisc.sh`) pone la hora de `/etc/timestamp` (último apagado limpio o fecha de la
+imagen), y luego llega la buena por NTP (`ntpSYNCed`, `zcrond/sched_task_sync.c`), por la red
+móvil (`netSYNCed`, `wan_mob.c`) o por el navegador (`webSYNCed`). Las marcas de "hora
+fiable" ya existen en la memoria compartida.
+- **Caducidad**: con el reloj atrasado se aplica tarde y con el adelantado obliga a cambiar
+  antes de tiempo, pero nunca deja fuera a nadie, porque se pide cambiar y no se deniega.
+  La fecha del último cambio solo se guarda con hora fiable; si no la hay, se completa al
+  sincronizar.
+- **`support` (24 h)**: se cuenta también con el tiempo desde el arranque (`CLOCK_BOOTTIME`)
+  y caduca con lo primero que llegue. Tras un reinicio sin hora fiable queda bloqueada.
+- **Que el reloj no retroceda entre arranques**: guardar la hora cada hora desde `zcrond`
+  (al estilo de `fake-hwclock`), no solo al apagar.
+- **Más serio, fuera de este hilo**: validar certificados (R.189, R.193-195), la hora UTC de
+  los logs (R.160) y las marcas de tiempo de datos firmados (R.192) necesitan hora fiable.
+  Recomendación: RTC con batería o supercondensador en el hardware definitivo (U15), si
+  se puede; si no, documentarlo en el análisis de riesgos.
+- **Hora del navegador** (`index.html` → `webif/source/cgi-client-date.c`): funciona.
+  `fun_strstr()` devuelve el carácter siguiente a la coincidencia, no el principio como
+  `strstr()`; no confundirse. Solo actúa si en ese arranque no ha llegado otra hora. Detalle:
+  `MIN_DATE_VALUE` está en segundos y se compara con milisegundos, así que no filtra. Es una
+  hora que pone el cliente y hoy vale para cualquier usuario autenticado. Propuesta, para la
+  fase 3: nunca cuenta como hora fiable (los logs marcan "hora no fiable"); solo un `admin`;
+  solo hacia delante respecto a la última hora guardada; queda en el log con usuario, origen
+  y salto (R.160); desactivable desde el `oem.xml` (desactivada para ENEL); NTP y la red
+  móvil la corrigen al llegar.
+
+**Plan de implementación en las apps (propuesta del 2026-10-21), una rama y una PR por fase**:
+1. **Cuentas en UCI** (`usuarios-uci`): paquete `users` (secciones `user`: `name`, `role`,
+   `enable`, `expire`, `uid`, `hash` cifrado con `cry`, fecha del último cambio e historial;
+   sección `policy`: mínimos, historial, caducidad, cambio en el primer acceso) y servicio
+   `netmng users` que genera `passwd`/`group`/`shadow` solo si cambian y sustituye a
+   `usrn.sh` (fuera los hashes fijos). `routex` sin hash en UCI usa el del `registry`.
+   Comandos `user ...` en la consola y página web de usuarios, que sustituye a *Password* (y
+   arregla el fallo de `$FORM_admin_pass`). El `factory.xml` 0.1.0 trae solo `routex`.
+   **Incluye el acceso de producción** (decidido el 2026-10-21): cuenta `repair` con la clave
+   SSH pública de producción de Noxium, válida solo mientras el equipo no está aprovisionado,
+   y el comando que lo marca como aprovisionado. Tiene que llegar a la vez que se quita la
+   contraseña común de root, para que la herramienta B4J no se quede sin acceso.
+   **Esquema propuesto para la fase 1 (2026-10-21, sin aprobar)**:
+   - La configuración en marcha vive en `/etc/config` (`NXSET_RUNNING_DIR`) y la exportación
+     lleva todos sus paquetes, así que `users` viaja solo en `.nox` y `oem.xml`.
+   - Paquete `users`:
+     ```
+     config policy
+     	option min_admin '14'
+     	option min_user '12'
+     config user
+     	option name 'routex'
+     	option role 'admin'          # admin, operator, monitor, at
+     	option enable 'on'
+     	option uid '2000'
+     	option hash ''               # vacio en routex: el del registry
+     	option changed '2026-10-21'  # ultimo cambio de contrasena
+     ```
+     El historial, la caducidad y el cambio en el primer acceso se añaden en la fase 3.
+     `changed` solo se escribe con hora fiable (`ntpSYNCed` o `netSYNCed`).
+   - Grupos de rol con gid fijos: `admin` 2000 (ya existe), `monitor` 2001 (hoy `guest`),
+     `at` 2002, `operator` 2003, `support` 2004. uid de las cuentas en 2000-2999.
+   - **En la fase 1 la consola pasa ya a decidir la escritura por grupo** (`gid` `admin`),
+     no por uid 2000 (`z_mod.c`). Si no, un segundo `admin` no podría configurar nada. El
+     resto de roles se aplica en la fase 2.
+   - `repair`: entrada uid 0 con contraseña `*` (como un `toor`), shell `/bin/sh`. La clave
+     pública de producción va en el paquete de apps. `netmng users` pone el
+     `authorized_keys` de `repair` solo si el `registry` no tiene `provisioned='yes'`.
+   - Comando de producción `provision done`: comprueba que el número de serie no es el de
+     relleno y que hay hash de `routex` en el `registry`, escribe `provisioned='yes'`, pone
+     el `registry` en 0600 y quita la clave de `repair`.
+   - root queda `*` siempre (lo de `support` es de la fase 5). `usrn.sh` desaparece.
+   - Las cuentas `guest` y `at` actuales desaparecen al sincronizar si no están en UCI. Solo
+     afecta a los prototipos.
+2. **Roles en consola y web**: permiso por grupo (no por uid), `usrn_get()` con la tabla de
+   capacidades, comprobación en el servidor de la web, secretos ocultos para `monitor` y
+   `operator`.
+3. **Política, caducidad e inactividad**: longitudes por rol, historial, caducidad y cambio
+   en el primer acceso (consola y web); `pam_faillock` (diff de Yocto) en las pilas de
+   `netmng auth`; cierre por inactividad en la consola y `-I` en dropbear.
+4. **Rol del AAA por PAM**: registro de root en `/run` desde la fase de cuenta,
+   `libnss-ato` a una cuenta neutra, `privilege_level` en `pam_radius`.
+5. **`support` y `repair`**: habilitar con caducidad, `su` con `pam_wheel`, y el
+   desafío-respuesta por `ttySC0` (módulo PAM propio y herramienta de firma).
+6. **SNMPv3 por rol**: fuera el `rw`/`ro`, vistas VACM por rol.
+
+**`registry`**: lo crea el paquete de apps (`config/Makefile`, objetivo `registry`) con
+valores de relleno (`LB2-XXX`, MAC `B4:37:D1:E0:00:00`) y modo 0644. Las actualizaciones no lo
+pisan: los `fotas/*/Makefile` excluyen `usr/local/parameters`. Con el hash dentro hay que
+pasarlo a 0600 (lighttpd y los demás leen como root). SNMP solo publica campos concretos
+(`utnoxiumRoot.c`, sin escritura), y el hash no se publicará. **Pregunta al usuario: cómo
+escribe hoy producción el número de serie y las MAC reales en el `registry`** (herramienta,
+script, a mano), para añadir el hash en el mismo paso.
+
+**Producción (usuario, 2026-10-21)**: el `registry` lo escribe una **herramienta de
+producción en B4J** que trabaja con la base de datos de producción: asigna número de serie,
+código UNESA y MAC y, si el equipo sale con perfil OEM, lo aplica. Habrá un paso nuevo para
+el hash de `routex`, y el usuario cuenta con una refactorización amplia de esa herramienta
+por el CRA. Lo que le toca:
+- **Generar la contraseña** con un generador aprobado (R.192): en Java, `SecureRandom` con
+  el algoritmo `DRBG` (NIST SP 800-90A, Java 9 o posterior). 16 caracteres, cuatro clases.
+- **Calcular el hash SHA-512 crypt** (`$6$`) en la herramienta (Java no lo trae; por
+  ejemplo `Sha2Crypt.sha512Crypt` de Apache Commons Codec) y mandar al equipo solo el hash.
+  La contraseña va a la etiqueta y, si el proyecto lo pide, a la lista del cliente.
+- **Escribirlo en el `registry`** por la misma vía que el número de serie: hoy la herramienta
+  **entra por SSH como root** (con la contraseña común que pone `usrn.sh`) y ejecuta comandos
+  `uci` (el `registry` tiene esa sintaxis). Al quitar esa contraseña (fase 1) la herramienta
+  dejaría de entrar, así que el acceso de producción tiene que llegar en la misma fase.
+- **Propuesta de acceso de producción**: mientras el equipo está **sin aprovisionar**, la
+  cuenta `repair` admite por SSH una **clave pública de producción de Noxium** que viene en la
+  imagen; la privada está solo en el servidor de producción. La herramienta entra con esa
+  clave (JSch, de Java, lo admite), escribe el `registry` y la configuración OEM, y termina con
+  un comando que marca el equipo como **aprovisionado**. Desde entonces la clave deja de
+  valer por SSH y `repair` solo entra por `ttySC0` con desafío-respuesta. La vuelta a fábrica
+  no vuelve a abrirlo: el `registry` no se borra. No hay ninguna contraseña común. Un equipo
+  que saliera sin aprovisionar llevaría el número de serie de relleno (`LB2-XXX`), y la
+  herramienta debe impedir que pase el control de calidad. **Aceptado por el usuario
+  (2026-10-21), va en la fase 1.** La herramienta B4J cambia de contraseña a clave y añade el
+  paso final de "aprovisionado".
+- En la serie, también grabará la OTP (JTAG bloqueado, claves del arranque seguro).
 
 **Pendiente de decidir (2026-10-21)**. Para empezar la rama de las apps:
 1. **Cuenta `repair` por `ttySC0` con desafío-respuesta** (propuesta del 2026-10-21): viene
