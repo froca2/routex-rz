@@ -74,6 +74,38 @@ https://claude.ai/artifact/WWsxbUQfXdAsxBimb6spco):
     a `routex` (uid 2000) como hoy: la consola concede escritura por uid.
 - Abierto: lista exacta de comandos de `operator` y de diagnósticos (la prepara el usuario).
 
+**La consola serie no es del usuario (usuario, 2026-10-21).** En el W5 la consola es
+siempre SSH. `ttySC0` es un puerto de depuración interno: para usarlo hay que abrir la
+carcasa y poner un convertidor TTL/USB en unos pads de agujero pasante. El uso compartido
+de la serie entre consola y equipo externo (y la pulsación corta del botón que libera el
+puerto) viene de los módems sin Ethernet de otros productos. Consecuencias:
+- **Decidido: login por `ttySC0` siempre habilitado, también en producción.** En
+  producción el conector **no se monta** (solo quedan los pads), así que para R.183 el
+  puerto está quitado físicamente. Sirve para reparaciones: en el laboratorio se monta el
+  conector y se ve qué le pasa al equipo. El diff 7 se descarta.
+- Condiciones: mismas cuentas y política que por SSH (root bloqueado, `pam_faillock`,
+  cierre por inactividad), login registrado como acceso local físico, y documentado en los
+  procedimientos de endurecimiento (R.182) y en el análisis de riesgos (hilo 8), con sello
+  de manipulación en la carcasa como medida adicional.
+- **Pregunta abierta: con qué cuenta se entra en una reparación.** El cliente puede haber
+  cambiado o borrado `routex`, y `support` está bloqueada. Opciones:
+  1. El cliente habilita `support` o entrega credenciales al enviar el equipo (lo simple).
+  2. **Desafío-respuesta solo por `ttySC0`**: el equipo muestra un reto (número aleatorio y
+     número de serie) que Noxium firma con una clave privada que nunca está en el equipo;
+     el equipo comprueba la firma con la clave pública de la imagen y da una sesión de
+     `support` registrada. No es una puerta trasera común: sin la clave privada no sirve, y
+     solo funciona con el equipo abierto.
+  3. Vuelta a fábrica, como último recurso: se pierde la configuración, que a veces es lo
+     que hay que diagnosticar.
+- Las salidas de u-boot y del kernel por ese puerto, al hilo 5. La consola de u-boot sí hay
+  que cerrarla: desde ella se arranca con `init=/bin/sh` sin contraseña.
+- Las alternativas que se apoyaban en la serie desaparecen: ni salida del bloqueo por la
+  serie (R.157) ni "gestión fuera de banda" por `ttySC0` (R.78 se cubre por la red).
+- Canales de usuario: SSH (consola, `console_at`, ZMODEM a través del terminal SSH,
+  `support`) y web. La caducidad gestionada por la consola y la web cubre todos.
+- La pulsación corta del botón que libera la serie no tiene sentido en el W5: quitarla en
+  este producto (hilo 7).
+
 **Requisitos de ENEL del 2026-10-21: impacto en este hilo** (lista completa en
 [[project-functional-requirements]]). Cambian o amplían el diseño:
 - **R.156, política de contraseñas** configurable: longitud mínima ≥ 12 en cuentas
@@ -97,11 +129,11 @@ https://claude.ai/artifact/WWsxbUQfXdAsxBimb6spco):
   está en libpam 1.5.3 pero no en la imagen (**Yocto**: añadir `pam-plugin-faillock`), en
   las pilas que genera `netmng auth` (login, sshd, web), con los parámetros en UCI. Solo
   cuentas locales: los usuarios del AAA los bloquea su servidor. Riesgo: un atacante puede
-  bloquear al último `admin` probando contraseñas. Propuesta: el bloqueo vale para red y
-  serie, y la serie admite una salida aparte (configurable) para no dejar el equipo sin
-  administración.
+  bloquear al último `admin` probando contraseñas. Sin consola serie de usuario no hay
+  salida aparte: el bloqueo es temporal (R.157), y lo limitan el filtro de acceso de
+  gestión (R.77), las cuentas del AAA y, como último recurso, la vuelta a fábrica.
 - **R.158, cierre de sesión por inactividad** (por ejemplo 30 min), configurable: en la
-  consola (temporizador propio, que cubre serie y SSH) y en dropbear (`-I`). **La web, con
+  consola (temporizador propio, para SSH) y en dropbear (`-I`). **La web, con
   HTTP Basic, no tiene sesión**: hay que pasar a login con formulario y sesión en el
   servidor (cookie, caducidad por inactividad, logout), lo que también cierra el hueco de
   "Basic no tiene logout" (letra d). Es el cambio grande de la webif; se hace aquí o en el
@@ -114,9 +146,9 @@ https://claude.ai/artifact/WWsxbUQfXdAsxBimb6spco):
   - `support` se puede desactivar del todo (opción "permitir soporte = no"): ni el `admin`
     puede habilitarla sin cambiar antes esa opción.
 - **R.183 y R.184, puertos de depuración e interfaces no usadas**: JTAG bloqueado en OTP
-  (decidido) y u-boot sin consola (hilo 5). Hay que poder **desactivar el login por la
-  consola serie** (`ttySC0`; es gestión fuera de banda, R.78, así que activado por defecto),
-  `console_at`, ZMODEM y cada canal de gestión (web, SSH, SNMP, NETCONF/RESTCONF).
+  (decidido), u-boot sin consola (hilo 5) y `ttySC0` sin conector montado en producción, con
+  login habilitado para reparaciones (decidido). Hay que poder desactivar `console_at`, ZMODEM y cada
+  canal de gestión (web, SSH, SNMP, NETCONF/RESTCONF).
 - **R.190, autenticación mutua en el acceso remoto de administración**: además de la
   contraseña, cada cuenta puede tener credenciales de cliente: claves SSH (ya están en UCI)
   y, en la web, **certificado de cliente** (lighttpd con `ssl.verifyclient`, que convierte el
@@ -128,11 +160,10 @@ https://claude.ai/artifact/WWsxbUQfXdAsxBimb6spco):
   genere en el equipo (contraseña de root para `support`) sale de `getrandom()`, y con el
   U15, del TRNG del motor criptográfico. Las contraseñas en memoria se borran tras usarlas
   (como ya hace `noxpass`).
-- **R.83 y R.84, casi sin intervención con SIM y USB**: amplía la instalación en campo.
-  - **Nivel 2 por USB**: el equipo aplica un `.nox` de una memoria USB. Como trae cuentas,
-    es una vía de ataque física: solo se acepta **firmado** (con una clave de Noxium o del
-    cliente cuya parte pública va en el `oem.xml`) y solo mientras el equipo está con la
-    configuración de fábrica u OEM. El cifrado con la clave común de `cry` no autentica.
+- **R.83 y R.84, casi sin intervención con SIM**: amplía la instalación en campo.
+  - **Sin USB**: el W5 no tiene interfaz USB accesible (usuario, 2026-10-21), así que el paso
+    "insertar una memoria USB" de R.83 no aplica. El arranque inicial va por la SIM y la
+    red móvil (nivel 3).
   - **Nivel 3 por la red móvil**: APN por defecto del `oem.xml`, servidor autenticado con
     la CA del cliente (R.189) y, mejor, identidad del equipo con certificado propio emitido
     en producción o por EST (R.193). Toca los hilos 5 y 6.
@@ -301,8 +332,9 @@ fase B y el fragmento de endurecimiento; aquí solo se anota.
      - Con la OTP del U15 se podría ligar el hash al equipo, pero para la etiqueta sigue
        haciendo falta una contraseña aleatoria.
 4. **Sin `nullok`** en `common-auth` (postproceso de la imagen) aunque hoy casi no se use.
-5. **Consolas**: `USE_VT = "0"` (fuera el getty de `tty1`). `ttySC0` se queda con login: es
-   la gestión fuera de banda (R.78), y con root bloqueado solo entra `routex`.
+5. **Consolas**: `USE_VT = "0"` (fuera el getty de `tty1`). `ttySC0` es de depuración y no
+   la usa el cliente: login siempre habilitado, con el conector sin montar en producción
+   (decidido el 2026-10-21).
 6. **u-boot de producción**: `CONFIG_BOOTDELAY=-2` (arranca sin pausa ni mirar el teclado),
    entorno no persistente (`CONFIG_ENV_IS_NOWHERE`) y `reset` si `bootimage` falla, para no
    caer al prompt. La recuperación de un equipo se hace con el flash writer (modo de
@@ -345,8 +377,8 @@ R.79 pide perfiles de usuario y ámbito de comandos.
    `nox-monitor`, `nox-at`, `nox-support`). La consola y la web miran el grupo, no el uid ni
    el nombre, y cada rol se traduce a las `USRN_CAP_*` de una tabla, que es lo que pide R.79.
 2. **Una sola cuenta para web y consola**, con la misma contraseña y el mismo rol por los
-   dos caminos (todo pasa por PAM). Qué canales admite cada rol: `admin` y `monitor`, web,
-   SSH y serie; `at`, solo consola; `support`, solo SSH y serie.
+   dos caminos (todo pasa por PAM). Qué canales admite cada rol: `admin`, `operator` y
+   `monitor`, web y SSH; `at` y `support`, solo SSH.
 3. **De fábrica, solo `routex`** (rol `admin`) con la contraseña única de la etiqueta. Se
    conserva el nombre porque lo usan los manuales, los clientes y el mapeo de AAA. `guest` y
    `at` dejan de existir de fábrica: si hacen falta, el administrador crea cuentas con esos
@@ -437,7 +469,7 @@ Objetivo: que un despliegue masivo **no obligue a una sesión interactiva** por 
 CRA no exige que el instalador cambie nada: la contraseña de la etiqueta, que es única,
 ya cumple. Mecanismos que existen en las apps: perfiles `factory.xml` y `oem.xml` (perfil
 por cliente, `parameters setmanufacturer`), importar y exportar `.nox` por web, consola o
-SFTP (`remote`), ZMODEM por la serie, y claves SSH públicas en UCI (`ssh.@pubkey`).
+SFTP (`remote`), ZMODEM por la consola SSH, y claves SSH públicas en UCI (`ssh.@pubkey`).
 
 **En producción, igual para todos:** grabar la imagen; aprovisionar el número de serie, las
 MAC y el hash de la contraseña de `routex` (imprimir la etiqueta). En la serie también la OTP:
@@ -455,7 +487,7 @@ entrega una lista (serie → contraseña) por un canal seguro y no se queda copi
    conecta. Los usuarios viven en el RADIUS/TACACS+ y `routex` con la contraseña de etiqueta
    queda como acceso local de reserva (R.86).
 2. **Un fichero por equipo**: el instalador importa el `.nox` de ese equipo (web, consola,
-   ZMODEM por la serie o SFTP). Con una sola acción quedan direcciones, nombre y usuarios.
+   ZMODEM por la consola SSH o SFTP). Con una sola acción quedan direcciones, nombre y usuarios.
 3. **Aprovisionamiento automático (nuevo, propuesto)**: si el equipo arranca con la
    configuración de fábrica o del OEM, descarga `<serie>.nox` del servidor que diga el
    `oem.xml` y lo aplica. Hace falta comprobar la clave del servidor, fijada en el
@@ -600,7 +632,7 @@ Accesos de depuración por hardware, que este hilo no había visto:
 ## Botón de vuelta a fábrica (2026-10-20, para el hilo 7)
 
 `zcrond/source/button.c`: una pulsación de 0,3 a 2,5 s libera el puerto serie para la
-consola; de 5 a 10 s carga `oem.xml` (`parameters manufacturer`) y reinicia. Es aceptable, y
+consola (herencia de los módems sin Ethernet; en el W5 sobra); de 5 a 10 s carga `oem.xml` (`parameters manufacturer`) y reinicia. Es aceptable, y
 el CRA lo espera (letra b, volver al estado original), si:
 - Lleva a la contraseña de la etiqueta y nunca a una común; `support` y root quedan
   bloqueados.
