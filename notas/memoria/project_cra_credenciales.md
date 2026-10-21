@@ -74,6 +74,54 @@ https://claude.ai/artifact/WWsxbUQfXdAsxBimb6spco):
     a `routex` (uid 2000) como hoy: la consola concede escritura por uid.
 - Abierto: lista exacta de comandos de `operator` y de diagnósticos (la prepara el usuario).
 
+**Decisiones del usuario (2026-10-21, tercera tanda)**:
+- **Cuenta `repair` con desafío-respuesta: sí** (punto 1 de abajo).
+- **Caducidad gestionada por la consola y la web: sí.** El cambio obligatorio en el primer
+  acceso es opción de proyecto. Propuesta: en el `oem.xml` del cliente, porque es política
+  del cliente y no del hardware (el `registry` es la identidad del equipo, y en el código
+  fijo no se podría cambiar por proyecto).
+- **Política por rol: sí.** El `admin` puede subir la longitud mínima, nunca bajarla de 14
+  (`admin`, `support`) ni de 12 (el resto).
+- **Usuarios SNMPv3 con rol: sí.** Pregunta del usuario: qué pasa si el rol y el permiso de
+  SNMP no coinciden (por ejemplo rol `admin` con `ro`). Propuesta: **quitar el campo `rw`/`ro`
+  y derivar el permiso del rol**, para que no haya incoherencias. Los usuarios SNMPv3 siguen
+  siendo entradas aparte de las cuentas de login, porque USM necesita su propia frase de
+  paso en claro (cifrada con `cry`) y no se puede sacar del hash de la contraseña. Vistas
+  VACM: `monitor`, lectura; `operator`, lectura y escritura solo en los OID de mando (reboot,
+  reset, conmutación de SIM, diagnósticos); `admin`, todo; `at` y `support`, sin SNMP.
+- **La web con sesiones va al hilo 6.**
+- **DES fuera de SNMPv3**: rama `snmp-sin-des` (`dd1d695`), PR por abrir
+  (https://github.com/froca2/routex-rz-apps/pull/new/snmp-sin-des), compilada, sin probar en
+  placa. **3DES de DMVPN**: DMVPN es código muerto (`vpnvisor` no se compila y está
+  pendiente quitarlo entero, `pendiente.md`); se propone quitar DMVPN completo en vez de solo
+  el 3DES. Sus valores de fábrica (`3des`, `md5`, `sha1`, `modp1024`) también estaban
+  obsoletos.
+- **`monitor`**: pura consulta, de estado y de configuración; navega libremente por todos
+  los menús de la consola y todas las páginas de la web. **`operator`**: lo mismo, más
+  reboot, reset, halt, conmutación de SIM y cualquier diagnóstico. Ojo: "ver la
+  configuración" no puede incluir secretos (contraseñas, PSK, claves): para `monitor` y
+  `operator`, ocultos, como ya hace la consola con `obfuscate()`.
+- **Canales por cuenta y red de origen (punto 5): se abandona por ahora**, con posible
+  revisión: en otro proyecto exigieron distinguir acceso local y remoto, e incluso un comando
+  para inhabilitar los accesos locales una vez instalado y en operación. Mientras tanto,
+  roles más el filtro de acceso de gestión (R.77). `pam-plugin-access` no hace falta.
+- **Bloqueo del último `admin` (punto 6): mitigaciones aceptadas** (bloqueo temporal,
+  filtro de acceso de gestión, cuentas del AAA y vuelta a fábrica).
+- **RADIUS: correspondencia aceptada** (`Management-Privilege-Level` 15/7/2/1 →
+  `admin`/`operator`/`at`/`monitor`, rechazo sin el atributo). **El VSA propio (PEN 27937)
+  queda para más adelante, sin abandonarlo**: abre la puerta a un diccionario de
+  atributos de Noxium más amplio que el rol.
+- **DMVPN fuera entero** (usuario, 2026-10-21: "si hay que meterlo de nuevo se reharía por
+  completo"): rama `quitar-dmvpn` (`00e733d`), PR por abrir
+  (https://github.com/froca2/routex-rz-apps/pull/new/quitar-dmvpn). Borra `vpnvisor/`,
+  `vpn-dmvpn.sh`, `mod_dmvpn` y sus referencias en la consola, `apply.sh`, `status-vpn.sh`,
+  `wan_mob.c` y el paquete `dmvpn` de los XML 0.1.0 (los del i.MX287 no se tocan; la MIB
+  antigua `NOXIUM-MIB.txt`, que no se instala, tampoco). Las 23 apps compilan; sin probar en
+  placa.
+- Con `snmp-sin-des` y `quitar-dmvpn` fusionadas, ya se puede proponer el diff de Yocto que
+  saca `openssl-ossl-module-legacy` (`BAD_RECOMMENDATIONS`). Antes, comprobar que nada más lo
+  carga (pppd con MS-CHAP no se ofrece; strongSwan con propuestas AES).
+
 **Pendiente de decidir (2026-10-21)**. Para empezar la rama de las apps:
 1. **Cuenta `repair` por `ttySC0` con desafío-respuesta** (propuesta del 2026-10-21): viene
    en la imagen y no en UCI, así que el cliente no puede romperla; `pam_access` la limita a

@@ -96,7 +96,7 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
 - wanvisor al arrancar: `mdm1: mdm_keep_init failed, WAN sin keepalive` (visto
   2026-10-06, ajeno a pathvisor). Mirar por qué: ¿`keep` con nombre (`google.com`) en vez
   de IP? `keep_init` solo acepta IPs.
-- Quitar restos de vpnvisor: DMVPN entero (página `vpn-dmvpn.sh`, consola `mod_dmvpn`, el
+- **Hecho en la rama `quitar-dmvpn` (2026-10-21, PR por abrir)**: quitar restos de vpnvisor: DMVPN entero (página `vpn-dmvpn.sh`, consola `mod_dmvpn`, el
   caso `dmvpn` de `apply.sh` y la parte DMVPN de `status-vpn.sh`) y el propio `vpnvisor/`
   del repo. La página IKEv2 y el caso `ikev2` ya salieron (PR #9).
 
