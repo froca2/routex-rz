@@ -86,6 +86,18 @@ de riesgos) y las letras a–m del apartado 2.
 7. **Registro de seguridad y vuelta a fábrica** (l, m).
 8. **Análisis de riesgos del producto** (1): documento que justifica todo lo anterior.
 
+## Requisitos de ENEL por hilo (llegados el 2026-10-21)
+
+| Hilo | Requisitos |
+|---|---|
+| 1. Credenciales y depuración | R.155-158 (AAA, política de contraseñas, bloqueo, inactividad), R.183-185 (puertos de depuración, desactivar lo no usado, cuentas predefinidas), R.190 en cuanto a cuentas; impacto en `project_cra_credenciales.md` |
+| 2. SBOM y CVE | R.182 (procedimientos de endurecimiento entregables), R.188 (nada obsoleto al suministrar) |
+| 4. Actualización firmada | R.85 (gestión de versiones desde el NMS), R.159 (registrar cambios de firmware) |
+| 5. Arranque seguro | R.183 (JTAG y consola de u-boot), R.192-193 (claves protegidas en HW, TRNG) |
+| 6. Endurecimiento de servicios | R.184, R.188-195 (cripto, PKI, mTLS, X.509), R.83-84 (aprovisionamiento con servidor autenticado), R.87 (NETCONF/RESTCONF) |
+| 7. Registro y vuelta a fábrica | R.159-165 (logs de seguridad, formato, protección, retención, TLS, SIEM) |
+| Fuera del CRA (funcional) | R.85, R.89 (MIB), R.90-91 (manual e instalación), R.92 (docker) |
+
 ## Pendiente de recibir del usuario
 
 Confirmar el SoC de serie (U15) y conseguir muestras con él. Falta también lo que

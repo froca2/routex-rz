@@ -74,6 +74,79 @@ https://claude.ai/artifact/WWsxbUQfXdAsxBimb6spco):
     a `routex` (uid 2000) como hoy: la consola concede escritura por uid.
 - Abierto: lista exacta de comandos de `operator` y de diagnósticos (la prepara el usuario).
 
+**Requisitos de ENEL del 2026-10-21: impacto en este hilo** (lista completa en
+[[project-functional-requirements]]). Cambian o amplían el diseño:
+- **R.156, política de contraseñas** configurable: longitud mínima ≥ 12 en cuentas
+  personales y ≥ 14 en las de administración, cuatro clases de caracteres, historial y
+  caducidad.
+  - Política por rol en UCI: `admin` y `support` cuentan como administración (≥ 14);
+    `operator`, `monitor` y `at`, como personales (≥ 12).
+  - Consecuencia: **la contraseña de la etiqueta pasa a 16 caracteres con las cuatro
+    clases**, porque `routex` es `admin`.
+  - El historial lo comprueba nuestro código (consola y web ya calculan el hash): se guardan
+    en UCI los últimos N hashes de cada cuenta, cifrados, y se compara con `crypt()` y la sal
+    de cada uno. `pam_pwhistory` no encaja porque `shadow` es generado.
+  - **La caducidad no va en el campo de `shadow`**: con la contraseña caducada, `pam_unix`
+    pide cambiarla, y ni dropbear ni la web saben hacerlo, así que el usuario quedaría
+    fuera. La fecha del último cambio va en UCI, y la consola y la web obligan a cambiarla
+    al entrar. Con eso también se puede obligar al cambio en el primer acceso, como opción
+    por proyecto.
+  - `pam_passwdqc` (en `files/source/etc-pam.d/passwd`, mínimo 8) se configura desde la
+    política, o se valida en nuestro código.
+- **R.157, bloqueo por intentos fallidos** (umbral, ventana, duración): `pam_faillock`, que
+  está en libpam 1.5.3 pero no en la imagen (**Yocto**: añadir `pam-plugin-faillock`), en
+  las pilas que genera `netmng auth` (login, sshd, web), con los parámetros en UCI. Solo
+  cuentas locales: los usuarios del AAA los bloquea su servidor. Riesgo: un atacante puede
+  bloquear al último `admin` probando contraseñas. Propuesta: el bloqueo vale para red y
+  serie, y la serie admite una salida aparte (configurable) para no dejar el equipo sin
+  administración.
+- **R.158, cierre de sesión por inactividad** (por ejemplo 30 min), configurable: en la
+  consola (temporizador propio, que cubre serie y SSH) y en dropbear (`-I`). **La web, con
+  HTTP Basic, no tiene sesión**: hay que pasar a login con formulario y sesión en el
+  servidor (cookie, caducidad por inactividad, logout), lo que también cierra el hueco de
+  "Basic no tiene logout" (letra d). Es el cambio grande de la webif; se hace aquí o en el
+  hilo 6.
+- **R.185, desactivar o borrar todas las cuentas predefinidas**:
+  - `routex` deja de ser especial: se puede deshabilitar o borrar en cuanto exista otra
+    cuenta `admin` local. La regla de "nunca sin `admin` local" se mantiene por R.86.
+  - Se quita lo de "reconstruir `routex` si no hay `admin`": `routex` con el hash del
+    `registry` solo vuelve con la vuelta a fábrica.
+  - `support` se puede desactivar del todo (opción "permitir soporte = no"): ni el `admin`
+    puede habilitarla sin cambiar antes esa opción.
+- **R.183 y R.184, puertos de depuración e interfaces no usadas**: JTAG bloqueado en OTP
+  (decidido) y u-boot sin consola (hilo 5). Hay que poder **desactivar el login por la
+  consola serie** (`ttySC0`; es gestión fuera de banda, R.78, así que activado por defecto),
+  `console_at`, ZMODEM y cada canal de gestión (web, SSH, SNMP, NETCONF/RESTCONF).
+- **R.190, autenticación mutua en el acceso remoto de administración**: además de la
+  contraseña, cada cuenta puede tener credenciales de cliente: claves SSH (ya están en UCI)
+  y, en la web, **certificado de cliente** (lighttpd con `ssl.verifyclient`, que convierte el
+  sujeto del certificado en `REMOTE_USER`), con el certificado de una PKI de ENEL (R.189 y
+  R.193-195). Una opción por canal: exigir certificado o clave a las cuentas `admin`.
+  Dropbear no admite certificados (ni X.509 ni los de OpenSSH): a valorar en el hilo 6.
+- **R.192, generador aleatorio aprobado**: la contraseña de la etiqueta se genera en la
+  estación de producción con el DRBG de OpenSSL 3 (CTR-DRBG, NIST SP 800-90A); la que se
+  genere en el equipo (contraseña de root para `support`) sale de `getrandom()`, y con el
+  U15, del TRNG del motor criptográfico. Las contraseñas en memoria se borran tras usarlas
+  (como ya hace `noxpass`).
+- **R.83 y R.84, casi sin intervención con SIM y USB**: amplía la instalación en campo.
+  - **Nivel 2 por USB**: el equipo aplica un `.nox` de una memoria USB. Como trae cuentas,
+    es una vía de ataque física: solo se acepta **firmado** (con una clave de Noxium o del
+    cliente cuya parte pública va en el `oem.xml`) y solo mientras el equipo está con la
+    configuración de fábrica u OEM. El cifrado con la clave común de `cry` no autentica.
+  - **Nivel 3 por la red móvil**: APN por defecto del `oem.xml`, servidor autenticado con
+    la CA del cliente (R.189) y, mejor, identidad del equipo con certificado propio emitido
+    en producción o por EST (R.193). Toca los hilos 5 y 6.
+- **R.85 y R.89, SNMP**: los usuarios SNMPv3 también son credenciales. Ninguno de fábrica
+  (y fuera la comunidad `puiblic` del `factory.xml`); cada usuario SNMPv3 con un rol: vista
+  de lectura para `monitor` y `operator`, y escritura para `admin` (VACM).
+- **R.87, NETCONF/RESTCONF**: Clixon 7.8 ya está en la imagen. Si se activa, tiene que
+  usar las mismas cuentas y roles (PAM) y traducir los roles a grupos NACM (RFC 8341).
+- **R.160 y R.162, logs**: cada alta, baja, cambio de rol, contraseña, bloqueo o
+  caducidad, con usuario, dirección de origen, MSGID y resultado; nunca la contraseña ni el
+  hash. El resto (R.159-165) va al hilo 7.
+- R.92 (docker) no toca este hilo; aumenta mucho la superficie de ataque (letra j) y la
+  distro lo quita hoy (`DISTRO_FEATURES:remove ... docker`).
+
 **Decisiones del usuario (2026-10-20, segunda tanda)**: `support` **sí** puede pasar a root
 con `su`. El JTAG de la serie, **bloqueado** (`OTPJAM` = 11b). Antes de aprobar los diffs de
 Yocto quiere cerrar la gestión de usuarios y roles: propuesta más abajo, sin decidir.

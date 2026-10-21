@@ -8,7 +8,7 @@
 - [Ficheros CRLF](feedback_crlf_files.md) — puede haber ficheros CRLF; sed con $ falla en silencio y Python en modo texto los pasa a LF: editar con newline='' o en binario y mirar el --stat
 - [NTP con autenticación](project_ntp_auth.md) — cliente NTPv4 con claves MD5/SHA1 vía busybox; zcrond, consola y webif hechos y probados; pendiente el parche de busybox
 - [Secretos en webif](feedback_webif_secret_fields.md) — cry con el argumento entre comillas y _old tomado de lo guardado; partir de protocols-ntp.sh
-- [Requisitos funcionales](project_functional_requirements.md) — lista R.49..R.88 del cliente (red, QoS, seguridad, AAA); estado solo de lo verificado
+- [Requisitos del cliente](project_functional_requirements.md) — lista R.49..R.195 de ENEL (red, QoS, seguridad, AAA, operación, logs, endurecimiento, cripto; R.83-195 llegados el 2026-10-21); estado solo de lo verificado
 - [Rutado con FRR](project_frr_routing.md) — Quagga→FRR 9.1.3: RIP fuera, estáticas en staticd, texto nativo en base64; netmng, webif y consola hechos y probados; protocolos de ruta en rt_protos.d/nox.conf (frr-static = 196)
 - [URC del módem](project_modem_urc.md) — parser_cr3 se traga las URC; mitigado desactivándolas alrededor de los comandos vulnerables
 - [SAVA-RC2100](project_sava_rc2100.md) — APARCADO 2026-09-28 (CGDCONT/CGAUTH exigen CPIN READY); comandos AT, PIDs USB, manuales
