@@ -90,9 +90,8 @@ https://claude.ai/artifact/WWsxbUQfXdAsxBimb6spco):
   VACM: `monitor`, lectura; `operator`, lectura y escritura solo en los OID de mando (reboot,
   reset, conmutación de SIM, diagnósticos); `admin`, todo; `at` y `support`, sin SNMP.
 - **La web con sesiones va al hilo 6.**
-- **DES fuera de SNMPv3**: rama `snmp-sin-des` (`dd1d695`), PR por abrir
-  (https://github.com/froca2/routex-rz-apps/pull/new/snmp-sin-des), compilada, sin probar en
-  placa. **3DES de DMVPN**: DMVPN es código muerto (`vpnvisor` no se compila y está
+- **DES fuera de SNMPv3**: rama `snmp-sin-des` (`dd1d695`), **fusionada (PR #24) y probada en
+  placa** (2026-10-21; la consola dice que DES no se admite). **3DES de DMVPN**: DMVPN es código muerto (`vpnvisor` no se compila y está
   pendiente quitarlo entero, `pendiente.md`); se propone quitar DMVPN completo en vez de solo
   el 3DES. Sus valores de fábrica (`3des`, `md5`, `sha1`, `modp1024`) también estaban
   obsoletos.
@@ -112,15 +111,21 @@ https://claude.ai/artifact/WWsxbUQfXdAsxBimb6spco):
   queda para más adelante, sin abandonarlo**: abre la puerta a un diccionario de
   atributos de Noxium más amplio que el rol.
 - **DMVPN fuera entero** (usuario, 2026-10-21: "si hay que meterlo de nuevo se reharía por
-  completo"): rama `quitar-dmvpn` (`00e733d`), PR por abrir
-  (https://github.com/froca2/routex-rz-apps/pull/new/quitar-dmvpn). Borra `vpnvisor/`,
+  completo"): rama `quitar-dmvpn` (`00e733d`), **fusionada (PR #25) y probada en placa** (2026-10-21:
+  ni rastro de DMVPN en la web ni en la consola). Borra `vpnvisor/`,
   `vpn-dmvpn.sh`, `mod_dmvpn` y sus referencias en la consola, `apply.sh`, `status-vpn.sh`,
   `wan_mob.c` y el paquete `dmvpn` de los XML 0.1.0 (los del i.MX287 no se tocan; la MIB
-  antigua `NOXIUM-MIB.txt`, que no se instala, tampoco). Las 23 apps compilan; sin probar en
-  placa.
-- Con `snmp-sin-des` y `quitar-dmvpn` fusionadas, ya se puede proponer el diff de Yocto que
-  saca `openssl-ossl-module-legacy` (`BAD_RECOMMENDATIONS`). Antes, comprobar que nada más lo
-  carga (pppd con MS-CHAP no se ofrece; strongSwan con propuestas AES).
+  antigua `NOXIUM-MIB.txt`, que no se instala, tampoco). Las 23 apps compilan.
+- **Diff 8 aplicado (2026-10-21, visto bueno del usuario): fuera `openssl-ossl-module-legacy`**, meta-noxium `9c2b808` (push: el usuario), `routex-image` construida (`rootfs-20261021161852`, `/usr/lib/ossl-modules/` vacío); falta probar PPP con CHAP e IPsec en placa. Quién intenta
+  cargar el proveedor `legacy`:
+  - `pppd` 2.5.0 (`PPP_crypto_init()` en `crypto.c`): no comprueba el resultado; sin
+    `legacy` sigue el proveedor por defecto (MD5 de CHAP). Solo se perdería MS-CHAP
+    (MD4/DES), que no se ofrece.
+  - strongSwan 5.9.14 (`openssl_plugin.c`): `load_legacy` vale `yes` por defecto y luego
+    carga `default` explícitamente; sin `legacy` siguen AES y SHA-2.
+  - Nada más en las apps (DES y 3DES ya fuera). En `routex-image.bb`, descomentar
+    `BAD_RECOMMENDATIONS += "openssl-ossl-module-legacy"`. Probar en placa una conexión
+    móvil por PPP con CHAP y un túnel IPsec.
 
 **Pendiente de decidir (2026-10-21)**. Para empezar la rama de las apps:
 1. **Cuenta `repair` por `ttySC0` con desafío-respuesta** (propuesta del 2026-10-21): viene
