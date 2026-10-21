@@ -5,7 +5,7 @@ metadata:
   type: project
 ---
 
-**Estado (2026-10-20): diffs de Yocto 1 a 5 aplicados en meta-noxium** (visto bueno del
+**Estado (2026-10-21): modelo de usuarios cerrado (ver decisiones); falta la rama de apps. Diffs de Yocto 1 a 5 aplicados en meta-noxium** (visto bueno del
 usuario), con `bitbake -p` limpio y `routex-image` construida y revisada (ver "Aplicado").
 **El 6 (u-boot) pasa al hilo 5.** Los cambios de las apps (usuarios y roles, `usrn.sh`) irán
 en una rama con PR cuando se cierre el modelo de usuarios, que el usuario consulta con sus
@@ -27,7 +27,54 @@ R.86 (login local si cae el AAA).
   conservar una cuenta con shell de Linux, aunque no sea root (diseño, punto 2). Si no se
   pudiera, habría que ampliar mucho el diagnóstico por web y consola.
 
-**Decisiones del usuario (2026-10-20, segunda tanda)**: `soporte` **sí** puede pasar a root
+**Decisiones del usuario (2026-10-21), cierran el modelo de usuarios** (también en el
+documento para los colaboradores, "Routex W5: usuarios, roles y credenciales (CRA)",
+https://claude.ai/artifact/WWsxbUQfXdAsxBimb6spco):
+- **Cinco roles**: `admin` (todo), `operator` (como `monitor` más reset, reboot, halt,
+  conmutación de SIM y diagnósticos; no configura), `monitor` (consulta y diagnósticos),
+  `at` (solo `console_at`) y `support` (shell y `su` a root; el usuario lo llama `support`,
+  no `soporte`).
+- `routex` sigue siendo el administrador inicial. **Sin modo de solo lectura** para `admin`.
+- **El hash de `routex` va en el `registry`**, con el número de serie y las MAC (sustituye
+  a lo de un fichero aparte del punto 3). Condiciones: `registry` solo para root y el hash
+  fuera de exportaciones, SNMP (`utnoxiumRoot.c` lee campos del `registry`) y web.
+- **Lista de contraseñas: opción de proyecto.** Grandes clientes: forma de entrega acordada
+  (normalmente, la lista a su responsable de seguridad). Venta ocasional: solo la etiqueta.
+- **El atributo de rol de RADIUS/TACACS+ lo propone Noxium.** Propuesta: TACACS+ con un AV
+  propio `nox-role=<rol>` (alternativa `priv-lvl` 15/7/1 → `admin`/`operator`/`monitor`);
+  RADIUS con `Class` = `nox-role=<rol>` o un VSA si hay número de empresa de IANA
+  (alternativa `Service-Type`). Rol desconocido = `monitor`; `support` nunca por AAA.
+- **Interesa el aprovisionamiento automático** (nivel 3).
+- **Caducidad de `support`: 24 h** por defecto.
+- **Sincronización UCI → `passwd`/`group`/`shadow`: solo se escribe si cambia** (pregunta
+  del usuario). Se genera en memoria, se compara y, si es igual, no se toca: sin desgaste
+  de la eMMC en cada arranque, sin fechas cambiadas y con un log que solo recoge cambios
+  reales. Una diferencia sin cambio de configuración (edición a mano) se corrige con aviso.
+- **PEN de IANA de Noxium: 27937.**
+- **El rol del AAA llega por PAM (`USER_ROLE_ENV`)**, preferencia del usuario: `libnss-ato`
+  fue una solución rápida para un caso concreto. Lo que hay en los módulos (meta-noxium
+  `meta-upgrades-scarthgap`):
+  - `pam_tacplus` (1.6.1, `3253d61`) ya exporta cada AV de la autorización al entorno de
+    PAM, en mayúsculas y con `-` → `_`: un AV `nox-role=admin` llega como `NOX_ROLE=admin`.
+    Es lo que esperaba el `USER_ROLE_ENV` a medias de `auth.c`. Sin parches.
+  - `pam_radius` (2.0.0, `d802da7`) solo exporta `Management-Privilege-Level` (RFC 5607,
+    atributo 136) como `Privilege=N`, con la opción `privilege_level`, y sin el atributo
+    **rechaza** el acceso. No exporta `Class` ni VSA.
+  - **Propuesta**: TACACS+ con el AV `nox-role`. RADIUS, fase 1 con
+    `Management-Privilege-Level` (15 → `admin`, 7 → `operator`, 2 → `at`, 1 → `monitor`),
+    sin parches; fase 2 opcional, VSA de Noxium (PEN 27937) `nox-role` con un parche
+    pequeño a `pam_radius`.
+  - **El rol no se fía de una variable de entorno sola.** lighttpd (`mod_authn_pam`) no
+    pasa el entorno de PAM a los CGI, y una variable no prueba nada. En la fase de cuenta,
+    un módulo nuestro (o `pam_exec`, que recibe el entorno de PAM) valida el rol y lo deja en
+    un registro de root en `/run`, por usuario. La consola y la web leen el rol de ahí.
+    Rol desconocido = `monitor`; `support` nunca por AAA.
+  - **`libnss-ato` sigue haciendo falta**, porque login y dropbear necesitan la entrada de
+    `passwd` antes de autenticar, pero mapeada a una **cuenta neutra sin privilegios**, no
+    a `routex` (uid 2000) como hoy: la consola concede escritura por uid.
+- Abierto: lista exacta de comandos de `operator` y de diagnósticos (la prepara el usuario).
+
+**Decisiones del usuario (2026-10-20, segunda tanda)**: `support` **sí** puede pasar a root
 con `su`. El JTAG de la serie, **bloqueado** (`OTPJAM` = 11b). Antes de aprobar los diffs de
 Yocto quiere cerrar la gestión de usuarios y roles: propuesta más abajo, sin decidir.
 
@@ -136,16 +183,16 @@ fase B y el fragmento de endurecimiento; aquí solo se anota.
    **Cuenta de soporte con shell** (propuesta, 2026-10-20). El CRA no prohíbe una shell. Lo
    que prohíbe es que se entre con una credencial por defecto o común, o sin que lo sepa
    quien administra el equipo. Propuesta:
-   - Cuenta `soporte` (uid fuera de `< 500`, shell `/bin/sh`), **bloqueada de fábrica**.
+   - Cuenta `support` (uid fuera de `< 500`, shell `/bin/sh`), **bloqueada de fábrica**.
    - La habilita el administrador (`routex`) desde la consola o la web, con su contraseña
      o con una clave SSH pública que da él, y con **caducidad** (p. ej. 24 h, con
      `chage -E` o una tarea de `zcrond` que la vuelve a bloquear). Nada de clave o
      contraseña de soporte común en la imagen: sería una puerta trasera.
    - Se registra cuándo se habilita, cuándo se entra y cuándo caduca (letra l, hilo 7).
    - Privilegios: **`su` a root** (decidido, 2026-10-20), limitado a los miembros del
-     grupo de `soporte` (`pam_wheel`) y con la contraseña de root que fija el
+     grupo de `support` (`pam_wheel`) y con la contraseña de root que fija el
      administrador al habilitar la cuenta; al caducar, root vuelve a quedar bloqueado.
-   - Con RADIUS/TACACS+, `soporte` va siempre en local, igual que root (`uid < 500` no le
+   - Con RADIUS/TACACS+, `support` va siempre en local, igual que root (`uid < 500` no le
      afecta: excluirla aparte en `pam_succeed_if`).
 3. **Contraseña única por equipo para `routex`** (opción recomendada): se genera aleatoria
    en la línea de producción (≥ 12 caracteres), se graba su hash en el equipo en un fichero
@@ -218,25 +265,25 @@ R.79 pide perfiles de usuario y ámbito de comandos.
    - `admin` (el `routex` de hoy): toda la configuración y todos los comandos.
    - `monitor` (el `guest` de hoy): solo lectura.
    - `at`: solo `console_at`, sin web ni consola general.
-   - `soporte`: shell de Linux y `su` a root.
+   - `support`: shell de Linux y `su` a root.
 
    Más adelante se pueden añadir otros, como un operador que reinicia y diagnostica pero no
    configura. En Linux, el rol es el **grupo primario** (por ejemplo `nox-admin`,
-   `nox-monitor`, `nox-at`, `nox-soporte`). La consola y la web miran el grupo, no el uid ni
+   `nox-monitor`, `nox-at`, `nox-support`). La consola y la web miran el grupo, no el uid ni
    el nombre, y cada rol se traduce a las `USRN_CAP_*` de una tabla, que es lo que pide R.79.
 2. **Una sola cuenta para web y consola**, con la misma contraseña y el mismo rol por los
    dos caminos (todo pasa por PAM). Qué canales admite cada rol: `admin` y `monitor`, web,
-   SSH y serie; `at`, solo consola; `soporte`, solo SSH y serie.
+   SSH y serie; `at`, solo consola; `support`, solo SSH y serie.
 3. **De fábrica, solo `routex`** (rol `admin`) con la contraseña única de la etiqueta. Se
    conserva el nombre porque lo usan los manuales, los clientes y el mapeo de AAA. `guest` y
    `at` dejan de existir de fábrica: si hacen falta, el administrador crea cuentas con esos
-   roles (y con los nombres `guest` o `at`, si quiere). `soporte`, bloqueada hasta que la
-   habilite el administrador. root, bloqueado siempre salvo el `su` desde `soporte`.
+   roles (y con los nombres `guest` o `at`, si quiere). `support`, bloqueada hasta que la
+   habilite el administrador. root, bloqueado siempre salvo el `su` desde `support`.
 4. **Sin "entrar como consulta y promocionar"** al estilo del `enable` de Cisco. Necesitaría
    un segundo secreto por equipo (otra credencial que gestionar y otro posible valor por
    defecto), con HTTP Basic no hay forma limpia de cambiar de nivel a mitad de sesión, y el
    CRA no lo pide. Quien quiera trabajar normalmente en lectura se crea una cuenta
-   `monitor`. La única promoción es `soporte` → root con `su`, que ya está decidida.
+   `monitor`. La única promoción es `support` → root con `su`, que ya está decidida.
    Opcional y sin secreto: que en la consola `admin` entre en lectura y pase a escritura con
    un comando (`configure`), solo para evitar cambios por descuido.
 5. **El permiso se comprueba en el servidor.** En la web, `webif.sh` saca el rol del grupo
@@ -252,12 +299,12 @@ R.79 pide perfiles de usuario y ámbito de comandos.
    Cómo se implementa queda **por decidir**. `libnss-ato` solo sabe mapear a una cuenta, así
    que habría que tener una cuenta de mapeo por rol y elegir la del atributo en la sesión de
    PAM, o terminar `USER_ROLE_ENV`. El rol tiene que venir de algo que el cliente SSH no
-   pueda tocar (grupo o NSS, nunca una variable de entorno que mande el cliente). `soporte`
+   pueda tocar (grupo o NSS, nunca una variable de entorno que mande el cliente). `support`
    y root van siempre en local, y R.86 (local si el servidor no responde) sigue igual.
 7. **Límites**: un máximo de cuentas locales (por ejemplo 16); nombres validados;
    contraseña con `pam_passwdqc` (hoy mínimo 8, se puede subir) en todas las cuentas;
    bloqueo o retardo por intentos fallidos (hilo 6); caducidad opcional por cuenta
-   (obligatoria en `soporte`).
+   (obligatoria en `support`).
 8. **Dónde se guardan las cuentas**: propuesta, en UCI con `shadow` generado (más abajo).
    Las dos opciones eran:
    - Solo en `/etc/passwd` y `/etc/shadow`, como hoy: el `.nox` no las pisa (comprobarlo) y
@@ -282,7 +329,7 @@ R.79 pide perfiles de usuario y ámbito de comandos.
   servicios), después de cada cambio de cuentas por consola o web, al importar un `.nox`,
   al cargar `oem.xml` o `factory.xml` y en la vuelta a fábrica (todos llaman a
   `netmng users restart`, como hacen ya los demás paquetes), y en `zcrond` para las
-  caducidades por horas (`soporte`). Para la caducidad por días basta el campo de caducidad
+  caducidades por horas (`support`). Para la caducidad por días basta el campo de caducidad
   de `shadow`.
 - **Cómo**:
   - Lee UCI y conserva las cuentas de sistema (uid < 1000) tal cual.
@@ -294,9 +341,9 @@ R.79 pide perfiles de usuario y ámbito de comandos.
   (`crypt()` con sal aleatoria de `getrandom()`; la contraseña nunca va en `argv`), lo
   guardan en UCI y lanzan la sincronización. `pam_passwdqc` se aplica antes, desde el mismo
   código.
-- **root y `soporte`, fuera de lo exportable.** Su estado va en un fichero local que no
+- **root y `support`, fuera de lo exportable.** Su estado va en un fichero local que no
   viaja en los `.nox` ni en `oem.xml`, para que ninguna importación pueda habilitarlos.
-  root queda `*` salvo mientras `soporte` está habilitada.
+  root queda `*` salvo mientras `support` está habilitada.
 - **Sesiones abiertas**: un cambio de rol vale desde el siguiente login. Deshabilitar o
   borrar una cuenta corta sus sesiones de consola y SSH y vacía la caché de la web
   (`auth.cache` de 600 s, reiniciando lighttpd).
@@ -344,7 +391,7 @@ entrega una lista (serie → contraseña) por un canal seguro y no se queda copi
 **Consecuencias para el diseño de cuentas**:
 - La pregunta 8 se inclina por **cuentas en UCI** (nombre, rol, habilitada, caducidad, hash
   cifrado): así viajan en el `oem.xml` y en los `.nox`, y se automatizan.
-- Una importación **no puede** habilitar `soporte` ni tocar root.
+- Una importación **no puede** habilitar `support` ni tocar root.
 - Para flotas, mejor AAA o claves SSH que contraseñas locales comunes. Una contraseña que
   el cliente elige para toda su flota la decide él, no es un valor por defecto del
   fabricante; se le advierte en la documentación.
@@ -482,7 +529,7 @@ Accesos de depuración por hardware, que este hilo no había visto:
 `zcrond/source/button.c`: una pulsación de 0,3 a 2,5 s libera el puerto serie para la
 consola; de 5 a 10 s carga `oem.xml` (`parameters manufacturer`) y reinicia. Es aceptable, y
 el CRA lo espera (letra b, volver al estado original), si:
-- Lleva a la contraseña de la etiqueta y nunca a una común; `soporte` y root quedan
+- Lleva a la contraseña de la etiqueta y nunca a una común; `support` y root quedan
   bloqueados.
 - Borra secretos, claves, cuentas creadas y logs (letra m).
 - El riesgo que queda es de disponibilidad, con acceso físico. Para limitarlo, propuesta:
