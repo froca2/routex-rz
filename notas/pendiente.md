@@ -29,6 +29,12 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
   criptografía). El pack de seguridad de Renesas (`doc/renesas-seguridad/`) dice que el U11
   **no** admite las funciones de seguridad: el arranque seguro necesita muestras con U15.
 - **Falta del usuario**: lo que recopile de la empresa.
+- **rsyslog (rama de Nacho, punto l)**: busybox ya sin comandos de log (meta-noxium
+  `5f9f791`, probado en placa). Falta en las apps: `logread` propio en `/sbin/logread` (o
+  cambiar `CMD_LOGREAD` en `include/cmd.h`; hasta entonces `syslogread` falla), `syslogread`
+  = flash cifrado + `logread`, quitar `struct shbuf_ds` de `include/syslogn.h` (era del
+  `logread` de busybox) y `console/source/mod_status.c:762`, que busca `syslogd` en vez de
+  `rsyslogd` (sale "not running").
 
 ### IPv6 y DHCP (R.49, R.54-56, R.76) — ver `memoria/project_ipv6.md`
 
@@ -96,7 +102,7 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
 - wanvisor al arrancar: `mdm1: mdm_keep_init failed, WAN sin keepalive` (visto
   2026-10-06, ajeno a pathvisor). Mirar por qué: ¿`keep` con nombre (`google.com`) en vez
   de IP? `keep_init` solo acepta IPs.
-- **Hecho en la rama `quitar-dmvpn` (2026-10-21, PR por abrir)**: quitar restos de vpnvisor: DMVPN entero (página `vpn-dmvpn.sh`, consola `mod_dmvpn`, el
+- **Hecho: fusionado (PR #25) y probado en placa el 2026-10-21**: quitar restos de vpnvisor: DMVPN entero (página `vpn-dmvpn.sh`, consola `mod_dmvpn`, el
   caso `dmvpn` de `apply.sh` y la parte DMVPN de `status-vpn.sh`) y el propio `vpnvisor/`
   del repo. La página IKEv2 y el caso `ikev2` ya salieron (PR #9).
 

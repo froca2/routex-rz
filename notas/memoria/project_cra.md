@@ -66,7 +66,7 @@ de riesgos) y las letras a–m del apartado 2.
 | i | No perjudicar a otras redes | — | Bajo; documentarlo (rate limits, sin amplificación) |
 | j | Superficie de ataque mínima | Avahi/rpcbind ya fuera. **En la imagen hay herramientas de depuración**: `devmem2`, `stress-ng`, `iperf3`, `tcpdump`, `minicom`, `sshpass`, `i2c-tools`, `lrzsz`, `openssl-ossl-module-legacy`, `lighttpd-module-dirlisting`. Kernel con `DEBUG_FS`, `KEXEC`, `MAGIC_SYSRQ`, `IKCONFIG_PROC`, `DEVMEM` | Perfil de producción sin depuración (imagen o packagegroup aparte); recortar el kernel |
 | k | Mitigaciones de explotación | Kernel con KASLR, PAC, BTI, `STACKPROTECTOR_STRONG`, `STRICT_*_RWX`, `INIT_STACK_ALL_ZERO`. **Faltan** `FORTIFY_SOURCE`, `HARDENED_USERCOPY`, `INIT_ON_ALLOC_DEFAULT_ON`, `SLAB_FREELIST_RANDOM`, `LOCKDOWN_LSM`, `YAMA`, `BPF_JIT_ALWAYS_ON`. Apps: el `Makefile` solo añade `-std=c99`; las banderas vienen del SDK, que pone `-fstack-protector-strong`, `-D_FORTIFY_SOURCE=2`, `-mbranch-protection=standard` y `-z relro -z now` (visto al compilar, 2026-10-21) | Fragmento de kernel de endurecimiento; falta `checksec` sobre los binarios |
-| l | Registro de eventos de seguridad (desactivable) | rsyslog y syslog remoto (MIB) | Ver qué se registra: logins correctos/fallidos, cambios de configuración, actualizaciones |
+| l | Registro de eventos de seguridad (desactivable) | rsyslog y syslog remoto (MIB); busybox sin syslogd/klogd/logger/logread (2026-10-21), `logread` y `syslogread` propios en la rama de Nacho | Ver qué se registra: logins correctos/fallidos, cambios de configuración, actualizaciones |
 | m | Borrado seguro de datos y configuración | Sin comprobar | Vuelta a fábrica que borre secretos, claves y logs |
 
 ## Hilos que salen de aquí (propuesta, por orden)

@@ -338,3 +338,17 @@ Detalle en `memoria/project_ipsec.md` y `memoria/project_pathvisor.md`.
   quitaba del navegador y cada Save duplicaba las reglas existentes como `dnat` nuevas.
   Venía de la importación inicial.
 - **Estado**: fusionado (PR #17) y probado en placa 2026-10-16.
+
+## 18. busybox sin syslogd, klogd, logger ni logread (CRA, punto l; 2026-10-21)
+
+- Para la rama de rsyslog de Nacho: `logread` (log en RAM desde el arranque o el último
+  logrotate) y `syslogread` (flash cifrado + `logread`) serán comandos propios, así que
+  busybox no debe instalar `/sbin/logread`.
+- meta-noxium `5f9f791`: fragmento `recipes-core/busybox/configs/no-syslog.cfg` (sin
+  `SYSLOGD`, `KLOGD`, `LOGGER`, `LOGREAD` ni sus opciones) y `SRC_URI:remove` del
+  `syslog.cfg` de poky en `busybox_%.bbappend`. `FEATURE_SYSLOG` se mantiene: `ntpd`,
+  `udhcpc`, etc. siguen escribiendo en `/dev/log`, que atiende rsyslog. `busybox-syslog` ya
+  no entraba en la imagen (rsyslog lo `RCONFLICTS`) y ahora queda vacío.
+- `logger` lo da `util-linux-logger` (los scripts de wanvisor usan `/usr/bin/logger`).
+- **Estado**: probado en placa 2026-10-21 (`logger -V` es util-linux 2.39.3; `logread` no
+  existe). Push de meta-noxium a cargo del usuario.
