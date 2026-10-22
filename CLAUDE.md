@@ -34,8 +34,11 @@ que es local a cada PC. La memoria privada solo para cosas de ese PC concreto.
 
 ## Acceso a las máquinas
 
-- **luna**: `ssh froca@luna.local` (desde casa, por VPN). Autorizada la clave de FOX-PC-05;
-  la del PC de casa hay que añadirla. En luna también trabaja una sesión de Claude como
+- **Desde casa, lo normal es escritorio remoto a FOX-PC-05**: misma sesión de Claude y mismo
+  acceso a luna y a la VM que en la oficina. La alternativa es trabajar en el PC de casa por
+  VPN (ver luna).
+- **luna**: `ssh froca@luna.local` (por VPN si es desde el PC de casa). Autorizada la clave
+  de FOX-PC-05; la del PC de casa hay que añadirla. En luna también trabaja una sesión de Claude como
   usuario `noxium`; su espejo de apps está en `/home/noxium/sbox-apps`.
 - **VM del SDK**: VM de VirtualBox `sbox-rz` (hostname `sbox`) en **FOX-PC-05** (oficina),
   port-forward `22222 → 22`. Desde FOX-PC-05: `ssh sbox-rz` (alias en `~/.ssh/config` con
