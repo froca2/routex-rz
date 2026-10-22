@@ -154,6 +154,43 @@ fiable" ya existen en la memoria compartida.
   y salto (R.160); desactivable desde el `oem.xml` (desactivada para ENEL); NTP y la red
   móvil la corrigen al llegar.
 
+**Fase 1 en curso (2026-10-21)**: rama `usuarios-uci` en el clon de la VM, **sin commit**.
+Hecho y compilado (sin probar): `usrn.h`, `usrn_role.c`, `usrn_pwd.c` (`-lcrypt`), `usrn_init.c`
+(llama a `netmng users start`), `netmng/source/users.c` (genera passwd/group/shadow/gshadow
+solo si cambian; sin cuentas, `routex` como admin; borra la clave comun de root antigua) y
+`init_sshd.c` con las cuentas de UCI; fuera `usrn.sh`. Falta: escritura por grupo en la
+consola (`z_mod.c`; ya **no** es CRLF, comprobado el 2026-10-22) y comandos `user`; `noxpass`
+por stdin; pagina web de usuarios y selector dinamico en la de SSH; caso `users` en
+`apply.sh`; paquete `users` en los XML 0.1.0; fuera `files/source/root-ssh`. El acceso de
+produccion (`repair`, su clave SSH, `provision done` y el desafio-respuesta por `ttySC0`) lo
+programa el usuario; Claude ayuda con el diseño y revisa su codigo. Contrasena y clave
+comunes de root: se quitan (usuario, 2026-10-21; la herramienta B4J aun no las usa).
+
+**Decisiones de la fase 1 (usuario, 2026-10-22)**:
+- **Quién cambia contraseñas**: un `admin`, la de cualquier cuenta; las demás, solo la suya y
+  dando la actual. `console` es 06755 y hace `setuid(0)` tras guardar el uid real
+  (`console/source/main.c`), y los CGI corren como root: `noxpass` no lleva setuid y la
+  comprobación la hace quien lo llama.
+- **La línea uid 0 de `repair` la genera `netmng users`** (`users.c` la trata como suya, no
+  como ajena; hoy `passwd_line_ours()` la copiaría tal cual).
+- **Al borrar una cuenta** se borra `/home/<nombre>` y el uid nuevo es el primero libre de
+  2000-2999.
+- `usrn_name_ok()` pasa a leer `/etc/passwd` (`fgetpwent`) en vez de `getpwnam()`, que con
+  `libnss-ato` resuelve cualquier nombre (en la fase 4 rechazaría todos los nuevos).
+- `shadow` y `gshadow` en 0400, `passwd` 0644: igual que la imagen (`rootfs-20261021161852`).
+- **Los XML 0.1.0 (factory, oem, startup) están por decidir**: lo que hay son restos de otros
+  proyectos y de laboratorio, sin compatibilidad hacia atrás. En esta rama solo se añade
+  `users`; su limpieza es otra tarea con criterios de seguridad. Ejemplo: el paquete
+  `remote` trae contraseña y **clave SSH privada de SFTP comunes** (servidor de pruebas
+  192.168.0.100); SNMP lee y escribe esa contraseña (`utnoxiumRoot.c`). En los proyectos el
+  servidor es del cliente y Noxium le da la clave pública: con el CRA, **una por equipo**
+  (hilo 6, [[project-cra]]).
+- **Clave pública en la etiqueta** (pregunta del usuario, 2026-10-22): se puede, no es secreta.
+  El par se genera en el equipo, así que la B4J entra con `repair`, lee la pública, la guarda
+  en la base de datos y después imprime. Formato: QR con la clave completa y la huella
+  `SHA256:` en texto. No es la única vía: lista por número de serie al cliente, y consola y
+  web la muestran. Es la de fábrica: si se rota, la buena es la del equipo.
+
 **Plan de implementación en las apps (propuesta del 2026-10-21), una rama y una PR por fase**:
 1. **Cuentas en UCI** (`usuarios-uci`): paquete `users` (secciones `user`: `name`, `role`,
    `enable`, `expire`, `uid`, `hash` cifrado con `cry`, fecha del último cambio e historial;

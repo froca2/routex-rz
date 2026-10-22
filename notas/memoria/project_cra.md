@@ -82,7 +82,13 @@ de riesgos) y las letras a–m del apartado 2.
    u-boot propio en eMMC (hoy arranca desde SD con el u-boot de Aries del SOM MSRZG2UL)
    sin consola ni pausa: entrada en `project_cra_credenciales.md`, apartado u-boot y diff 6.
 6. **Endurecimiento de servicios** (d, h, e): dropbear, lighttpd/webif, SNMP, bloqueo por
-   intentos, certificado TLS por equipo.
+   intentos, certificado TLS por equipo. **Clave SSH de cliente por equipo** para `remote`
+   (SFTP al servidor del cliente; hoy una privada común en `factory.xml`): par Ed25519
+   generado en el equipo en el primer arranque, guardado junto al `registry` en 0600 (no lo
+   cambia la vuelta a fábrica), pública visible en consola y web y recogida por la B4J
+   (lista al cliente y QR en la etiqueta); el equipo verifica la clave de host o la CA del
+   servidor (R.189); valorar CA de SSH del cliente si el cliente SFTP lo admite. Detalle en
+   [[project-cra-credenciales]] (decisiones de la fase 1).
 7. **Registro de seguridad y vuelta a fábrica** (l, m).
 8. **Análisis de riesgos del producto** (1): documento que justifica todo lo anterior.
 
