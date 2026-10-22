@@ -23,8 +23,12 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
   habilitada por el administrador y con `su` a root, JTAG de la serie bloqueado. **Modelo
   de usuarios cerrado el 2026-10-21**: roles `admin`, `operator`, `monitor`, `at` y
   `support`; hash de `routex` en el `registry`; cuentas en UCI con `shadow` generado solo si
-  cambia. Siguiente: la rama de las apps (falta fijar los comandos de `operator`). Hasta
-  entonces `usrn.sh` sigue poniendo el hash común a root.
+  cambia. **Fase 1 de las apps en la rama `usuarios-uci` (`c12368b`, 2026-10-22)**: cuentas
+  en UCI, `netmng users`, consola por grupo y menú `users`, `noxpass` por stdin, página web
+  de usuarios; fuera `usrn.sh` y la clave común de root. Falta: abrir la PR, probarla en
+  placa y el código del usuario (`repair`, `provision done`, desafío-respuesta), que tiene
+  que llegar a la vez para que la herramienta B4J no se quede sin acceso. Pendiente aún la
+  lista de comandos de `operator`.
 - **SoC**: prototipos con R9A07G043U11GBG; la serie, probablemente con R9A07G043U15GBG (OTP y
   criptografía). El pack de seguridad de Renesas (`doc/renesas-seguridad/`) dice que el U11
   **no** admite las funciones de seguridad: el arranque seguro necesita muestras con U15.

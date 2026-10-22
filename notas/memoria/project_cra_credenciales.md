@@ -5,7 +5,7 @@ metadata:
   type: project
 ---
 
-**Estado (2026-10-21): modelo de usuarios cerrado (ver decisiones); falta la rama de apps. Diffs de Yocto 1 a 5 aplicados en meta-noxium** (visto bueno del
+**Estado (2026-10-22): fase 1 de las apps en la rama `usuarios-uci` (`c12368b`, PR por abrir, sin probar; ver "Fase 1"); `repair` lo programa el usuario.** Antes (2026-10-21): **Diffs de Yocto 1 a 5 aplicados en meta-noxium** (visto bueno del
 usuario), con `bitbake -p` limpio y `routex-image` construida y revisada (ver "Aplicado").
 **El 6 (u-boot) pasa al hilo 5.** Los cambios de las apps (usuarios y roles, `usrn.sh`) irán
 en una rama con PR cuando se cierre el modelo de usuarios, que el usuario consulta con sus
@@ -154,15 +154,34 @@ fiable" ya existen en la memoria compartida.
   y salto (R.160); desactivable desde el `oem.xml` (desactivada para ENEL); NTP y la red
   móvil la corrigen al llegar.
 
-**Fase 1 en curso (2026-10-21)**: rama `usuarios-uci` en el clon de la VM, **sin commit**.
-Hecho y compilado (sin probar): `usrn.h`, `usrn_role.c`, `usrn_pwd.c` (`-lcrypt`), `usrn_init.c`
-(llama a `netmng users start`), `netmng/source/users.c` (genera passwd/group/shadow/gshadow
-solo si cambian; sin cuentas, `routex` como admin; borra la clave comun de root antigua) y
-`init_sshd.c` con las cuentas de UCI; fuera `usrn.sh`. Falta: escritura por grupo en la
-consola (`z_mod.c`; ya **no** es CRLF, comprobado el 2026-10-22) y comandos `user`; `noxpass`
-por stdin; pagina web de usuarios y selector dinamico en la de SSH; caso `users` en
-`apply.sh`; paquete `users` en los XML 0.1.0; fuera `files/source/root-ssh`. El acceso de
-produccion (`repair`, su clave SSH, `provision done` y el desafio-respuesta por `ttySC0`) lo
+**Fase 1 (2026-10-22): rama `usuarios-uci` subida (`c12368b`), PR por abrir**
+(https://github.com/froca2/routex-rz-apps/pull/new/usuarios-uci). Compila entera; **sin probar
+en placa**. Contenido:
+- `usrn.h`, `usrn_role.c` (`usrn_name_ok()` lee `/etc/passwd` con `fgetpwent`), `usrn_pwd.c`
+  (`-lcrypt`), `usrn_init.c` (llama a `netmng users start`); fuera `usrn.sh`.
+- `netmng/source/users.c`: genera passwd/group/shadow/gshadow solo si cambian; sin cuentas,
+  `routex` como admin; borra la clave comun de root antigua; al quitar una cuenta borra su
+  `/home` (`nftw`). `init_sshd.c` con las cuentas de UCI.
+- Consola: escritura y `exec` por gid `admin` (`cli.groupid`, `z_mod.c`; ya **no** es CRLF);
+  menu `users` (`mod_users.c`): `user <n> <rol>`, `user <n> password` (sin eco, con `exec`),
+  `user <n> enable`, `user delete`, `policy minadmin|minuser` y `password` (la propia, al
+  momento, via `noxpass -c`). Siempre un `admin` habilitado con contrasena (vale la del
+  `registry` para `routex`); la cuenta en uso no se borra, deshabilita ni cambia de rol.
+- `noxpass [-c] <cuenta>` (stdin, politica, hash cifrado en UCI, fecha solo con hora fiable,
+  `netmng users restart`) y `noxpass -H <rol>` (hash cifrado y fecha para la web).
+- Web: `access-users.sh` sustituye a `access-password.sh` (contrasena propia para toda cuenta
+  local; tabla y politica para `admin`; rol de la sesion leido de UCI, nunca del formulario);
+  `access-ssh.sh` con la lista real de cuentas (y arreglado `["$key_old"`, que impedia validar
+  la clave). `apply.sh`: caso `users` (`netmng users` y despues `sshd`).
+- Paquete `users` (`routex` admin, politica 14/12) en `0.1.0_factory.xml` y `0.1.0_oem_DEF.xml`;
+  fuera `files/source/root-ssh`.
+- Provisional: usuarios del AAA = `admin` en la web, como en la consola (fase 4). Al subir de
+  rol con contrasena corta solo se avisa. Falta la ayuda Markdown de la pagina de usuarios.
+- Probar en placa: primer arranque con `routex` y el hash del `registry` y sin
+  `/home/root/.ssh/authorized_keys`; alta de un `operator` con contrasena (entra por SSH, no
+  puede `exec`, `password` le funciona); ultimo `admin` protegido; web con Apply y selector
+  de SSH; `user delete` borra `/home` y el uid se reutiliza.
+El acceso de produccion (`repair`, su clave SSH, `provision done` y el desafio-respuesta por `ttySC0`) lo
 programa el usuario; Claude ayuda con el diseño y revisa su codigo. Contrasena y clave
 comunes de root: se quitan (usuario, 2026-10-21; la herramienta B4J aun no las usa).
 
