@@ -92,7 +92,8 @@ No las construye bitbake: SDK + `apps/Makefile` (`build`, `pack`, `install`, `ba
 
 ## Convenciones de código (resumen; detalle en `notas/memoria/feedback_*`)
 
-Tabuladores; comentarios en castellano sin acentos. `STRNCPY`/`STRNCAT` en vez de
+Tabuladores; comentarios en castellano sin acentos, y en inglés lo que llega al usuario (logs,
+ayuda, mensajes de consola y web). `STRNCPY`/`STRNCAT` en vez de
 `fun_strncpy` con `sizeof` a mano, sin cast en el primer argumento. `pshmem` es `volatile`:
 `(void *)` antes de pasar direcciones a libc. `proc_noshell*` son síncronos. Secretos en la
 webif: `cry` con comillas y `_old` desde lo guardado. Puede haber ficheros **CRLF**: un `sed`

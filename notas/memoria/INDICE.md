@@ -5,6 +5,7 @@
 - [WAN iface naming direction](project_wan_iface_naming_direction.md) — nombres WAN reales vía shmem; renombrado y NXSET_RENAME_WAN eliminados del todo
 - [Capas Yocto](project_yocto_layer_cherry_pick.md) — fase A: poky/meta-oe/meta-arm en rama scarthgap-2026-09 (tmp = rollback); fase B (kernel meta-renesas) pendiente
 - [Macro STRNCPY](feedback_strncpy_macro.md) — usar STRNCPY(dst,src) en vez de fun_strncpy con sizeof escrito a mano
+- [Idioma en el código](feedback_idioma_codigo.md) — comentarios en castellano sin acentos; logs, ayuda y mensajes al usuario en inglés
 - [Ficheros CRLF](feedback_crlf_files.md) — puede haber ficheros CRLF; sed con $ falla en silencio y Python en modo texto los pasa a LF: editar con newline='' o en binario y mirar el --stat
 - [NTP con autenticación](project_ntp_auth.md) — cliente NTPv4 con claves MD5/SHA1 vía busybox; zcrond, consola y webif hechos y probados; pendiente el parche de busybox
 - [Secretos en webif](feedback_webif_secret_fields.md) — cry con el argumento entre comillas y _old tomado de lo guardado; partir de protocols-ntp.sh
