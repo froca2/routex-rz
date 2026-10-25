@@ -26,7 +26,8 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
   cambia. **Fase 1 de las apps en la rama `usuarios-uci` (`c12368b`, 2026-10-22)**: cuentas
   en UCI, `netmng users`, consola por grupo y menú `users`, `noxpass` por stdin, página web
   de usuarios; fuera `usrn.sh` y la clave común de root. Falta: abrir la PR, probarla en
-  placa y el código del usuario (`repair`, `provision done`, desafío-respuesta), que tiene
+  placa y el código del usuario (`repair` y su clave en `users.c`, `provision`, en template
+  con `status`, `done` y `reopen`; el desafío-respuesta `pam_noxrepair` ya está, `9af4a68`), que tiene
   que llegar a la vez para que la herramienta B4J no se quede sin acceso. Pendiente aún la
   lista de comandos de `operator`.
 - **SoC**: prototipos con R9A07G043U11GBG; la serie, probablemente con R9A07G043U15GBG (OTP y

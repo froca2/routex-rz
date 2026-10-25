@@ -5,7 +5,7 @@ metadata:
   type: project
 ---
 
-**Estado (2026-10-22): fase 1 de las apps en la rama `usuarios-uci` (`c12368b`, PR por abrir, sin probar; ver "Fase 1"); `repair` lo programa el usuario.** Antes (2026-10-21): **Diffs de Yocto 1 a 5 aplicados en meta-noxium** (visto bueno del
+**Estado (2026-10-25): fase 1 de las apps en la rama `usuarios-uci` (`c12368b`, PR por abrir, sin probar; ver "Fase 1"); `pam_noxrepair` ya en la rama (`9af4a68`); `provision` en template (ver "Comando provision"), lo programa el usuario.** Antes (2026-10-21): **Diffs de Yocto 1 a 5 aplicados en meta-noxium** (visto bueno del
 usuario), con `bitbake -p` limpio y `routex-image` construida y revisada (ver "Aplicado").
 **El 6 (u-boot) pasa al hilo 5.** Los cambios de las apps (usuarios y roles, `usrn.sh`) irán
 en una rama con PR cuando se cierre el modelo de usuarios, que el usuario consulta con sus
@@ -184,6 +184,41 @@ en placa**. Contenido:
 El acceso de produccion (`repair`, su clave SSH, `provision done` y el desafio-respuesta por `ttySC0`) lo
 programa el usuario; Claude ayuda con el diseño y revisa su codigo. Contrasena y clave
 comunes de root: se quitan (usuario, 2026-10-21; la herramienta B4J aun no las usa).
+
+**`pam_noxrepair` (usuario, `9af4a68` en `usuarios-uci`, 2026-10-25, sin probar)**: paquete
+`pam` nuevo (`pam/source/pam_noxrepair.c`). Reto `noxrepair-v1 <serie> <nonce hex>` firmado
+con Ed25519 por Noxium y comprobado con la clave pública `/etc/noxrepair/repair.pem`; solo
+para `repair` en `ttySC0` y con la opción `repair` de la `policy` de `users` (`on` por
+defecto, R.185). El nonce vive en la transacción PAM: cada reto vale una vez y no hace falta
+hora fiable. Opciones del módulo: `user=`, `tty=`, `pubkey=`, `registry=`, `debug`.
+`/etc/pam.d/passwd` pasa de `files` a `pam`. `netmng auth`: líneas de `repair` en `other` y
+en `login` con TACACS+ y RADIUS, y atajo local para uid < 500 en `login`, `ssh` y `web`.
+**`repair.pem` es la clave de pruebas: cambiarla por la de producción antes de una imagen de
+serie.** Falta la herramienta de firma de Noxium y decidir dónde se guarda la privada.
+
+**Comando `provision` (diseño del 2026-10-25, template de Claude; lo programa el usuario)** en
+`misc/source/provision.c` (añadir a `EXECS` de `misc/Makefile`), al estilo de `noxpass.c`:
+- `provision status`: `provisioned`, o `not provisioned:` con lo que falta o `ready`.
+- `provision done` (root): exige número de serie distinto de `LB2-XXX` y hash `$…` en
+  `registry.@device[0].admin_hash`; escribe primero `registry.@device[0].provisioned='yes'`
+  (y lo relee: si falla algo después, `netmng users` ya no repone la clave al arrancar),
+  `chmod 0600` del `registry` y `netmng users restart`, que quita la clave de `repair` (un
+  solo dueño del `authorized_keys`).
+- `provision reopen <serie>` (decidido con el usuario, 2026-10-25), para RMA y reparación en
+  Noxium: vuelve a sin aprovisionar y `netmng users` repone la clave de producción, **común a
+  todos los equipos**. Por eso solo como root, con la entrada estándar en `/dev/ttySC0` (es
+  decir, tras el desafío-respuesta; por SSH se rechaza) y con el número de serie del
+  `registry` como confirmación. Escribe `provisioned='no'` (queda constancia), registro con
+  `LOG_WARNING`. No frena a root, que puede editar el `registry` a mano: es el procedimiento
+  y deja rastro. Alternativa descartada por ahora: reaprovisionar las RMA desde la B4J por
+  `ttySC0`, sin reabrir la clave (más limpio, más trabajo en la herramienta).
+- Por decidir: si `reopen` borra también el `admin_hash` (recomendado si un equipo de RMA
+  puede ir a otro cliente); si `done` comprueba también la MAC de relleno y el UNESA; si
+  `wuci_set` sincroniza el `registry` a flash; dónde va `SEEK_REG_PROVISIONED`
+  (`registry.h` si lo lee `netmng users`).
+- **Falta en `users.c`** poner o quitar el `authorized_keys` de `repair` según
+  `provisioned`: sin eso, ni `done` ni `reopen` tienen efecto. Probar en placa qué devuelve
+  `ttyname` en `ttySC0` (puede ser `/dev/console` si es también la consola del kernel).
 
 **Decisiones de la fase 1 (usuario, 2026-10-22)**:
 - **Quién cambia contraseñas**: un `admin`, la de cualquier cuenta; las demás, solo la suya y
