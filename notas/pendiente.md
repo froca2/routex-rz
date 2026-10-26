@@ -12,27 +12,22 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
   en la imagen, `cve-check` sin pasar y kernel sin fase B.
 - **Ocho hilos propuestos** en la nota. El primero: credenciales por defecto y accesos de
   depuración.
-- **Hilo 1, credenciales y depuración** (`memoria/project_cra_credenciales.md`): **diffs de
-  Yocto 1 a 5 aplicados el 2026-10-20** (sin `debug-tweaks`, `routex-image` de producción y
-  `routex-image-dev`, packagegroup de depuración, `USE_VT = "0"`); el 6 (u-boot), al hilo 5.
-  Con push (`30a4f2c`) y probado en placa por el usuario. Hallazgo: `usrn.sh` pone hashes fijos comunes a
-  root, `routex`, `guest` y `at`. Propuesta: `routex-image` de producción y
-  `routex-image-dev`, root bloqueado, contraseña única por equipo para `routex`, u-boot sin
-  consola. Respuestas del usuario del 2026-10-20 incorporadas: contraseña por equipo en
-  producción (aleatoria), tcpdump/iperf3 y ZMODEM se quedan, cuenta `support` con shell
-  habilitada por el administrador y con `su` a root, JTAG de la serie bloqueado. **Modelo
-  de usuarios cerrado el 2026-10-21**: roles `admin`, `operator`, `monitor`, `at` y
-  `support`; hash de `routex` en el `registry`; cuentas en UCI con `shadow` generado solo si
-  cambia. **Fase 1 de las apps en la rama `usuarios-uci` (`c12368b`, 2026-10-22)**: cuentas
-  en UCI, `netmng users`, consola por grupo y menú `users`, `noxpass` por stdin, página web
-  de usuarios; fuera `usrn.sh` y la clave común de root. **Acceso de producción ya en la
-  rama (2026-10-26)**: `pam_noxrepair` (`9af4a68`), `repair` y su clave de provisión en
-  `netmng users`, `provision status|done|reopen`, claves de producción, y en zlib
-  `wuci_set` con el modo del destino, `file_fsync` y `file_create` sin el instante en 0644
-  (`91750ac`, `852f344`, `4e12889`). Falta: abrir la PR, probarla en placa y el cambio de la
-  herramienta B4J (clave en vez de contraseña, hash de `routex`, `provision done`), que
-  tiene que llegar a la vez. Pendiente aún la lista de comandos de `operator` y la
-  herramienta de firma del desafío-respuesta.
+- **Hilo 1, credenciales y depuración** (`memoria/project_cra_credenciales.md`): **en
+  cierre**. Yocto aplicado y probado (`30a4f2c`, `9c2b808`; `6548876`/`47f0f4a` con push
+  pendiente). Apps completas en `usuarios-uci` (cuentas en UCI, `repair`, `provision`,
+  `pam_noxrepair`; `c12368b`..`4e12889`), en pruebas en placa desde el 2026-10-26. Para
+  cerrar: pruebas, abrir y fusionar la PR **a la vez que el cambio de la B4J**, decidir si
+  `provision reopen` borra el `admin_hash` y si `done` mira MAC y UNESA, herramienta de firma
+  y dónde va la privada de reparación, y detalles (lista en "Para cerrar" de la nota).
+- **Cuentas, fases 2 a 6** (`memoria/project_cra_roles.md`): roles en consola y web, política
+  y caducidad, `pam_faillock`, inactividad, rol del AAA por PAM, `support` y SNMPv3 por rol.
+  Sin empezar; falta la lista de comandos de `operator` y de diagnósticos (usuario).
+- **Hora sin RTC** (`memoria/project_cra_hora.md`): guardar la hora cada hora, hora del
+  navegador endurecida, RTC en el hardware definitivo.
+- **Entradas para los hilos 5, 6 y 7**: `memoria/project_cra_arranque.md` (u-boot, diff 6,
+  JTAG, SCIF), `memoria/project_cra_servicios.md` (web con sesiones, R.190, clave SFTP por
+  equipo, limpieza de los XML 0.1.0, `cry` por equipo, aprovisionamiento automático) y
+  `memoria/project_cra_fabrica.md` (botón y vuelta a fábrica).
 - **SoC**: prototipos con R9A07G043U11GBG; la serie, probablemente con R9A07G043U15GBG (OTP y
   criptografía). El pack de seguridad de Renesas (`doc/renesas-seguridad/`) dice que el U11
   **no** admite las funciones de seguridad: el arranque seguro necesita muestras con U15.

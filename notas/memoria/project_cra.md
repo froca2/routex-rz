@@ -71,25 +71,20 @@ de riesgos) y las letras a–m del apartado 2.
 
 ## Hilos que salen de aquí (propuesta, por orden)
 
-1. **Credenciales por defecto y accesos de depuración** (b, d, j) — **diseño propuesto
-   (2026-10-19), sin aplicar**: `memoria/project_cra_credenciales.md`. `debug-tweaks`, `nullok`,
-   getty de `tty1`, u-boot interrumpible, perfil de producción sin herramientas de depuración.
-   Revisa la decisión anterior de mantener `debug-tweaks` (`pendiente.md` §2).
+1. **Credenciales por defecto y accesos de depuración** (b, d, j) — **en cierre
+   (2026-10-26)**: [[project-cra-credenciales]]. Yocto aplicado; cuentas en UCI y acceso de
+   producción en la rama `usuarios-uci`. Las fases siguientes del modelo de cuentas, en
+   [[project-cra-roles]]; la hora sin RTC, en [[project-cra-hora]].
 2. **SBOM y CVE** (a): `cve-check`/VEX en el build, informe por release, triaje.
 3. **Kernel**: fase B (`meta-renesas`) más un fragmento de endurecimiento (a, j, k).
 4. **Actualización firmada y A/B** (c, f): sustituir o envolver `upgradefw`.
 5. **Arranque seguro y root of trust** (f, e; R.72): necesita muestras con U15. Incluye el
    u-boot propio en eMMC (hoy arranca desde SD con el u-boot de Aries del SOM MSRZG2UL)
-   sin consola ni pausa: entrada en `project_cra_credenciales.md`, apartado u-boot y diff 6.
-6. **Endurecimiento de servicios** (d, h, e): dropbear, lighttpd/webif, SNMP, bloqueo por
-   intentos, certificado TLS por equipo. **Clave SSH de cliente por equipo** para `remote`
-   (SFTP al servidor del cliente; hoy una privada común en `factory.xml`): par Ed25519
-   generado en el equipo en el primer arranque, guardado junto al `registry` en 0600 (no lo
-   cambia la vuelta a fábrica), pública visible en consola y web y recogida por la B4J
-   (lista al cliente y QR en la etiqueta); el equipo verifica la clave de host o la CA del
-   servidor (R.189); valorar CA de SSH del cliente si el cliente SFTP lo admite. Detalle en
-   [[project-cra-credenciales]] (decisiones de la fase 1).
-7. **Registro de seguridad y vuelta a fábrica** (l, m).
+   sin consola ni pausa, JTAG y descarga por SCIF: entradas en [[project-cra-arranque]].
+6. **Endurecimiento de servicios** (d, h, e): dropbear, lighttpd/webif, SNMP, certificado TLS
+   por equipo, web con sesiones, R.190, clave SFTP por equipo para `remote`, limpieza de los
+   XML 0.1.0 y `cry` por equipo: entradas en [[project-cra-servicios]].
+7. **Registro de seguridad y vuelta a fábrica** (l, m): entradas en [[project-cra-fabrica]].
 8. **Análisis de riesgos del producto** (1): documento que justifica todo lo anterior.
 
 ## Requisitos de ENEL por hilo (llegados el 2026-10-21)
