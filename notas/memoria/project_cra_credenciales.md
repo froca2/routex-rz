@@ -5,7 +5,7 @@ metadata:
   type: project
 ---
 
-**Estado (2026-10-25): fase 1 de las apps en la rama `usuarios-uci` (`c12368b`, PR por abrir, sin probar; ver "Fase 1"); `pam_noxrepair` ya en la rama (`9af4a68`); `provision` en template (ver "Comando provision"), lo programa el usuario.** Antes (2026-10-21): **Diffs de Yocto 1 a 5 aplicados en meta-noxium** (visto bueno del
+**Estado (2026-10-25): fase 1 de las apps en la rama `usuarios-uci` (`c12368b`, PR por abrir, sin probar; ver "Fase 1"); `pam_noxrepair` ya en la rama (`9af4a68`); `provision` en template (ver "Comando provision"), lo programa el usuario. 2026-10-26: dropbear sin `-w` en meta-noxium (`6548876`, ver "Aplicado").** Antes (2026-10-21): **Diffs de Yocto 1 a 5 aplicados en meta-noxium** (visto bueno del
 usuario), con `bitbake -p` limpio y `routex-image` construida y revisada (ver "Aplicado").
 **El 6 (u-boot) pasa al hilo 5.** Los cambios de las apps (usuarios y roles, `usrn.sh`) irán
 en una rama con PR cuando se cierre el modelo de usuarios, que el usuario consulta con sus
@@ -817,6 +817,19 @@ a 5 tal como están abajo. Comprobado:
 - Acceso por la consola de debug mientras no cambien las apps: root está bloqueado hasta
   que zinit ejecuta `usrn.sh`, que le pone el hash común. Si las apps no arrancan, no hay
   login: usar `routex-image-dev`.
+
+**dropbear sin `-w` (meta-noxium `6548876`, 2026-10-26, push del usuario pendiente)**: nuevo
+`meta-routex/recipes-core/dropbear/files/dropbear.default` con `DROPBEAR_EXTRA_ARGS=""`, que
+sustituye al de poky (`-w`). Motivo: dropbear aplica `-w` (y `-g`) por **uid**, no por
+nombre, y `repair` es uid 0. `bitbake -p` limpio y `do_unpack` de dropbear coge el fichero
+nuevo; la imagen no se ha reconstruido. **Efecto real pequeño**: `zinit` (`init_sshd.c`,
+`sshd_conf_file()`) reescribe `/etc/default/dropbear` al arrancar con `-g` (sin contraseña
+para uid 0 por SSH) y `-s` si `ssh.password_disable=on`, así que en placa `-w` ya
+desaparecía; el cambio solo alinea la imagen con eso antes de que arranque zinit o si no
+arranca. Pendiente de decidir: poner `-g` también en el fichero de Yocto, como zinit.
+Seguridad de uid 0 por SSH: `root` con `*` y sin `authorized_keys`; `repair` solo con
+clave mientras no esté aprovisionado, **lo que depende de que `users.c` la ponga y la
+quite** (ver "Comando provision").
 
 ## Diffs de Yocto (1 a 5 aplicados el 2026-10-20; el 6, al hilo 5)
 
