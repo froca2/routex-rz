@@ -5,7 +5,7 @@ metadata:
   type: project
 ---
 
-**Estado (2026-10-25): fase 1 de las apps en la rama `usuarios-uci` (`c12368b`, PR por abrir, sin probar; ver "Fase 1"); `pam_noxrepair` ya en la rama (`9af4a68`); `provision` en template (ver "Comando provision"), lo programa el usuario. 2026-10-26: dropbear con `-g` y sin `-w` en meta-noxium (`6548876`, `47f0f4a`, ver "Aplicado").** Antes (2026-10-21): **Diffs de Yocto 1 a 5 aplicados en meta-noxium** (visto bueno del
+**Estado (2026-10-25): fase 1 de las apps en la rama `usuarios-uci` (`c12368b`, PR por abrir, sin probar; ver "Fase 1"); `pam_noxrepair` ya en la rama (`9af4a68`). 2026-10-26: acceso de producción completo en la rama, sin probar (`91750ac`, `852f344`, `4e12889`; ver "Acceso de producción en la rama"); también dropbear con `-g` y sin `-w` en meta-noxium (`6548876`, `47f0f4a`, ver "Aplicado").** Antes (2026-10-21): **Diffs de Yocto 1 a 5 aplicados en meta-noxium** (visto bueno del
 usuario), con `bitbake -p` limpio y `routex-image` construida y revisada (ver "Aplicado").
 **El 6 (u-boot) pasa al hilo 5.** Los cambios de las apps (usuarios y roles, `usrn.sh`) irán
 en una rama con PR cuando se cierre el modelo de usuarios, que el usuario consulta con sus
@@ -193,11 +193,53 @@ defecto, R.185). El nonce vive en la transacción PAM: cada reto vale una vez y 
 hora fiable. Opciones del módulo: `user=`, `tty=`, `pubkey=`, `registry=`, `debug`.
 `/etc/pam.d/passwd` pasa de `files` a `pam`. `netmng auth`: líneas de `repair` en `other` y
 en `login` con TACACS+ y RADIUS, y atajo local para uid < 500 en `login`, `ssh` y `web`.
-**`repair.pem` es la clave de pruebas: cambiarla por la de producción antes de una imagen de
-serie.** Falta la herramienta de firma de Noxium y decidir dónde se guarda la privada.
+`repair.pem` ya es la clave de producción (`4e12889`, 2026-10-26). Falta la herramienta de
+firma de Noxium y decidir dónde se guarda la privada.
 
-**Comando `provision` (diseño del 2026-10-25, template de Claude; lo programa el usuario)** en
-`misc/source/provision.c` (añadir a `EXECS` de `misc/Makefile`), al estilo de `noxpass.c`:
+**Acceso de producción en la rama (2026-10-26, `usuarios-uci`, sin probar en placa)**:
+- **Dos pares de claves de `repair`, distintos (comprobado)**:
+  - **Aprovisionamiento**: la privada en el servidor de producción (B4J). La pública, SSH
+    Ed25519 `noxium-provision`, `SHA256:sPPO9yEZf+hkmK7Or2Aud9NDRKUpZtVC7gqOoN9exbE`, va en
+    la imagen, en `/etc/noxrepair/provision.pub` (`pam/source/etc-noxrepair/`, la instala
+    el `pam/Makefile`). **No va en el `registry`**: tiene que estar antes de que entre la
+    B4J, que es quien lo rellena; las actualizaciones no tocan el `registry` (no se podría
+    rotar) y no es identidad del equipo.
+  - **Reparación**: la privada en el servidor de seguridad (herramienta de firma). La
+    pública Ed25519 en `/etc/noxrepair/repair.pem`, para `pam_noxrepair`.
+  - Pública desde la privada: `ssh-keygen -y -f <privada>`; si no lee el `.pem`, `openssl
+    pkey -pubout` y después `ssh-keygen -i -m PKCS8`. Huella: `ssh-keygen -lf`. En la B4J,
+    Ed25519 necesita el fork de JSch de mwiede (`com.github.mwiede:jsch`), no el original.
+- **`netmng users` (`4e12889`)**: genera `repair:x:0:0:repair:/home/repair:/bin/sh` y en
+  `shadow` `repair:*:1:...`, detrás de root para que `getpwuid(0)` siga siendo root;
+  `repair` está en `old_users`, así que nunca se copia como línea ajena. `repair_sync()`:
+  sin aprovisionar crea `/home/repair` y `.ssh` (uid 0, 0700) y copia `provision.pub` a
+  `authorized_keys` (0600, `file_update`: solo si cambia); aprovisionado lo borra (y la
+  copia `authorized_keys-`) y deja el `registry` en 0600 si no lo estaba. `usrn_name_ok()`
+  rechaza `repair` como cuenta local. Dropbear con `-g` niega la contraseña a uid 0 y
+  acepta la clave (falta probarlo). Opcional: opciones `no-port-forwarding`, `from="<red de
+  fábrica>"`… delante de la clave; hoy se copia tal cual.
+- **`provision` (`4e12889`, del usuario sobre el template)**: como el diseño de abajo, con
+  `fsync` tras escribir en `done` y `reopen`; `reopen` mira el terminal de control
+  (`open ("/dev/tty")` + `ttyname`), no stdin, que desde SSH se redirige con
+  `< /dev/ttySC0`; `status` sin permiso para leer el `registry` dice `cannot read
+  registry`. `SEEK_REG_PROVISIONED` en `registry.h`.
+- **zlib**:
+  - `wuci_set` (`91750ac`): el temporal hereda el modo del destino. **Antes lo creaba en
+    0644 y el `rename` lo dejaba así: cada escritura del `registry` (`upgradefw` tras cada
+    actualización) deshacía el 0600 y dejaba legible el `admin_hash`.**
+  - `file_fsync (path, dir)` (`91750ac`): `fsync` del fichero y de su directorio. Hace falta
+    porque `wuci_set` no hace `fsync` y escribe por `rename`.
+  - `file_create` (`852f344`): `open` con el modo + `fchmod` + `fdopen`, en vez de `fopen` y
+    `chmod`, para que no haya un instante en 0644.
+- `netmng auth` (usuario): el método local borra su fichero de pila en `method_init` y
+  desaparece `auth_default`.
+- **Probar en placa**: la B4J entra como `repair` con la clave sin aprovisionar; tras
+  `provision done` deja de entrar y el `registry` queda en 0600 (también tras una
+  actualización); `provision reopen` desde `ttySC0` la repone y por SSH se rechaza; qué
+  devuelve `ttyname` en `ttySC0` (puede ser `/dev/console`).
+
+**Comando `provision` (diseño del 2026-10-25, template de Claude; programado por el usuario,
+ver arriba)** en `misc/source/provision.c`, al estilo de `noxpass.c`:
 - `provision status`: `provisioned`, o `not provisioned:` con lo que falta o `ready`.
 - `provision done` (root): exige número de serie distinto de `LB2-XXX` y hash `$…` en
   `registry.@device[0].admin_hash`; escribe primero `registry.@device[0].provisioned='yes'`
@@ -206,19 +248,15 @@ serie.** Falta la herramienta de firma de Noxium y decidir dónde se guarda la p
   solo dueño del `authorized_keys`).
 - `provision reopen <serie>` (decidido con el usuario, 2026-10-25), para RMA y reparación en
   Noxium: vuelve a sin aprovisionar y `netmng users` repone la clave de producción, **común a
-  todos los equipos**. Por eso solo como root, con la entrada estándar en `/dev/ttySC0` (es
+  todos los equipos**. Por eso solo como root, con el terminal de control en `/dev/ttySC0` (es
   decir, tras el desafío-respuesta; por SSH se rechaza) y con el número de serie del
   `registry` como confirmación. Escribe `provisioned='no'` (queda constancia), registro con
   `LOG_WARNING`. No frena a root, que puede editar el `registry` a mano: es el procedimiento
   y deja rastro. Alternativa descartada por ahora: reaprovisionar las RMA desde la B4J por
   `ttySC0`, sin reabrir la clave (más limpio, más trabajo en la herramienta).
 - Por decidir: si `reopen` borra también el `admin_hash` (recomendado si un equipo de RMA
-  puede ir a otro cliente); si `done` comprueba también la MAC de relleno y el UNESA; si
-  `wuci_set` sincroniza el `registry` a flash; dónde va `SEEK_REG_PROVISIONED`
-  (`registry.h` si lo lee `netmng users`).
-- **Falta en `users.c`** poner o quitar el `authorized_keys` de `repair` según
-  `provisioned`: sin eso, ni `done` ni `reopen` tienen efecto. Probar en placa qué devuelve
-  `ttyname` en `ttySC0` (puede ser `/dev/console` si es también la consola del kernel).
+  puede ir a otro cliente; hoy comentado como TODO); si `done` comprueba también la MAC de
+  relleno y el UNESA (por ahora no: basta número de serie y hash).
 
 **Decisiones de la fase 1 (usuario, 2026-10-22)**:
 - **Quién cambia contraseñas**: un `admin`, la de cualquier cuenta; las demás, solo la suya y
