@@ -58,4 +58,9 @@ de fábrica. El hilo 1 solo añadió el paquete `users`.
   cuentas y roles por PAM, traducidos a grupos NACM (RFC 8341).
 - **R.184**: poder desactivar `console_at`, ZMODEM y cada canal de gestión (web, SSH, SNMP,
   NETCONF/RESTCONF).
+- **`sftp-server` en producción**: `openssh-sftp-server` está en las dos imágenes, pero solo
+  sirve a cuentas con `/bin/sh` (dropbear lanza el subsistema con la shell de la cuenta y
+  `console` no admite `-c`), así que en producción solo `repair` sin aprovisionar. Decidir si
+  se quita de `routex-image` (y ZMODEM queda como única vía) o se limita. En `-dev`, la cuenta
+  `dev` de [[project-cra-credenciales]].
 - `lighttpd`: `dir-listing.activate = "disable"` explícito (el módulo lo arrastra lighttpd).

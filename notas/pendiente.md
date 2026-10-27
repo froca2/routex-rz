@@ -15,8 +15,10 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
 - **Hilo 1, credenciales y depuración** (`memoria/project_cra_credenciales.md`): **en
   cierre**. Yocto aplicado y probado (`30a4f2c`, `9c2b808`; `6548876`/`47f0f4a` con push
   pendiente). Apps completas en `usuarios-uci` (cuentas en UCI, `repair`, `provision`,
-  `pam_noxrepair`; `c12368b`..`4e12889`), en pruebas en placa desde el 2026-10-26. Para
-  cerrar: pruebas, abrir y fusionar la PR **a la vez que el cambio de la B4J**, decidir si
+  `pam_noxrepair`; `c12368b`..`868cb2f`), **probadas en placa** (2026-10-27) salvo que
+  `upgradefw` deje el `registry` en 0600 (para más adelante). Cuenta `dev` de SFTP en
+  `routex-image-dev` aplicada en luna sin commit, a revisar por el usuario. Para
+  cerrar: abrir y fusionar la PR **a la vez que el cambio de la B4J**, decidir si
   `provision reopen` borra el `admin_hash` y si `done` mira MAC y UNESA, herramienta de firma
   y dónde va la privada de reparación, y detalles (lista en "Para cerrar" de la nota).
 - **Cuentas, fases 2 a 6** (`memoria/project_cra_roles.md`): roles en consola y web, política

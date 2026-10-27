@@ -1,13 +1,14 @@
 ---
 name: project-cra-credenciales
-description: CRA hilo 1 (Anexo I parte I b, d, j) — sin credenciales comunes ni accesos de depuración: imagen de producción sin debug-tweaks (Yocto aplicado), cuentas en UCI con shadow generado y acceso de producción (repair, provision, pam_noxrepair) en la rama usuarios-uci; cierre pendiente de pruebas en placa, PR y B4J
+description: CRA hilo 1 (Anexo I parte I b, d, j) — sin credenciales comunes ni accesos de depuración: imagen de producción sin debug-tweaks (Yocto aplicado), cuentas en UCI con shadow generado y acceso de producción (repair, provision, pam_noxrepair) en la rama usuarios-uci; probado en placa salvo upgradefw y el registry; falta PR a la vez que la B4J y la herramienta de firma
 metadata:
   type: project
 ---
 
-**Estado (2026-10-26): en cierre.** Yocto aplicado y probado. Apps completas en la rama
-`usuarios-uci` (5 commits sobre `main`: `c12368b`, `9af4a68`, `91750ac`, `852f344`,
-`4e12889`), **sin PR abierta y en pruebas en placa** (las empezó el usuario el 2026-10-26).
+**Estado (2026-10-27): en cierre.** Yocto aplicado y probado. Apps completas en la rama
+`usuarios-uci` (7 commits sobre `main`: `c12368b`, `9af4a68`, `91750ac`, `852f344`,
+`4e12889`, `d5ffbdd`, `868cb2f`), **sin PR abierta**; **probadas en placa** el 2026-10-26/27
+salvo que `upgradefw` deje el `registry` en 0600 (para más adelante).
 Lo que se ramificó tiene nota propia: fases 2 a 6 del modelo de cuentas en
 [[project-cra-roles]]; hora sin RTC en [[project-cra-hora]]; hilo 5 (u-boot, JTAG, SCIF) en
 [[project-cra-arranque]]; hilo 6 (web con sesiones, `remote`, XML, `cry`, R.190) en
@@ -19,7 +20,7 @@ de ataque); en el pliego, R.79, R.82, R.86, R.156 (en parte), R.183-185 y R.192.
 
 ## Para cerrar
 
-1. **Pruebas en placa** (lista abajo).
+1. **Prueba pendiente**: `upgradefw` deja el `registry` en 0600 (para más adelante).
 2. **PR** de `usuarios-uci` (https://github.com/froca2/routex-rz-apps/pull/new/usuarios-uci) y
    fusión. **Tiene que llegar a la vez que el cambio de la herramienta B4J** (clave en vez de
    contraseña, hash de `routex`, `provision done`): sin él producción no entra.
@@ -34,7 +35,8 @@ de ataque); en el pliego, R.79, R.82, R.86, R.156 (en parte), R.183-185 y R.192.
    usuario 2026-10-26); push de meta-noxium `6548876`/`47f0f4a` y reconstruir la imagen;
    comprobar si `wuci_get` admite `ssh@ssh[0].port` y `ssh@ssh[0].password_disable` sin el
    punto, como los lee `init_sshd.c` (si no, el puerto y `password_disable` se ignoran);
-   `routex-image-minimal.bb` usa `packagegroup-msrz-*`, que ya no existen.
+   `routex-image-minimal.bb` usa `packagegroup-msrz-*`, que ya no existen; revisar, hacer
+   commit y push de la cuenta `dev` de `routex-image-dev` (aplicada sin commit, abajo).
 
 ## Decisiones
 
@@ -98,6 +100,19 @@ de ataque); en el pliego, R.79, R.82, R.86, R.156 (en parte), R.183-185 y R.192.
   propio con `-g` y sin `-w`, porque dropbear aplica `-w` y `-g` por **uid** y `repair` es uid
   0. Efecto pequeño: `zinit` (`init_sshd.c`) ya reescribe `/etc/default/dropbear` con `-g` (y
   `-s` si `ssh.password_disable=on`); solo alinea la imagen antes de que arranque zinit.
+- **Cuenta `dev` de SFTP para desarrollo (2026-10-27, aplicada en luna sin commit; revisa
+  el usuario)**: en `routex-image-dev.bb`, si `local.conf` define `ROUTEX_DEV_SSH_KEY` (clave
+  pública; comentada en la plantilla), `extrausers` crea `dev` (`useradd -o -u 0 -g 0 -d
+  /home/dev -m -s /bin/sh -p '*'`) y un postproceso `routex_dev_ssh_key` escribe su
+  `authorized_keys`; sin la clave la imagen no cambia. `bitbake -p` limpio y expansión vista
+  con `bitbake -e`, con y sin clave; falta construirla y probar `sftp dev@<ip>`. Hace falta
+  porque dropbear lanza el subsistema SFTP (`/usr/libexec/sftp-server`, de
+  `openssh-sftp-server`) con la shell de la cuenta y `console` no admite `-c`: solo una cuenta
+  con `/bin/sh` puede usar SFTP. `netmng users` no la toca (fuera de 2000-2999). El
+  `useradd -m` solo avisa de que `/home/dev` ya existe (el postproceso va antes de
+  `set_user_group`). Mientras tanto: una clave en `/home/root/.ssh` desde `ttySC0` (la borra
+  el siguiente `netmng users`). Que `sftp-server` siga en producción va al hilo 6
+  ([[project-cra-servicios]]).
 - Kernel (`DEBUG_FS`, `KEXEC`, `MAGIC_SYSRQ`, `IKCONFIG_PROC`, `DEVMEM`): al hilo 3.
 - Para fases posteriores ([[project-cra-roles]]): `pam-plugin-faillock` y `pam_wheel`.
 
@@ -154,12 +169,26 @@ local borra su fichero de pila en `method_init` y desaparece `auth_default`.
   `LB2-XXX` y `admin_hash` `$…`; escribe primero `provisioned='yes'` y lo relee, `chmod 0600`,
   `netmng users restart`, `fsync`); `reopen <serie>` (RMA: vuelve a `provisioned='no'` y
   `netmng users` repone la clave de producción, común a todos; solo root con el terminal de
-  control en `/dev/ttySC0`, mirado con `open("/dev/tty")` + `ttyname`, y el número de serie
-  como confirmación; `LOG_WARNING`). `SEEK_REG_PROVISIONED` en `registry.h`.
+  control en `/dev/ttySC0`, mirado con el `tty_nr` de `/proc/self/stat` contra el `st_rdev`
+  de `/dev/ttySC0`, y el número de serie como confirmación; `LOG_WARNING`). `SEEK_REG_PROVISIONED` en `registry.h`.
 - zlib: `wuci_set` hace que el temporal herede el modo del destino (**antes lo dejaba en 0644
   y cada escritura del `registry`, como la de `upgradefw` tras actualizar, deshacía el 0600**);
   `file_fsync (path, dir)` nuevo; `file_create` con `open` + `fchmod` + `fdopen`, sin instante
   en 0644.
+
+**Fallos de las pruebas en placa (2026-10-26), arreglados**:
+- Web, Add User y Add User Key no hacían nada: `<? echo "$X" ?>` metía un salto de línea dentro
+  de la cadena JS. Pasa a `<? printf "%s" "$X" ?>` en `access-users.sh` y `access-ssh.sh`
+  (`d5ffbdd`, Claude).
+- `pam_noxrepair` no leía ninguna opción (no se usaba lo que devolvía `pass_token` para
+  `config`): `repair off` se ignoraba. Y si no leía el número de serie usaba `LB2-XXX`; ahora
+  registra `cannot read serial number` y falla (`868cb2f`, cambios del usuario).
+- `provision reopen` siempre decía `only allowed from the repair console`: `ttyname` sobre
+  `/dev/tty` devuelve `/dev/tty`. Pasa a `tty_nr` (`868cb2f`).
+- `root:*` fallaba en la imagen `-dev`: normal, allí root lleva `ROUTEX_DEV_ROOT_HASH`. La
+  sesión web sigue al cerrar el navegador: es HTTP Basic, al hilo 6.
+- El hash de `routex` lo genera la B4J; en la prueba se copió del `shadow` de un usuario
+  creado con `mod_users`, y entra con la contraseña de ese usuario.
 
 **Flujo de la B4J** (lo cambia el usuario): SSH como `repair` con la privada de producción
 (Ed25519 necesita el fork de JSch de mwiede, `com.github.mwiede:jsch`; guardar la huella de
@@ -172,6 +201,11 @@ estación) y de que nada salga de fábrica sin `provision done`.
 
 ## Pruebas en placa
 
+**Hechas (2026-10-26/27, usuario), OK**: `routex` con el hash del `registry`; Add User y Add
+User Key en la web; el reto lleva el número de serie real (`1022000001`); con `repair off` no
+se ofrece reto y con `on` el reto firmado entra; `provision reopen 1022000001` desde `ttySC0`.
+**Pendiente**: `upgradefw` deja el `registry` en 0600. Lista completa:
+
 - Primer arranque: `root:*`; `routex` entra con el hash del `registry`; sin
   `/home/root/.ssh/authorized_keys`; `repair` detrás de root; `login root` en `ttySC0`, `ssh
   root@` y la web con root fallan; sin getty en `tty1`.
@@ -180,8 +214,7 @@ estación) y de que nada salga de fábrica sin `provision done`.
   Apply y el selector de SSH.
 - Producción: sin aprovisionar, `repair` entra con la clave y nunca con contraseña (`-g`); tras
   `provision done` no entra y el `registry` queda en 0600, también tras una actualización;
-  `provision reopen` desde `ttySC0` sí y por SSH no; qué devuelve `ttyname` en `ttySC0` (puede
-  ser `/dev/console`).
+  `provision reopen` desde `ttySC0` sí y por SSH no.
 - `pam_noxrepair`: reto firmado entra; el mismo reto no vale dos veces; fuera de `ttySC0` no;
   con `repair off` no se ofrece.
 - `routex-image` no se construye con `debug-tweaks` en `local.conf`; `rz`/`sz` siguen en la
