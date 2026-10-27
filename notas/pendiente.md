@@ -12,14 +12,14 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
   en la imagen, `cve-check` sin pasar y kernel sin fase B.
 - **Ocho hilos propuestos** en la nota. El primero: credenciales por defecto y accesos de
   depuración.
-- **Hilo 1, credenciales y depuración** (`memoria/project_cra_credenciales.md`): **en
-  cierre**. Yocto aplicado y probado (`30a4f2c`, `9c2b808`; `6548876`, `47f0f4a` y `701d1c4`,
+- **Hilo 1, credenciales y depuración** (`memoria/project_cra_credenciales.md`): **cerrado
+  (2026-10-27)**. Yocto aplicado y probado (`30a4f2c`, `9c2b808`; `6548876`, `47f0f4a` y `701d1c4`,
   con push). Apps completas en `usuarios-uci` (cuentas en UCI, `repair`, `provision`,
   `pam_noxrepair`; `c12368b`..`8cd7b8c`), **todo probado en placa** (2026-10-27), con
   `provision done` comprobando UNESA y MAC y el arranque arreglado (`usrn_init` tras
-  `parameters init`). Cuenta `dev` de SFTP en `routex-image-dev` (`701d1c4`). Para cerrar:
-  fusionar la PR #27 y detalles (lista en "Para cerrar" de la nota). **No esperan a la B4J** (se aprovisiona a mano mientras) **ni a
-  la herramienta de firma**; `reopen` no borra el `admin_hash`.
+  `parameters init`), **fusionado (PR #27)**. Cuenta `dev` de SFTP en `routex-image-dev`
+  (`701d1c4`). Quedan detalles menores ("Detalles pendientes" de la nota). Mientras no esté
+  la B4J se aprovisiona a mano; `reopen` no borra el `admin_hash`.
 - **Herramienta de firma del desafío-respuesta** (sale del hilo 1, hilo propio sin empezar):
   firma el reto `noxrepair-v1 <serie> <nonce>` con la privada de reparación Ed25519; dónde se
   guarda (YubiKey/HSM o máquina sin red) y registro de quién pide.

@@ -104,7 +104,9 @@ con `$` falla en silencio.
 Apps en GitHub (`froca2/routex-rz-apps`) con flujo de ramas y PR.
 
 **Ahora: seguridad para el CRA (clase I)**, los R.xx funcionales en pausa. Análisis general
-en `memoria/project_cra.md`, del que salen los hilos de trabajo.
+en `memoria/project_cra.md`, del que salen los hilos de trabajo. Hilo 1 (credenciales y
+depuración) cerrado y fusionado (PR #27): cuentas en UCI, `repair`, `provision` y
+`pam_noxrepair`.
 
 FRR 9.1.3 sustituye a Quagga (estáticas en `staticd`, texto nativo en base64, `frr.conf`
 generado: `vtysh write memory` no sirve); falta la parte modelada de OSPF/BGP y VRF (R.60).

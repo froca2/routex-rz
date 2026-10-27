@@ -1,14 +1,15 @@
 ---
 name: project-cra-credenciales
-description: CRA hilo 1 (Anexo I parte I b, d, j) — sin credenciales comunes ni accesos de depuración: imagen de producción sin debug-tweaks (Yocto aplicado), cuentas en UCI con shadow generado y acceso de producción (repair, provision, pam_noxrepair) en la rama usuarios-uci; todo probado en placa; PR #27 abierta, falta fusionarla
+description: CRA hilo 1 (Anexo I parte I b, d, j) — sin credenciales comunes ni accesos de depuración: imagen de producción sin debug-tweaks (Yocto aplicado), cuentas en UCI con shadow generado y acceso de producción (repair, provision, pam_noxrepair) en la rama usuarios-uci; CERRADO 2026-10-27: probado en placa y fusionado (PR #27)
 metadata:
   type: project
 ---
 
-**Estado (2026-10-27): en cierre.** Yocto aplicado y probado. Apps completas en la rama
-`usuarios-uci` (7 commits sobre `main`: `c12368b`, `9af4a68`, `91750ac`, `852f344`,
-`4e12889`, `d5ffbdd`, `868cb2f`, `8cd7b8c`), **PR #27** (https://github.com/froca2/routex-rz-apps/pull/27, abierta 2026-10-27, sin fusionar); **todo probado en placa**
-(2026-10-26/27).
+**Estado (2026-10-27): cerrado.** Yocto aplicado y probado (meta-noxium hasta `701d1c4`).
+Apps de la rama `usuarios-uci` (`c12368b`, `9af4a68`, `91750ac`, `852f344`, `4e12889`,
+`d5ffbdd`, `868cb2f`, `8cd7b8c`) **fusionadas en `main`** con la PR #27
+(https://github.com/froca2/routex-rz-apps/pull/27, `67ea4d0`); todo probado en placa
+(2026-10-26/27). Quedan solo detalles menores (abajo).
 Lo que se ramificó tiene nota propia: fases 2 a 6 del modelo de cuentas en
 [[project-cra-roles]]; hora sin RTC en [[project-cra-hora]]; hilo 5 (u-boot, JTAG, SCIF) en
 [[project-cra-arranque]]; hilo 6 (web con sesiones, `remote`, XML, `cry`, R.190) en
@@ -18,15 +19,14 @@ Hilo madre: [[project-cra]].
 Requisitos: letras b (sin contraseñas por defecto), d (acceso no autorizado) y j (superficie
 de ataque); en el pliego, R.79, R.82, R.86, R.156 (en parte), R.183-185 y R.192.
 
-## Para cerrar
+## Detalles pendientes
 
-Ni la B4J ni la herramienta de firma condicionan el cierre (usuario, 2026-10-27): mientras la
+Ni la B4J ni la herramienta de firma condicionaron el cierre (usuario, 2026-10-27): mientras la
 B4J no esté, producción aprovisiona a mano (SSH como `repair`, `uci` sobre el `registry`,
 `provision done`); la herramienta de firma del desafío-respuesta, y dónde se guarda la privada
 de reparación (YubiKey/HSM o máquina sin red, con registro de quién pide), van a otro hilo.
 
-1. **Fusión de la PR #27** (https://github.com/froca2/routex-rz-apps/pull/27).
-2. Detalles: ayuda Markdown de la página de usuarios; opciones
+- Ayuda Markdown de la página de usuarios; opciones
    `no-port-forwarding,no-agent-forwarding,no-X11-forwarding` delante de la clave de
    `repair` (hoy se copia tal cual; `from=` descartado: la red de producción no es fija,
    usuario 2026-10-26); comprobar si `wuci_get` admite `ssh@ssh[0].port` y

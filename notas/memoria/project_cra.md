@@ -71,9 +71,9 @@ de riesgos) y las letras a–m del apartado 2.
 
 ## Hilos que salen de aquí (propuesta, por orden)
 
-1. **Credenciales por defecto y accesos de depuración** (b, d, j) — **en cierre
-   (2026-10-26)**: [[project-cra-credenciales]]. Yocto aplicado; cuentas en UCI y acceso de
-   producción en la rama `usuarios-uci`. Las fases siguientes del modelo de cuentas, en
+1. **Credenciales por defecto y accesos de depuración** (b, d, j) — **cerrado
+   (2026-10-27)**: [[project-cra-credenciales]]. Yocto aplicado; cuentas en UCI y acceso de
+   producción fusionados (PR #27) y probados en placa. Las fases siguientes del modelo de cuentas, en
    [[project-cra-roles]]; la hora sin RTC, en [[project-cra-hora]].
 2. **SBOM y CVE** (a): `cve-check`/VEX en el build, informe por release, triaje.
 3. **Kernel**: fase B (`meta-renesas`) más un fragmento de endurecimiento (a, j, k).
