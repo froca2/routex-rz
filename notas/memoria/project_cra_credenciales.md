@@ -1,6 +1,6 @@
 ---
 name: project-cra-credenciales
-description: CRA hilo 1 (Anexo I parte I b, d, j) — sin credenciales comunes ni accesos de depuración: imagen de producción sin debug-tweaks (Yocto aplicado), cuentas en UCI con shadow generado y acceso de producción (repair, provision, pam_noxrepair) en la rama usuarios-uci; probado en placa salvo upgradefw y el registry; falta PR a la vez que la B4J y la herramienta de firma
+description: CRA hilo 1 (Anexo I parte I b, d, j) — sin credenciales comunes ni accesos de depuración: imagen de producción sin debug-tweaks (Yocto aplicado), cuentas en UCI con shadow generado y acceso de producción (repair, provision, pam_noxrepair) en la rama usuarios-uci; probado en placa; faltan upgradefw con el registry en 0600, UNESA y MAC en provision done y la PR
 metadata:
   type: project
 ---
@@ -20,23 +20,29 @@ de ataque); en el pliego, R.79, R.82, R.86, R.156 (en parte), R.183-185 y R.192.
 
 ## Para cerrar
 
-1. **Prueba pendiente**: `upgradefw` deja el `registry` en 0600 (para más adelante).
-2. **PR** de `usuarios-uci` (https://github.com/froca2/routex-rz-apps/pull/new/usuarios-uci) y
-   fusión. **Tiene que llegar a la vez que el cambio de la herramienta B4J** (clave en vez de
-   contraseña, hash de `routex`, `provision done`): sin él producción no entra.
-3. **Decisiones pequeñas**: si `provision reopen` borra el `admin_hash` (recomendado si un
-   equipo de RMA puede ir a otro cliente; hoy TODO); si `provision done` mira también la MAC y
-   el UNESA de relleno (hoy no).
-4. **Herramienta de firma** del desafío-respuesta y dónde se guarda la privada de reparación
-   (YubiKey/HSM o máquina sin red), con registro de quién pide.
-5. Detalles: ayuda Markdown de la página de usuarios; opciones
+Ni la B4J ni la herramienta de firma condicionan el cierre (usuario, 2026-10-27): mientras la
+B4J no esté, producción aprovisiona a mano (SSH como `repair`, `uci` sobre el `registry`,
+`provision done`); la herramienta de firma del desafío-respuesta, y dónde se guarda la privada
+de reparación (YubiKey/HSM o máquina sin red, con registro de quién pide), van a otro hilo.
+
+1. **Prueba**: `upgradefw` deja el `registry` en 0600 (la prepara el usuario, 2026-10-27).
+2. **`provision done` comprueba también el UNESA y las MAC** (decidido 2026-10-27; lo programa
+   el usuario): UNESA distinto del de relleno (`XAGW99922000000001MO`) y tantas MAC como
+   `pshmem->sys.hw.eths` (0, 1 o 2), cada una válida y distinta del relleno
+   (`B4:37:D1:E0:00:0N`). Leer con `wuci_get` directo, porque `registry_mac()` y
+   `registry_unesa()` devuelven el relleno si falta la clave. Además, **`registry_unesa()` lee
+   `SEEK_REG_HWID` en vez de `SEEK_REG_UNESA`** (los traps llevan el HWID como número de serie
+   UNESA): corregirlo.
+3. **PR** de `usuarios-uci` (https://github.com/froca2/routex-rz-apps/pull/new/usuarios-uci) y
+   fusión.
+4. Detalles: ayuda Markdown de la página de usuarios; opciones
    `no-port-forwarding,no-agent-forwarding,no-X11-forwarding` delante de la clave de
    `repair` (hoy se copia tal cual; `from=` descartado: la red de producción no es fija,
-   usuario 2026-10-26); push de meta-noxium `6548876`/`47f0f4a` y reconstruir la imagen;
-   comprobar si `wuci_get` admite `ssh@ssh[0].port` y `ssh@ssh[0].password_disable` sin el
-   punto, como los lee `init_sshd.c` (si no, el puerto y `password_disable` se ignoran);
-   `routex-image-minimal.bb` usa `packagegroup-msrz-*`, que ya no existen; revisar, hacer
-   commit y push de la cuenta `dev` de `routex-image-dev` (aplicada sin commit, abajo).
+   usuario 2026-10-26); push de meta-noxium `6548876`/`47f0f4a` y de la cuenta `dev` (revisada
+   y probada por el usuario; commit pendiente porque luna está en mantenimiento) y reconstruir
+   la imagen; comprobar si `wuci_get` admite `ssh@ssh[0].port` y `ssh@ssh[0].password_disable`
+   sin el punto, como los lee `init_sshd.c` (si no, el puerto y `password_disable` se
+   ignoran); `routex-image-minimal.bb` usa `packagegroup-msrz-*`, que ya no existen.
 
 ## Decisiones
 
@@ -68,6 +74,8 @@ de ataque); en el pliego, R.79, R.82, R.86, R.156 (en parte), R.183-185 y R.192.
   Noxium (Ed25519). No es puerta trasera común: sin la privada no sirve y solo con el equipo
   abierto. Opción `repair` de la `policy` de `users` por R.185 (`on` por defecto; ENEL puede
   fijar `off`).
+- **`provision reopen` no borra el `admin_hash`** (usuario, 2026-10-27): borrarlo es opcional
+  (queda el TODO comentado en `provision_reopen`).
 - **Acceso de producción**: mientras el equipo no está aprovisionado, `repair` entra por SSH
   con una clave pública de producción que trae la imagen; la B4J escribe el `registry` y el
   OEM y termina con `provision done`. Desde ahí la clave deja de valer; la vuelta a fábrica no
@@ -100,12 +108,12 @@ de ataque); en el pliego, R.79, R.82, R.86, R.156 (en parte), R.183-185 y R.192.
   propio con `-g` y sin `-w`, porque dropbear aplica `-w` y `-g` por **uid** y `repair` es uid
   0. Efecto pequeño: `zinit` (`init_sshd.c`) ya reescribe `/etc/default/dropbear` con `-g` (y
   `-s` si `ssh.password_disable=on`); solo alinea la imagen antes de que arranque zinit.
-- **Cuenta `dev` de SFTP para desarrollo (2026-10-27, aplicada en luna sin commit; revisa
-  el usuario)**: en `routex-image-dev.bb`, si `local.conf` define `ROUTEX_DEV_SSH_KEY` (clave
+- **Cuenta `dev` de SFTP para desarrollo (2026-10-27, aplicada en luna; revisada y probada
+  por el usuario, commit pendiente)**: en `routex-image-dev.bb`, si `local.conf` define `ROUTEX_DEV_SSH_KEY` (clave
   pública; comentada en la plantilla), `extrausers` crea `dev` (`useradd -o -u 0 -g 0 -d
   /home/dev -m -s /bin/sh -p '*'`) y un postproceso `routex_dev_ssh_key` escribe su
   `authorized_keys`; sin la clave la imagen no cambia. `bitbake -p` limpio y expansión vista
-  con `bitbake -e`, con y sin clave; falta construirla y probar `sftp dev@<ip>`. Hace falta
+  con `bitbake -e`, con y sin clave. Hace falta
   porque dropbear lanza el subsistema SFTP (`/usr/libexec/sftp-server`, de
   `openssh-sftp-server`) con la shell de la cuenta y `console` no admite `-c`: solo una cuenta
   con `/bin/sh` puede usar SFTP. `netmng users` no la toca (fuera de 2000-2999). El
