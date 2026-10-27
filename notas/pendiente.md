@@ -18,7 +18,7 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
   `pam_noxrepair`; `c12368b`..`8cd7b8c`), **todo probado en placa** (2026-10-27), con
   `provision done` comprobando UNESA y MAC y el arranque arreglado (`usrn_init` tras
   `parameters init`). Cuenta `dev` de SFTP en `routex-image-dev` (`701d1c4`). Para cerrar:
-  abrir y fusionar la PR y detalles (lista en "Para cerrar" de la nota). **No esperan a la B4J** (se aprovisiona a mano mientras) **ni a
+  fusionar la PR #27 y detalles (lista en "Para cerrar" de la nota). **No esperan a la B4J** (se aprovisiona a mano mientras) **ni a
   la herramienta de firma**; `reopen` no borra el `admin_hash`.
 - **Herramienta de firma del desafío-respuesta** (sale del hilo 1, hilo propio sin empezar):
   firma el reto `noxrepair-v1 <serie> <nonce>` con la privada de reparación Ed25519; dónde se
