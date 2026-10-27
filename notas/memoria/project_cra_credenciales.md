@@ -1,14 +1,14 @@
 ---
 name: project-cra-credenciales
-description: CRA hilo 1 (Anexo I parte I b, d, j) — sin credenciales comunes ni accesos de depuración: imagen de producción sin debug-tweaks (Yocto aplicado), cuentas en UCI con shadow generado y acceso de producción (repair, provision, pam_noxrepair) en la rama usuarios-uci; probado en placa; faltan upgradefw con el registry en 0600, UNESA y MAC en provision done y la PR
+description: CRA hilo 1 (Anexo I parte I b, d, j) — sin credenciales comunes ni accesos de depuración: imagen de producción sin debug-tweaks (Yocto aplicado), cuentas en UCI con shadow generado y acceso de producción (repair, provision, pam_noxrepair) en la rama usuarios-uci; todo probado en placa; solo falta la PR
 metadata:
   type: project
 ---
 
 **Estado (2026-10-27): en cierre.** Yocto aplicado y probado. Apps completas en la rama
 `usuarios-uci` (7 commits sobre `main`: `c12368b`, `9af4a68`, `91750ac`, `852f344`,
-`4e12889`, `d5ffbdd`, `868cb2f`), **sin PR abierta**; **probadas en placa** el 2026-10-26/27
-salvo que `upgradefw` deje el `registry` en 0600 (para más adelante).
+`4e12889`, `d5ffbdd`, `868cb2f`, `8cd7b8c`), **sin PR abierta**; **todo probado en placa**
+(2026-10-26/27).
 Lo que se ramificó tiene nota propia: fases 2 a 6 del modelo de cuentas en
 [[project-cra-roles]]; hora sin RTC en [[project-cra-hora]]; hilo 5 (u-boot, JTAG, SCIF) en
 [[project-cra-arranque]]; hilo 6 (web con sesiones, `remote`, XML, `cry`, R.190) en
@@ -25,24 +25,15 @@ B4J no esté, producción aprovisiona a mano (SSH como `repair`, `uci` sobre el 
 `provision done`); la herramienta de firma del desafío-respuesta, y dónde se guarda la privada
 de reparación (YubiKey/HSM o máquina sin red, con registro de quién pide), van a otro hilo.
 
-1. **Prueba**: `upgradefw` deja el `registry` en 0600 (la prepara el usuario, 2026-10-27).
-2. **`provision done` comprueba también el UNESA y las MAC** (decidido 2026-10-27; lo programa
-   el usuario): UNESA distinto del de relleno (`XAGW99922000000001MO`) y tantas MAC como
-   `pshmem->sys.hw.eths` (0, 1 o 2), cada una válida y distinta del relleno
-   (`B4:37:D1:E0:00:0N`). Leer con `wuci_get` directo, porque `registry_mac()` y
-   `registry_unesa()` devuelven el relleno si falta la clave. Además, **`registry_unesa()` lee
-   `SEEK_REG_HWID` en vez de `SEEK_REG_UNESA`** (los traps llevan el HWID como número de serie
-   UNESA): corregirlo.
-3. **PR** de `usuarios-uci` (https://github.com/froca2/routex-rz-apps/pull/new/usuarios-uci) y
+1. **PR** de `usuarios-uci` (https://github.com/froca2/routex-rz-apps/pull/new/usuarios-uci) y
    fusión.
-4. Detalles: ayuda Markdown de la página de usuarios; opciones
+2. Detalles: ayuda Markdown de la página de usuarios; opciones
    `no-port-forwarding,no-agent-forwarding,no-X11-forwarding` delante de la clave de
    `repair` (hoy se copia tal cual; `from=` descartado: la red de producción no es fija,
-   usuario 2026-10-26); push de meta-noxium `6548876`/`47f0f4a` y de la cuenta `dev` (revisada
-   y probada por el usuario; commit pendiente porque luna está en mantenimiento) y reconstruir
-   la imagen; comprobar si `wuci_get` admite `ssh@ssh[0].port` y `ssh@ssh[0].password_disable`
-   sin el punto, como los lee `init_sshd.c` (si no, el puerto y `password_disable` se
-   ignoran); `routex-image-minimal.bb` usa `packagegroup-msrz-*`, que ya no existen.
+   usuario 2026-10-26); comprobar si `wuci_get` admite `ssh@ssh[0].port` y
+   `ssh@ssh[0].password_disable` sin el punto, como los lee `init_sshd.c` (si no, el puerto y
+   `password_disable` se ignoran); `routex-image-minimal.bb` usa `packagegroup-msrz-*`, que ya
+   no existen.
 
 ## Decisiones
 
@@ -76,6 +67,9 @@ de reparación (YubiKey/HSM o máquina sin red, con registro de quién pide), va
   fijar `off`).
 - **`provision reopen` no borra el `admin_hash`** (usuario, 2026-10-27): borrarlo es opcional
   (queda el TODO comentado en `provision_reopen`).
+- **Las actualizaciones no tocan `/usr/local/parameters`** (usuario, 2026-10-27): se respeta
+  lo que había. Solo en casos especiales y a propósito se incluye algún fichero de ahí; la
+  documentación de producción dirá que si se toca el `registry` debe conservar el 0600.
 - **Acceso de producción**: mientras el equipo no está aprovisionado, `repair` entra por SSH
   con una clave pública de producción que trae la imagen; la B4J escribe el `registry` y el
   OEM y termina con `provision done`. Desde ahí la clave deja de valer; la vuelta a fábrica no
@@ -104,12 +98,12 @@ de reparación (YubiKey/HSM o máquina sin red, con registro de quién pide), va
   (`BAD_RECOMMENDATIONS`), tras quitar DES de SNMPv3 (PR #24) y DMVPN entero (PR #25), ambas
   fusionadas y probadas. `pppd` 2.5.0 y strongSwan 5.9.14 siguen con el proveedor por defecto;
   la prueba de PPP con CHAP e IPsec la hacía Nacho.
-- **`6548876` y `47f0f4a` (2026-10-26, push del usuario pendiente)**: `dropbear.default`
+- **`6548876` y `47f0f4a` (2026-10-26, con push)**: `dropbear.default`
   propio con `-g` y sin `-w`, porque dropbear aplica `-w` y `-g` por **uid** y `repair` es uid
   0. Efecto pequeño: `zinit` (`init_sshd.c`) ya reescribe `/etc/default/dropbear` con `-g` (y
   `-s` si `ssh.password_disable=on`); solo alinea la imagen antes de que arranque zinit.
-- **Cuenta `dev` de SFTP para desarrollo (2026-10-27, aplicada en luna; revisada y probada
-  por el usuario, commit pendiente)**: en `routex-image-dev.bb`, si `local.conf` define `ROUTEX_DEV_SSH_KEY` (clave
+- **Cuenta `dev` de SFTP para desarrollo (`701d1c4`, 2026-10-27; revisada, probada y con
+  push del usuario)**: en `routex-image-dev.bb`, si `local.conf` define `ROUTEX_DEV_SSH_KEY` (clave
   pública; comentada en la plantilla), `extrausers` crea `dev` (`useradd -o -u 0 -g 0 -d
   /home/dev -m -s /bin/sh -p '*'`) y un postproceso `routex_dev_ssh_key` escribe su
   `authorized_keys`; sin la clave la imagen no cambia. `bitbake -p` limpio y expansión vista
@@ -174,7 +168,10 @@ local borra su fichero de pila en `method_init` y desaparece `auth_default`.
   cambia); aprovisionado la borra (y la copia `-`) y deja el `registry` en 0600.
 - `misc/source/provision.c`: `status` (`provisioned`, o `not provisioned:` con lo que falta o
   `ready`; sin permiso, `cannot read registry`); `done` (root; número de serie distinto de
-  `LB2-XXX` y `admin_hash` `$…`; escribe primero `provisioned='yes'` y lo relee, `chmod 0600`,
+  `LB2-XXX`, UNESA distinto de `XAGW99922000000001MO`, tantas MAC como `sys.hw.eths` (0-2)
+  válidas, no multicast, no ceros, distintas entre sí y de las de relleno `B4:37:D1:E0:00:00`
+  y `:01`, leídas con `wuci_get` porque `registry_mac()`/`registry_unesa()` devuelven el
+  relleno si falta la clave (`8cd7b8c`), y `admin_hash` `$…`; escribe primero `provisioned='yes'` y lo relee, `chmod 0600`,
   `netmng users restart`, `fsync`); `reopen <serie>` (RMA: vuelve a `provisioned='no'` y
   `netmng users` repone la clave de producción, común a todos; solo root con el terminal de
   control en `/dev/ttySC0`, mirado con el `tty_nr` de `/proc/self/stat` contra el `st_rdev`
@@ -195,6 +192,12 @@ local borra su fichero de pila en `method_init` y desaparece `auth_default`.
   `/dev/tty` devuelve `/dev/tty`. Pasa a `tty_nr` (`868cb2f`).
 - `root:*` fallaba en la imagen `-dev`: normal, allí root lleva `ROUTEX_DEV_ROOT_HASH`. La
   sesión web sigue al cerrar el navegador: es HTTP Basic, al hilo 6.
+- **Arranque (2026-10-27)**: `zinit` llamaba a `usrn_init()` (`netmng users start`) en
+  `z_init()`, antes de `parameters init`; sin running, `netmng users` dejaba solo `routex` y
+  **borraba las demás cuentas y sus `/home`**. Fallo de `c12368b` (antes `usrn.sh` no
+  dependía de la configuración). Pasa a `z_init_daemons()` tras `parameters init`; en modo
+  test no se llama (`8cd7b8c`, Claude). De paso, `registry_unesa()` leía `SEEK_REG_HWID` en
+  vez de `SEEK_REG_UNESA` (los traps llevaban el HWID).
 - El hash de `routex` lo genera la B4J; en la prueba se copió del `shadow` de un usuario
   creado con `mod_users`, y entra con la contraseña de ese usuario.
 
@@ -211,8 +214,9 @@ estación) y de que nada salga de fábrica sin `provision done`.
 
 **Hechas (2026-10-26/27, usuario), OK**: `routex` con el hash del `registry`; Add User y Add
 User Key en la web; el reto lleva el número de serie real (`1022000001`); con `repair off` no
-se ofrece reto y con `on` el reto firmado entra; `provision reopen 1022000001` desde `ttySC0`.
-**Pendiente**: `upgradefw` deja el `registry` en 0600. Lista completa:
+se ofrece reto y con `on` el reto firmado entra; `provision reopen 1022000001` desde `ttySC0`;
+`upgradefw` conserva el 0600 del `registry`; `provision done` con UNESA y MAC; el arranque crea
+todas las cuentas de `startup.xml`; cuenta `dev` por SFTP. Lista completa:
 
 - Primer arranque: `root:*`; `routex` entra con el hash del `registry`; sin
   `/home/root/.ssh/authorized_keys`; `repair` detrás de root; `login root` en `ttySC0`, `ssh

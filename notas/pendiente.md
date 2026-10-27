@@ -13,14 +13,12 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
 - **Ocho hilos propuestos** en la nota. El primero: credenciales por defecto y accesos de
   depuración.
 - **Hilo 1, credenciales y depuración** (`memoria/project_cra_credenciales.md`): **en
-  cierre**. Yocto aplicado y probado (`30a4f2c`, `9c2b808`; `6548876`/`47f0f4a` con push
-  pendiente). Apps completas en `usuarios-uci` (cuentas en UCI, `repair`, `provision`,
-  `pam_noxrepair`; `c12368b`..`868cb2f`), **probadas en placa** (2026-10-27) salvo que
-  `upgradefw` deje el `registry` en 0600 (en prueba). Cuenta `dev` de SFTP en
-  `routex-image-dev` revisada y probada; commit pendiente (luna en mantenimiento). Para
-  cerrar: `provision done` comprobando UNESA y 0-2 MAC según `sys.hw.eths` (usuario; y
-  corregir `registry_unesa()`, que lee el HWID), abrir y fusionar la PR y detalles (lista en
-  "Para cerrar" de la nota). **No esperan a la B4J** (se aprovisiona a mano mientras) **ni a
+  cierre**. Yocto aplicado y probado (`30a4f2c`, `9c2b808`; `6548876`, `47f0f4a` y `701d1c4`,
+  con push). Apps completas en `usuarios-uci` (cuentas en UCI, `repair`, `provision`,
+  `pam_noxrepair`; `c12368b`..`8cd7b8c`), **todo probado en placa** (2026-10-27), con
+  `provision done` comprobando UNESA y MAC y el arranque arreglado (`usrn_init` tras
+  `parameters init`). Cuenta `dev` de SFTP en `routex-image-dev` (`701d1c4`). Para cerrar:
+  abrir y fusionar la PR y detalles (lista en "Para cerrar" de la nota). **No esperan a la B4J** (se aprovisiona a mano mientras) **ni a
   la herramienta de firma**; `reopen` no borra el `admin_hash`.
 - **Herramienta de firma del desafío-respuesta** (sale del hilo 1, hilo propio sin empezar):
   firma el reto `noxrepair-v1 <serie> <nonce>` con la privada de reparación Ed25519; dónde se
