@@ -1,21 +1,23 @@
 ---
 name: project-cra-sbom
-description: CRA hilo 2, SBOM y CVE (letra a; R.182, R.188) — punto de partida del 2026-10-27 (cve-check sin activar, 2839 CVE sin parchear, 2742 del kernel por falta de exclusiones; SPDX 2.2 ya en cada imagen, apps fuera del SBOM) y plan en 6 pasos; paso 1 (cve-check en cada build) hecho en meta-noxium c3c7fe9; paso 2 medido: el kernel tiene 1917 CVE reales sin parchear (412 con CVSS ≥ 7), unos 415 tras subir a CIP 6.12.112-cip33
+description: CRA hilo 2, SBOM y CVE (letra a; R.182, R.188) — punto de partida del 2026-10-27 (cve-check sin activar, 2839 CVE sin parchear, 2742 del kernel por falta de exclusiones; SPDX 2.2 ya en cada imagen, apps fuera del SBOM) y plan en 6 pasos; paso 1 (cve-check en cada build) hecho en meta-noxium c3c7fe9; paso 2 medido: el kernel tiene 1917 CVE reales sin parchear (412 con CVSS ≥ 7), unos 415 tras subir a CIP 6.12.112-cip33; paso 3 hecho (capas en scarthgap-2026-10): fuera del kernel de 76 a 40 sin parchear (openssl, libxml2 y rsyslog a 0)
 metadata:
   type: project
 ---
 
 **Estado (2026-10-28): punto de partida medido; paso 1 hecho (`c3c7fe9`); paso 2 medido
-(1917 CVE reales en el kernel) y `SPDX_INCLUDE_COMPILED_SOURCES` aplicado en `routex.conf`,
-sin commit.** Hilo 2
+(1917 CVE reales en el kernel) y `SPDX_INCLUDE_COMPILED_SOURCES` aplicado en `routex.conf`;
+paso 3 hecho (capas en `scarthgap-2026-10`, fuera del kernel de 76 a 40). En meta-noxium,
+sin commit: `routex.conf` (paso 2) y la retirada del pseudo propio (paso 3).** Hilo 2
 de [[project-cra]] (letra a del Anexo I: sin vulnerabilidades explotables conocidas).
 Requisitos: R.182 (procedimientos de endurecimiento entregables) y R.188 (nada obsoleto al
 suministrar).
 
 ## Lo que hay
 
-- poky `yocto-5.0.20-106` (rama `scarthgap-2026-09`), **139 commits por detrás de
-  `origin/scarthgap`** (`yocto-5.0.20-245`, mirado el 2026-10-27). Trae `cve-check.bbclass`,
+- poky `yocto-5.0.20-106` (rama `scarthgap-2026-09`), 139 commits por detrás de
+  `origin/scarthgap` el 2026-10-27; **al día desde el 2026-10-28** (`yocto-5.0.21-78`, rama
+  `scarthgap-2026-10`, ver "Paso 3"). Trae `cve-check.bbclass`,
   `vex.bbclass`, `create-spdx-2.2`/`3.0` y `scripts/contrib/improve_kernel_cve_report.py`.
 - **SBOM**: `poky.conf` ya hereda `create-spdx` (SPDX 2.2): cada imagen deja
   `*.spdx.tar.zst` en `deploy/images/routex-w5/` (1543 documentos en `routex-image`).
@@ -66,7 +68,9 @@ binutils, gnutls y expat también salen, pero solo se usan para compilar.
    quedan.
 3. El script de poky 5.0.20 lee SPDX 2.2, pero **falla con el `.json` de cve-check de
    scarthgap** (`KeyError: 'detail'`: ese formato no trae `issue[].detail`). Apaño sin
-   tocar poky: copia del informe con `detail = ""` en cada issue. Quizá lo arregle el paso 3.
+   tocar poky: copia del informe con `detail = ""` en cada issue. poky `6a0c63f249`
+   ("validate that cve details field exists", ya en `scarthgap-2026-10`) debería quitar el
+   apaño: sin comprobar.
 4. `python3 poky/scripts/contrib/improve_kernel_cve_report.py --spdx <recipe-linux-renesas.spdx.json>
    --datadir ../vulns --old-cve-report <copia del .json de la imagen> --new-cve-report <salida>`.
    La versión la toma del informe (`6.12.43-cip7+git` → 6.12.43, como un 6.12.43 sin los
@@ -93,6 +97,42 @@ binutils, gnutls y expat también salen, pero solo se usan para compilar.
 - De paso: el kernel lleva `CONFIG_BTRFS_FS=y`, superficie innecesaria en un router; reducir
   el defconfig en la fase B baja también la cifra.
 
+## Paso 3: capas al día (2026-10-28)
+
+poky, meta-openembedded y meta-arm en la rama nueva `scarthgap-2026-10` (detalle y vuelta atrás
+en [[project-yocto-layer-cherry-pick]]); de paso, fuera el pseudo 1.9.3 propio de
+meta-noxium. `routex-image` construida limpia; informe
+`routex-image-routex-w5.rootfs-20261028145008.json`. Comparado con
+`/tmp/claude-cvecmp.py` de luna (sin parchear por receta del rootfs, sin kernel ni `-native`)
+contra la medición del 27-10 y contra la de `routex-image-dev` del 28-10 (capas viejas, misma
+base NVD): las dos dan lo mismo, así que **todo lo que baja es por las capas, no por la NVD**.
+
+| Receta | Versión | Sin parchear antes → después | CVSS ≥ 7 antes → después |
+|---|---|---|---|
+| curl | 8.7.1 | 16 → **9** | 13 → 7 |
+| openssh | 9.6p1 | 15 → **9** | 0 → 0 |
+| openssl | 3.5.8 → 3.5.9 | 13 → **0** | 4 → 0 |
+| strongswan | 5.9.14 | 10 → 10 | 3 → 3 |
+| libxml2 | 2.12.10 | 8 → **0** | 1 → 0 |
+| libpcre2 | 10.43 | 5 → 5 | 1 → 1 |
+| glibc | 2.39 | 4 → **3** | 2 → 2 |
+| tar | 1.35 | 2 → 2 | 0 → 0 |
+| busybox | 1.36.1 | 1 → 1 | 1 → 1 |
+| python3 | 3.12.14 → 3.12.15 | 1 → 1 | 0 → 0 |
+| rsyslog | 8.2402.0 | 1 → **0** | 1 → 0 |
+| **Total del rootfs** | | **76 → 40** | **26 → 14** |
+| u-boot (fuera del rootfs) | 2024.07 | 11 → 11 | 9 → 9 |
+| TF-A (fuera del rootfs) | 2.10 | 1 → 1 | 0 → 0 |
+| linux-renesas (NVD sin filtrar) | 6.12.43-cip7 | 2742 → 2742 | — |
+
+- Bajan: curl 7 (CVE-2026-8286, -13608 parcheados; -8458, -8924, -9547, -12064, -82209 con
+  `CVE_STATUS`), openssh 6 (3 parches, 3 `CVE_STATUS`), openssl 13 (3.5.9), libxml2 8, glibc 1
+  (CVE-2026-6238) y rsyslog 1 (CVE-2026-19654).
+- Quedan en curl 9, 7 de CVSS ≥ 7: CVE-2026-11856 y -19931 (9.8), -18924 y -8927 (9.1),
+  -80230, -80231 y -8932 (7.5). Siguen siendo lo primero del triaje (paso 4).
+- u-boot y TF-A no están en el `.json` de la imagen (no van en el rootfs), solo en
+  `log/cve/cve-summary.json`: el informe por release (paso 6) tiene que sumarlos.
+
 ## Plan (propuesto 2026-10-27)
 
 1. **`cve-check` en cada build — hecho (meta-noxium `c3c7fe9`, 2026-10-28)**: en
@@ -107,8 +147,8 @@ binutils, gnutls y expat también salen, pero solo se usan para compilar.
    = "1"` en `routex.conf` (aplicado en luna con el visto bueno del usuario, **falta el
    commit desde `sdk 7`**), clon de `vulns.git` e `improve_kernel_cve_report.py`. Método y
    cifras en "Kernel: cifra real". El arreglo de fondo es la fase B (hilo 3), al último CIP 6.12.
-3. **poky al día** con `origin/scarthgap` (los 139 commits; ver
-   [[project-yocto-layer-cherry-pick]]) y volver a medir.
+3. **Capas al día — hecho (2026-10-28)**: rama `scarthgap-2026-10`; fuera del kernel, de 76
+   a 40 sin parchear (ver "Paso 3"). Falta probar la imagen en placa.
 4. **Triaje** de lo que quede, por este orden: curl, openssl, strongswan, u-boot, glibc,
    libxml2, busybox, rsyslog. Para cada CVE, una de tres: subir o parchear en
    `meta-upgrades-scarthgap`; `CVE_STATUS` con motivo (sale como VEX); o quitar el paquete

@@ -1,6 +1,6 @@
 ---
 name: project-yocto-layer-cherry-pick
-description: "Estado de las capas Yocto de routex-rz6 — fase A de actualización a la punta de scarthgap hecha en ramas scarthgap-2026-09 (tmp como rollback); fase B (meta-renesas, kernel) pendiente"
+description: "Estado de las capas Yocto de routex-rz6 — fase A hecha en ramas scarthgap-2026-09 (tmp como rollback); puesta al día del 2026-10-28 en scarthgap-2026-10 (yocto-5.0.21-78); fase B (meta-renesas, kernel) pendiente"
 metadata: 
   node_type: memory
   type: project
@@ -20,6 +20,18 @@ dos fases por riesgo:
   ca-certificates de 2021 a 2026, y los commits de net-snmp antes cherry-pickeados.
   Build limpio (1 warning) y rutado correcto en placa. En `local.conf` se quitó
   `tools-profile` (lttng inútil sin CONFIG_TRACEPOINTS) y se añadió `rm_work`.
+- **Puesta al día del 2026-10-28 (CRA hilo 2, paso 3; ver [[project-cra-sbom]])**: rama nueva
+  **`scarthgap-2026-10`** desde `origin/scarthgap` en las tres (`git switch -c scarthgap-2026-10
+  --track origin/scarthgap`): poky `b6ae714a1d` (`yocto-5.0.21-78`, 139 commits), meta-oe
+  `2db6aece32` (59), meta-arm sin cambios. Avance rápido: `scarthgap-2026-09` no llevaba nada
+  propio. **Vuelta atrás: `git switch scarthgap-2026-09`** (y `tmp` sigue). Trae gcc 13.5
+  (recompila todo), openssl 3.5.9, python3 3.12.15, expat 2.8.3 y parches de CVE. De paso se
+  quitó de meta-noxium el `pseudo_git.bb` 1.9.3+git de `meta-upgrades-scarthgap` y el
+  `PREFERRED_VERSION_pseudo` de `routex-image.bb`: con prioridad 15 tapaba al pseudo de poky
+  (1.9.8 en la fase A, ahora 1.9.11). `bitbake -p` y `routex-image` limpios (solo el aviso
+  de clixon por TMPDIR, que ya estaba); **sin probar en placa**. Para la próxima: mientras
+  las ramas no lleven commits propios, basta `switch -c scarthgap-AAAA-MM --track
+  origin/scarthgap`.
 - **Fase B — pendiente**: meta-renesas (`origin/scarthgap/rz`, 128 commits por detrás) sube el
   kernel 6.12.43-cip7 → 6.12.59-cip14. Hacerla aparte, con revalidación de hardware (GPIO,
   pinctrl, switch DSA, módem USB, SFP).

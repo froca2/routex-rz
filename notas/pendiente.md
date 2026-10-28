@@ -28,8 +28,13 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
   y procedimiento (R.182, R.188). Paso 1 hecho (meta-noxium `c3c7fe9`). Paso 2 medido
   (2026-10-28): el kernel tiene **1917 CVE reales** sin parchear (412 con CVSS ≥ 7), no
   falsos positivos; con CIP `v6.12.112-cip33` quedarían unos 415, así que la fase B es lo
-  urgente. `SPDX_INCLUDE_COMPILED_SOURCES` aplicado en `routex.conf` en luna: **falta el
-  commit desde `sdk 7`**.
+  urgente. Paso 3 hecho (2026-10-28): poky, meta-oe y meta-arm en `scarthgap-2026-10`
+  (`scarthgap-2026-09` y `tmp` de vuelta atrás) y pseudo propio fuera de meta-noxium;
+  fuera del kernel, de 76 a 40 CVE sin parchear (openssl, libxml2 y rsyslog a 0; curl 9).
+  **Falta**: probar la imagen en placa, y el commit desde `sdk 7` en meta-noxium de
+  `routex.conf` (`SPDX_INCLUDE_COMPILED_SOURCES`) y de la retirada del pseudo
+  (`routex-image.bb` y `meta-upgrades-scarthgap/recipes-devtools/pseudo/`, ya en el índice
+  con `git rm`). Siguiente: paso 4, triaje (curl primero).
 - **Herramienta de firma del desafío-respuesta** (sale del hilo 1, hilo propio sin empezar):
   firma el reto `noxrepair-v1 <serie> <nonce>` con la privada de reparación Ed25519; dónde se
   guarda (YubiKey/HSM o máquina sin red) y registro de quién pide.

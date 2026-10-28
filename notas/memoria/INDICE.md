@@ -3,7 +3,7 @@
 - [Apps en GitHub](project_apps_github.md) — repo privado froca2/routex-rz-apps; clones en VM y luna; .gitignore sin *.d; claves SSH
 - [shmem volatile cast](feedback_shmem_volatile_cast.md) — pshmem is volatile; cast (void *) before passing its addresses to libc calls (inet_ntop, memcpy...)
 - [WAN iface naming direction](project_wan_iface_naming_direction.md) — nombres WAN reales vía shmem; renombrado y NXSET_RENAME_WAN eliminados del todo
-- [Capas Yocto](project_yocto_layer_cherry_pick.md) — fase A: poky/meta-oe/meta-arm en rama scarthgap-2026-09 (tmp = rollback); fase B (kernel meta-renesas) pendiente
+- [Capas Yocto](project_yocto_layer_cherry_pick.md) — poky/meta-oe/meta-arm en rama scarthgap-2026-10 desde el 2026-10-28 (scarthgap-2026-09 y tmp = rollback); fase B (kernel meta-renesas) pendiente
 - [Macro STRNCPY](feedback_strncpy_macro.md) — usar STRNCPY(dst,src) en vez de fun_strncpy con sizeof escrito a mano
 - [Idioma en el código](feedback_idioma_codigo.md) — comentarios en castellano sin acentos; logs, ayuda y mensajes al usuario en inglés
 - [Ficheros CRLF](feedback_crlf_files.md) — puede haber ficheros CRLF; sed con $ falla en silencio y Python en modo texto los pasa a LF: editar con newline='' o en binario y mirar el --stat
@@ -27,7 +27,7 @@
 - [CIDR en vez de IP + máscara](feedback_cidr.md) — preferencia del usuario, también en lo guardado (option ip con prefijo); paquete a paquete, completo cada uno; hecho VLAN (PR #22) y network/LAN (PR #23, probado en placa); faltan WAN Ethernet y DMVPN
 - [CRA](project_cra.md) — W5 como router clase I desde 2027; Anexo I parte I con inventario técnico (2026-10-19): sin arranque seguro, debug-tweaks, actualización con clave simétrica común; 8 hilos propuestos
 - [CRA: credenciales y depuración](project_cra_credenciales.md) — hilo 1 (b, d, j), CERRADO 2026-10-27: imagen de producción sin debug-tweaks aplicada; cuentas en UCI, repair, provision y pam_noxrepair fusionados (PR #27) y probados en placa; solo detalles menores; cuenta dev de SFTP en -dev
-- [CRA: SBOM y CVE](project_cra_sbom.md) — hilo 2 (a; R.182, R.188): SPDX 2.2 ya en cada imagen, apps sin SBOM; cve-check medido el 2026-10-27 (2839 sin parchear, 2742 del kernel); plan en 6 pasos; paso 1 hecho (cve-check en cada build, c3c7fe9); paso 2: kernel con 1917 CVE reales (412 CVSS ≥ 7), unos 415 tras CIP 6.12.112-cip33: fase B urgente
+- [CRA: SBOM y CVE](project_cra_sbom.md) — hilo 2 (a; R.182, R.188): SPDX 2.2 ya en cada imagen, apps sin SBOM; cve-check medido el 2026-10-27 (2839 sin parchear, 2742 del kernel); plan en 6 pasos; paso 1 hecho (cve-check en cada build, c3c7fe9); paso 2: kernel con 1917 CVE reales (412 CVSS ≥ 7), unos 415 tras CIP 6.12.112-cip33: fase B urgente; paso 3: capas al día, fuera del kernel de 76 a 40 sin parchear
 - [CRA: roles y política](project_cra_roles.md) — fases 2-6 del modelo de cuentas (salen del hilo 1): roles en consola y web, R.156-158, rol del AAA por PAM, support con su, SNMPv3 por rol; sin empezar
 - [CRA: hora sin RTC](project_cra_hora.md) — marcas de hora fiable en la shmem; caducidades y support con hora no fiable; guardar la hora cada hora; hora del navegador endurecida; RTC en el hardware definitivo
 - [CRA: arranque seguro](project_cra_arranque.md) — hilo 5: u-boot interrumpible y diff 6 propuesto, JTAG bloqueado en OTP, descarga por SCIF; necesita U15

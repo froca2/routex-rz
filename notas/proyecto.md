@@ -32,9 +32,9 @@ Raíz: **`/nox/yocto-routex-rz6`**
 
 ```
 /nox/yocto-routex-rz6
-├── poky/                 rama scarthgap-2026-09   (cbd62bb2a9)
-├── meta-openembedded/    rama scarthgap-2026-09   (b5874ea07d)
-├── meta-arm/             rama scarthgap-2026-09   (0a4b911d)
+├── poky/                 rama scarthgap-2026-10   (b6ae714a1d)
+├── meta-openembedded/    rama scarthgap-2026-10   (2db6aece32)
+├── meta-arm/             rama scarthgap-2026-10   (0a4b911d)
 ├── meta-renesas/         rama tmp                 (c35fce83)  <- sin actualizar aún
 ├── meta-noxium/          rama main                (1626456)   <- capa propia, git en luna
 ├── build/                conf + tmp + downloads + sstate
@@ -47,10 +47,11 @@ Raíz: **`/nox/yocto-routex-rz6`**
 `meta-arm/{meta-arm-toolchain,meta-arm}`, `meta-renesas/{meta-rz-bsp,meta-rz-distro}`,
 `meta-noxium/{meta-upgrades-scarthgap,meta-routex}` y `build/workspace` (devtool).
 
-**Importante sobre las ramas**: `scarthgap-2026-09` es una rama local creada desde la punta de
-`origin/scarthgap` (actualización completa hecha el 2026-09-22/23, ver `trabajo-hecho.md`).
-La rama local **`tmp` se conserva intacta en poky, meta-openembedded y meta-arm como vuelta
-atrás**: `git switch tmp` en las tres devuelve el árbol al estado anterior. `meta-renesas`
+**Importante sobre las ramas**: `scarthgap-2026-10` es una rama local que sigue a
+`origin/scarthgap` (creada el 2026-10-28 desde su punta, `yocto-5.0.21-78`; ver
+`memoria/project_yocto_layer_cherry_pick.md`). Vueltas atrás, intactas en poky,
+meta-openembedded y meta-arm: **`scarthgap-2026-09`** (la del 2026-09-22/23, ver
+`trabajo-hecho.md`) y, antes, **`tmp`**: `git switch <rama>` en las tres. `meta-renesas`
 sigue en `tmp` a propósito (el kernel no se ha subido todavía).
 
 ### meta-noxium
@@ -60,7 +61,7 @@ Dos capas:
 - **`meta-noxium/meta-routex`** — la capa del producto:
   - `recipes-core/images/routex-image.bb` — **la imagen**; `inherit core-image`, mete
     `packagegroup-nox-{base,bringup,core,apps,web}`, añade `ssh-server-dropbear`, deja solo
-    el idioma `en_US.UTF-8` y fija `PREFERRED_VERSION_pseudo ?= "1.9.3"`.
+    el idioma `en_US.UTF-8`. (Hasta el 2026-10-28 fijaba `PREFERRED_VERSION_pseudo ?= "1.9.3"`.)
     También existe `routex-image-minimal.bb`.
   - `recipes-core/packagegroups/packagegroup-nox-*.bb` — qué paquetes de terceros entran.
     `frr` está en `packagegroup-nox-core.bb`; `libqmi`, `net-snmp`, `strongswan`, `kea`,
@@ -72,7 +73,8 @@ Dos capas:
 - **`meta-noxium/meta-upgrades-scarthgap`** — recetas más nuevas que las de scarthgap, para
   no tocar las capas de terceros: `inadyn_2.12.0.bb`, `cligen_7.8.0.bb`, `clixon_7.8.0.bb`,
   `haserl_0.9.36.bb`, `uci_1.0+gitX.bb`, `pam-radius_2.0.0+gitX.bb`,
-  `pam-tacplus_1.6.1+gitX.bb`, `pseudo_git.bb` (+ sus parches en los subdirectorios `files/`).
+  `pam-tacplus_1.6.1+gitX.bb` (+ sus parches en los subdirectorios `files/`). El
+  `pseudo_git.bb` 1.9.3+git propio se quitó el 2026-10-28: tapaba al de poky (1.9.11).
 
 ### local.conf (`/nox/yocto-routex-rz6/build/conf/local.conf`)
 
