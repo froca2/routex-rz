@@ -1,11 +1,13 @@
 ---
 name: project-cra-sbom
-description: CRA hilo 2, SBOM y CVE (letra a; R.182, R.188) — punto de partida del 2026-10-27 (cve-check sin activar, 2839 CVE sin parchear, 2742 del kernel por falta de exclusiones; SPDX 2.2 ya en cada imagen, apps fuera del SBOM) y plan en 6 pasos; paso 1 (cve-check en cada build) hecho en meta-noxium c3c7fe9
+description: CRA hilo 2, SBOM y CVE (letra a; R.182, R.188) — punto de partida del 2026-10-27 (cve-check sin activar, 2839 CVE sin parchear, 2742 del kernel por falta de exclusiones; SPDX 2.2 ya en cada imagen, apps fuera del SBOM) y plan en 6 pasos; paso 1 (cve-check en cada build) hecho en meta-noxium c3c7fe9; paso 2 medido: el kernel tiene 1917 CVE reales sin parchear (412 con CVSS ≥ 7), unos 415 tras subir a CIP 6.12.112-cip33
 metadata:
   type: project
 ---
 
-**Estado (2026-10-28): punto de partida medido; paso 1 hecho (`c3c7fe9`).** Hilo 2
+**Estado (2026-10-28): punto de partida medido; paso 1 hecho (`c3c7fe9`); paso 2 medido
+(1917 CVE reales en el kernel) y `SPDX_INCLUDE_COMPILED_SOURCES` aplicado en `routex.conf`,
+sin commit.** Hilo 2
 de [[project-cra]] (letra a del Anexo I: sin vulnerabilidades explotables conocidas).
 Requisitos: R.182 (procedimientos de endurecimiento entregables) y R.188 (nada obsoleto al
 suministrar).
@@ -38,7 +40,7 @@ producto:
 
 | Receta | Sin parchear | CVSS ≥ 7 | Notas |
 |---|---|---|---|
-| linux-renesas 6.12.43-cip7 | 2742 | 1388 | Casi todo falso positivo: la NVD compara por versión y `linux-renesas` no tiene el `cve-exclusion` de `linux-yocto` |
+| linux-renesas 6.12.43-cip7 | 2742 | 1388 | Sin filtrar: la NVD compara por versión y `linux-renesas` no tiene el `cve-exclusion` de `linux-yocto`. Filtrado: 1917 (ver "Kernel: cifra real") |
 | curl 8.7.1 (`libcurl4`) | 16 | 13 | 2026-11856 y 2026-19931 (9.8) |
 | openssh 9.6p1 | 15 | 0 | En la imagen solo `openssh-sftp-server`, `-sftp` y `-scp` |
 | openssl 3.5.8 | 13 | 4 | 2026-84782 (8.2) |
@@ -51,6 +53,46 @@ producto:
 
 binutils, gnutls y expat también salen, pero solo se usan para compilar.
 
+## Kernel: cifra real (paso 2, 2026-10-28)
+
+**Método** (en luna, como `noxium`):
+
+1. `vulns.git` de kernel.org clonado en `/nox/yocto-routex-rz6/vulns`, fuera de las capas
+   (`git pull` antes de cada medición; el 2026-10-28 estaba en `604accad56`).
+2. SPDX del kernel con los ficheros compilados (`SPDX_INCLUDE_COMPILED_SOURCES`, que fuerza
+   `SPDX_INCLUDE_SOURCES` solo para el kernel): `recipe-linux-renesas.spdx.json` en
+   `tmp/deploy/spdx/2.2/routex_w5/recipes/`, unos 21 MB, con 3152 `.c` compilados (los
+   mismos que `debugsources.list`). Solo se filtran `.c`/`.h`; Makefile, Kconfig, etc. se
+   quedan.
+3. El script de poky 5.0.20 lee SPDX 2.2, pero **falla con el `.json` de cve-check de
+   scarthgap** (`KeyError: 'detail'`: ese formato no trae `issue[].detail`). Apaño sin
+   tocar poky: copia del informe con `detail = ""` en cada issue. Quizá lo arregle el paso 3.
+4. `python3 poky/scripts/contrib/improve_kernel_cve_report.py --spdx <recipe-linux-renesas.spdx.json>
+   --datadir ../vulns --old-cve-report <copia del .json de la imagen> --new-cve-report <salida>`.
+   La versión la toma del informe (`6.12.43-cip7+git` → 6.12.43, como un 6.12.43 sin los
+   parches propios de CIP y Renesas).
+
+**Cifras** (imagen `routex-image-dev` del 2026-10-28):
+
+| | NVD sin filtrar | CNA del kernel sin SPDX | CNA + compilados |
+|---|---|---|---|
+| Sin parchear | 2742 | 7108 | **1917** |
+| Ignorados por no compilados | — | — | 5191 |
+
+- De los 2742 de la NVD: 1925 no compilados, 9 arreglados y **808 confirmados**. Se suman
+  **1109** que publica el CNA del kernel y la NVD no daba como sin parchear (casi todos sin
+  CVSS de la NVD), y 81 CVE antiguos que solo están en la NVD (1999-2018), para cerrar con
+  `CVE_STATUS` como hace el `cve-exclusion` de linux-yocto.
+- **CVSS ≥ 7: 412** (57 con ≥ 9), pero solo 809 de los 1917 tienen CVSS de la NVD.
+- 1728 se arreglan en un 6.12.y posterior; **1502 hasta 6.12.112**, que es el último CIP
+  (`v6.12.112-cip33`). Tras subir a él quedarían unos **415** (226 arreglados en 6.12.113-114,
+  aún no en CIP; 108 sin arreglo en 6.12.y; los 81 antiguos), con 46 de CVSS ≥ 7 conocido.
+- **Conclusión**: no eran falsos positivos en su mayoría. El filtro quita ruido, pero confirma
+  unos 1900 reales por ir 70 versiones estables por detrás: la **fase B (hilo 3) es lo más
+  urgente del hilo 2**, antes que el triaje de los paquetes de usuario.
+- De paso: el kernel lleva `CONFIG_BTRFS_FS=y`, superficie innecesaria en un router; reducir
+  el defconfig en la fase B baja también la cifra.
+
 ## Plan (propuesto 2026-10-27)
 
 1. **`cve-check` en cada build — hecho (meta-noxium `c3c7fe9`, 2026-10-28)**: en
@@ -61,10 +103,10 @@ binutils, gnutls y expat también salen, pero solo se usan para compilar.
    `routex-image-dev`. De paso, fuera los espacios duros (U+00A0) del sangrado de
    `LICENSE_FLAGS_ACCEPTED`. Falta: archivar el `.json` y el SBOM de cada release (paso 6);
    `vex` no hace falta por ahora.
-2. **Kernel aparte**: `SPDX_INCLUDE_COMPILED_SOURCES:pn-linux-renesas = "1"` (en scarthgap
-   también vale para SPDX 2.2), clon de `vulns.git` de kernel.org e
-   `improve_kernel_cve_report.py` para la cifra real. El arreglo de fondo es la fase B
-   (hilo 3), al último CIP 6.12.
+2. **Kernel aparte — medido (2026-10-28)**: `SPDX_INCLUDE_COMPILED_SOURCES:pn-linux-renesas
+   = "1"` en `routex.conf` (aplicado en luna con el visto bueno del usuario, **falta el
+   commit desde `sdk 7`**), clon de `vulns.git` e `improve_kernel_cve_report.py`. Método y
+   cifras en "Kernel: cifra real". El arreglo de fondo es la fase B (hilo 3), al último CIP 6.12.
 3. **poky al día** con `origin/scarthgap` (los 139 commits; ver
    [[project-yocto-layer-cherry-pick]]) y volver a medir.
 4. **Triaje** de lo que quede, por este orden: curl, openssl, strongswan, u-boot, glibc,

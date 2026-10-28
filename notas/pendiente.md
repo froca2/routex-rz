@@ -22,10 +22,14 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
   la B4J se aprovisiona a mano; `reopen` no borra el `admin_hash`.
 - **Hilo 2, SBOM y CVE** (`memoria/project_cra_sbom.md`): **empezado (2026-10-27)**.
   `cve-check` pasado una vez sin tocar la configuración: 2839 CVE sin parchear en 17 recetas
-  (2742 del kernel, casi todos falsos positivos); fuera del kernel, curl, openssl, strongswan,
+  (2742 del kernel sin filtrar); fuera del kernel, curl, openssl, strongswan,
   u-boot y glibc. SPDX 2.2 ya en cada imagen, pero las apps no tienen SBOM. Plan: `cve-check`
   en cada build, kernel con `vulns.git`, poky al día (139 commits), triaje, SBOM de las apps
-  y procedimiento (R.182, R.188). Paso 1 hecho (meta-noxium `c3c7fe9`).
+  y procedimiento (R.182, R.188). Paso 1 hecho (meta-noxium `c3c7fe9`). Paso 2 medido
+  (2026-10-28): el kernel tiene **1917 CVE reales** sin parchear (412 con CVSS ≥ 7), no
+  falsos positivos; con CIP `v6.12.112-cip33` quedarían unos 415, así que la fase B es lo
+  urgente. `SPDX_INCLUDE_COMPILED_SOURCES` aplicado en `routex.conf` en luna: **falta el
+  commit desde `sdk 7`**.
 - **Herramienta de firma del desafío-respuesta** (sale del hilo 1, hilo propio sin empezar):
   firma el reto `noxrepair-v1 <serie> <nonce>` con la privada de reparación Ed25519; dónde se
   guarda (YubiKey/HSM o máquina sin red) y registro de quién pide.
