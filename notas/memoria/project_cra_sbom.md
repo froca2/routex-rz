@@ -1,13 +1,14 @@
 ---
 name: project-cra-sbom
-description: CRA hilo 2, SBOM y CVE (letra a; R.182, R.188) — punto de partida del 2026-10-27 (cve-check sin activar, 2839 CVE sin parchear, 2742 del kernel por falta de exclusiones; SPDX 2.2 ya en cada imagen, apps fuera del SBOM) y plan en 6 pasos; paso 1 (cve-check en cada build) hecho en meta-noxium c3c7fe9; paso 2 medido: el kernel tiene 1917 CVE reales sin parchear (412 con CVSS ≥ 7), unos 415 tras subir a CIP 6.12.112-cip33; paso 3 hecho (capas en scarthgap-2026-10): fuera del kernel de 76 a 40 sin parchear (openssl, libxml2 y rsyslog a 0)
+description: CRA hilo 2, SBOM y CVE (letra a; R.182, R.188) — punto de partida del 2026-10-27 (cve-check sin activar, 2839 CVE sin parchear, 2742 del kernel por falta de exclusiones; SPDX 2.2 ya en cada imagen, apps fuera del SBOM) y plan en 6 pasos; paso 1 (cve-check en cada build) hecho en meta-noxium c3c7fe9; paso 2 medido: el kernel tiene 1917 CVE reales sin parchear (412 con CVSS ≥ 7), unos 415 tras subir a CIP 6.12.112-cip33; paso 3 hecho (capas en scarthgap-2026-10): fuera del kernel de 76 a 40 sin parchear (openssl, libxml2 y rsyslog a 0); paso 4 (triaje) hecho: fuera del kernel 0 sin parchear, con parches y CVE_STATUS en meta-upgrades-scarthgap/recipes-cve (sin commit)
 metadata:
   type: project
 ---
 
 **Estado (2026-10-28): punto de partida medido; paso 1 hecho (`c3c7fe9`); paso 2 medido
 (1917 CVE reales en el kernel) y `SPDX_INCLUDE_COMPILED_SOURCES` aplicado en `routex.conf`;
-paso 3 hecho (capas en `scarthgap-2026-10`, fuera del kernel de 76 a 40). meta-noxium
+paso 3 hecho (capas en `scarthgap-2026-10`, fuera del kernel de 76 a 40); paso 4 hecho
+(triaje: fuera del kernel 0 sin parchear, en `recipes-cve`, sin commit). meta-noxium
 `f92274c` (`routex.conf`, paso 2) y `4110de9`/`260c267` (pseudo, paso 3); imagen probada
 en placa.** Hilo 2
 de [[project-cra]] (letra a del Anexo I: sin vulnerabilidades explotables conocidas).
@@ -134,6 +135,56 @@ base NVD): las dos dan lo mismo, así que **todo lo que baja es por las capas, n
 - u-boot y TF-A no están en el `.json` de la imagen (no van en el rootfs), solo en
   `log/cve/cve-summary.json`: el informe por release (paso 6) tiene que sumarlos.
 
+## Paso 4: triaje (2026-10-28)
+
+Todo en `meta-noxium/meta-upgrades-scarthgap/recipes-cve/<receta>/` (un bbappend por
+receta, parches con `CVE:` y `Upstream-Status`) más una línea en
+`meta-routex/recipes-core/busybox/busybox_%.bbappend`. Aplicado sin commit; `routex-image`
+construida limpia (informe `routex-image-routex-w5.rootfs-20261028164415.json`).
+**Resultado: fuera del kernel, 0 sin parchear** (antes 40 en el rootfs + 11 de u-boot + 1 de
+TF-A). Lo no parcheado sale como *Ignored* con motivo (VEX).
+
+Hechos en los que se apoya (rootfs extraído y apps `8d30d12`):
+- libcurl la cargan solo el plugin `curl` de strongSwan (CRL/OCSP; un handle por descarga,
+  sin autenticación) y `fmhttp` de rsyslog (sin uso: **quitado**). curl sin nghttp2 ni gssapi.
+- De openssh solo van `sftp`, `scp` y `sftp-server`; `/usr/bin/ssh` es dropbear. `remote`
+  usa `sftp user@[addr]:file dst` (sin `-r`), así que **`openssh-sftp` hace falta**; `scp`
+  solo lo usa `test.sh`.
+- pcre2 sin JIT; tar solo en `upgradefw` (`tar -xpf … -C /`); python3 solo por los scripts
+  de FRR; glibc sin gconv; `/bin/sh` es bash, pero busybox tiene el applet `ash`.
+- u-boot (`smarc-rzg2ul_defconfig`): con `CMD_DHCP`/`BOOTP` y `FS_EXT4`; sin `PROT_TCP`,
+  `CMD_NFS`, squashfs ni `FIT_SIGNATURE`.
+
+| Receta | CVE | Decisión |
+|---|---|---|
+| curl | 7168, 8927, 11856 (Digest) | `PACKAGECONFIG:remove = "digest-auth"` + not-applicable-config |
+| | 6429 (.netrc) | `--disable-netrc` + not-applicable-config |
+| | 18924 (HTTP/2), 19931 (Negotiate) | not-applicable-config (sin nghttp2, sin gssapi) |
+| | 8932, 80230, 80231 | ignored: ningún usuario pone certificado de cliente, `PINNEDPUBLICKEY` ni `NATIVE_CA` |
+| rsyslog | — | `PACKAGECONFIG:remove = "fmhttp"` (endurecimiento) |
+| strongswan | 78123, -124, -127, -129, -130, -131, -132, -135 | parches oficiales de download.strongswan.org/security (`.sig` sin comprobar) |
+| | 78126 (eap-aka), 78134 (eap-ttls/peap) | not-applicable-config: plugins no compilados |
+| u-boot | 42040, 57254-57259, 46728 (+ 2025-24857) | los 11 parches de poky (`${COREBASE}/meta/recipes-bsp/u-boot/files`), que el `SRC_URI =` de meta-renesas perdía |
+| | 29007, 29008 (TCP), 29009 (NFS) | not-applicable-config |
+| glibc | 5450 (scanf `%mc`), 5928 (ungetwc) | backport de `release/2.41/master` (`1a74f82eed`, `8941538b92`) sin los tests |
+| | 2010-4756 (glob) | upstream-wontfix |
+| busybox | 2022-48174 | quitado el `SRC_URI:remove` del parche de poky (venía del primer commit sin motivo) |
+| openssh | 106553, -555, -582 a -587 | not-applicable-config: sin sshd, ssh ni ssh-keygen |
+| | 106552 (sftp recursivo) | ignored: `remote` no usa `-r` |
+| libpcre2 | 89160 | backport de `4889caf3` (10.48) rehecho para 10.43 |
+| | 89156, 89161 (JIT) / 89157, 89158 (32 bits) | not-applicable-config / not-applicable-platform |
+| tar | 18477, 18508 | ignored: sin `-G/-g` ni `--one-top-level` en el equipo |
+| python3 | 2025-12781 | ignored: nada usa `altchars` ni `urlsafe_b64decode` |
+| TF-A | 2023-31339 | not-applicable-platform (AMD Zynq) |
+
+- **curl se queda** por el plugin de strongSwan (revocación online, R.193). Si al tratar la
+  PKI se decide no comprobar la revocación en el equipo, fuera curl entero
+  (`PACKAGECONFIG:remove:pn-strongswan = "curl"`).
+- Los `ignored` dependen del uso actual: **revisarlos si cambia** (otra app con libcurl,
+  tar con `-G`, código Python nuevo, sftp recursivo).
+- Falta: commit y push de meta-noxium (usuario) y prueba en placa (IPsec, DHCP de u-boot,
+  `busybox ash -c 'echo $((1+2*3))'`).
+
 ## Plan (propuesto 2026-10-27)
 
 1. **`cve-check` en cada build — hecho (meta-noxium `c3c7fe9`, 2026-10-28)**: en
@@ -149,10 +200,9 @@ base NVD): las dos dan lo mismo, así que **todo lo que baja es por las capas, n
    cifras en "Kernel: cifra real". El arreglo de fondo es la fase B (hilo 3), al último CIP 6.12.
 3. **Capas al día — hecho (2026-10-28)**: rama `scarthgap-2026-10`; fuera del kernel, de 76
    a 40 sin parchear (ver "Paso 3"). Imagen probada en placa (lo principal funciona, 2026-10-28).
-4. **Triaje** de lo que quede, por este orden: curl, openssl, strongswan, u-boot, glibc,
-   libxml2, busybox, rsyslog. Para cada CVE, una de tres: subir o parchear en
-   `meta-upgrades-scarthgap`; `CVE_STATUS` con motivo (sale como VEX); o quitar el paquete
-   (`openssh-scp` y `openssh-sftp` sobran; `sftp-server`, en [[project-cra-servicios]]).
+4. **Triaje — hecho (2026-10-28, sin commit)**: fuera del kernel 0 sin parchear (ver
+   "Paso 4"). `openssh-sftp` no sobra (lo usa `remote`); `scp` y `sftp-server`, en
+   [[project-cra-servicios]].
 5. **SBOM de las apps**: documento SPDX del `.nox` con `libnss-ato`, las herramientas gpio,
    `uci.h` y las dependencias de ejecución.
 6. **Procedimiento** (lo que se entrega por R.182): informe por release, revisión periódica de

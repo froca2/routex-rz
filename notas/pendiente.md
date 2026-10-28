@@ -32,7 +32,12 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
   (`scarthgap-2026-09` y `tmp` de vuelta atrás) y pseudo propio fuera de meta-noxium;
   fuera del kernel, de 76 a 40 CVE sin parchear (openssl, libxml2 y rsyslog a 0; curl 9).
   Imagen probada en placa (lo principal); meta-noxium `f92274c` (SPDX del kernel) y
-  `4110de9`/`260c267` (pseudo). Siguiente: paso 4, triaje (curl primero).
+  `4110de9`/`260c267` (pseudo). Paso 4 (2026-10-28): triaje hecho, **fuera del kernel 0 sin
+  parchear** (también u-boot y TF-A): 26 parcheados y el resto con `CVE_STATUS` en
+  `meta-upgrades-scarthgap/recipes-cve/`, más el parche de busybox CVE-2022-48174 de vuelta.
+  `routex-image` compilada; **falta**: commit y push de meta-noxium (usuario, `sdk 7`) y
+  probar en placa IPsec, u-boot (DHCP) y `busybox ash` con aritmética. Siguiente: paso 5
+  (SBOM de las apps), aunque lo urgente del hilo es la fase B del kernel.
 - **Herramienta de firma del desafío-respuesta** (sale del hilo 1, hilo propio sin empezar):
   firma el reto `noxrepair-v1 <serie> <nonce>` con la privada de reparación Ed25519; dónde se
   guarda (YubiKey/HSM o máquina sin red) y registro de quién pide.

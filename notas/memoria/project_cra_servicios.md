@@ -63,4 +63,9 @@ de fábrica. El hilo 1 solo añadió el paquete `users`.
   `console` no admite `-c`), así que en producción solo `repair` sin aprovisionar. Decidir si
   se quita de `routex-image` (y ZMODEM queda como única vía) o se limita. En `-dev`, la cuenta
   `dev` de [[project-cra-credenciales]].
+- **`openssh-scp`**: solo lo usa `test.sh` (el cliente `sftp` sí hace falta, para
+  `remote`). Antes de quitarlo, ver si algo copia al equipo con `scp` (dropbear ejecuta
+  `scp -t` en el servidor).
+- **Revocación en IPsec (R.193)**: el plugin `curl` de strongSwan se queda para descargar
+  CRL/OCSP (hilo 2, paso 4); netmng aún no configura revocación. Si no se usa, fuera curl.
 - `lighttpd`: `dir-listing.activate = "disable"` explícito (el módulo lo arrastra lighttpd).
