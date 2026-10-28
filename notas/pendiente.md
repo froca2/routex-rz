@@ -20,6 +20,12 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
   `parameters init`), **fusionado (PR #27)**. Cuenta `dev` de SFTP en `routex-image-dev`
   (`701d1c4`). Quedan detalles menores ("Detalles pendientes" de la nota). Mientras no esté
   la B4J se aprovisiona a mano; `reopen` no borra el `admin_hash`.
+- **Hilo 2, SBOM y CVE** (`memoria/project_cra_sbom.md`): **empezado (2026-10-27)**.
+  `cve-check` pasado una vez sin tocar la configuración: 2839 CVE sin parchear en 17 recetas
+  (2742 del kernel, casi todos falsos positivos); fuera del kernel, curl, openssl, strongswan,
+  u-boot y glibc. SPDX 2.2 ya en cada imagen, pero las apps no tienen SBOM. Plan: `cve-check`
+  en cada build, kernel con `vulns.git`, poky al día (139 commits), triaje, SBOM de las apps
+  y procedimiento (R.182, R.188). Nada aplicado.
 - **Herramienta de firma del desafío-respuesta** (sale del hilo 1, hilo propio sin empezar):
   firma el reto `noxrepair-v1 <serie> <nonce>` con la privada de reparación Ed25519; dónde se
   guarda (YubiKey/HSM o máquina sin red) y registro de quién pide.

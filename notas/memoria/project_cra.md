@@ -75,7 +75,8 @@ de riesgos) y las letras a–m del apartado 2.
    (2026-10-27)**: [[project-cra-credenciales]]. Yocto aplicado; cuentas en UCI y acceso de
    producción fusionados (PR #27) y probados en placa. Las fases siguientes del modelo de cuentas, en
    [[project-cra-roles]]; la hora sin RTC, en [[project-cra-hora]].
-2. **SBOM y CVE** (a): `cve-check`/VEX en el build, informe por release, triaje.
+2. **SBOM y CVE** (a) — **empezado (2026-10-27)**: [[project-cra-sbom]]. Punto de partida
+   medido (2839 CVE sin parchear, 2742 del kernel) y plan en 6 pasos; nada aplicado.
 3. **Kernel**: fase B (`meta-renesas`) más un fragmento de endurecimiento (a, j, k).
 4. **Actualización firmada y A/B** (c, f): sustituir o envolver `upgradefw`.
 5. **Arranque seguro y root of trust** (f, e; R.72): necesita muestras con U15. Incluye el
