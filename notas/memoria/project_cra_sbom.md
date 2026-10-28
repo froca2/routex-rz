@@ -1,11 +1,11 @@
 ---
 name: project-cra-sbom
-description: CRA hilo 2, SBOM y CVE (letra a; R.182, R.188) — punto de partida del 2026-10-27 (cve-check sin activar, 2839 CVE sin parchear, 2742 del kernel por falta de exclusiones; SPDX 2.2 ya en cada imagen, apps fuera del SBOM) y plan en 6 pasos; nada aplicado
+description: CRA hilo 2, SBOM y CVE (letra a; R.182, R.188) — punto de partida del 2026-10-27 (cve-check sin activar, 2839 CVE sin parchear, 2742 del kernel por falta de exclusiones; SPDX 2.2 ya en cada imagen, apps fuera del SBOM) y plan en 6 pasos; paso 1 (cve-check en cada build) hecho en meta-noxium c3c7fe9
 metadata:
   type: project
 ---
 
-**Estado (2026-10-28): medido el punto de partida; plan propuesto, nada aplicado.** Hilo 2
+**Estado (2026-10-28): punto de partida medido; paso 1 hecho (`c3c7fe9`).** Hilo 2
 de [[project-cra]] (letra a del Anexo I: sin vulnerabilidades explotables conocidas).
 Requisitos: R.182 (procedimientos de endurecimiento entregables) y R.188 (nada obsoleto al
 suministrar).
@@ -53,9 +53,14 @@ binutils, gnutls y expat también salen, pero solo se usan para compilar.
 
 ## Plan (propuesto 2026-10-27)
 
-1. **`cve-check` en cada build**: diff en `routex.conf` (`INHERIT += "cve-check"`, quizá
-   también `vex`), `NVDCVE_API_KEY` en `local.conf` (gratuita, fuera de git); cada release
-   archiva su `.cve.json` y su SBOM.
+1. **`cve-check` en cada build — hecho (meta-noxium `c3c7fe9`, 2026-10-28)**: en
+   `routex.conf`, `INHERIT += "cve-check"`, `CVE_CHECK_SHOW_WARNINGS = "0"` (si no, miles de
+   avisos del kernel) y `CVE_CHECK_FORMAT_TEXT = "0"`; `NVDCVE_API_KEY` comentada en la
+   plantilla y puesta por el usuario en el `local.conf` de luna. Cada imagen deja
+   `<imagen>.rootfs-<fecha>.json` (unos 22 MB) junto al `.spdx.tar.zst`, comprobado con
+   `routex-image-dev`. De paso, fuera los espacios duros (U+00A0) del sangrado de
+   `LICENSE_FLAGS_ACCEPTED`. Falta: archivar el `.json` y el SBOM de cada release (paso 6);
+   `vex` no hace falta por ahora.
 2. **Kernel aparte**: `SPDX_INCLUDE_COMPILED_SOURCES:pn-linux-renesas = "1"` (en scarthgap
    también vale para SPDX 2.2), clon de `vulns.git` de kernel.org e
    `improve_kernel_cve_report.py` para la cifra real. El arreglo de fondo es la fase B

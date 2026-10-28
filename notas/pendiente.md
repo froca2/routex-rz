@@ -25,7 +25,7 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
   (2742 del kernel, casi todos falsos positivos); fuera del kernel, curl, openssl, strongswan,
   u-boot y glibc. SPDX 2.2 ya en cada imagen, pero las apps no tienen SBOM. Plan: `cve-check`
   en cada build, kernel con `vulns.git`, poky al día (139 commits), triaje, SBOM de las apps
-  y procedimiento (R.182, R.188). Nada aplicado.
+  y procedimiento (R.182, R.188). Paso 1 hecho (meta-noxium `c3c7fe9`).
 - **Herramienta de firma del desafío-respuesta** (sale del hilo 1, hilo propio sin empezar):
   firma el reto `noxrepair-v1 <serie> <nonce>` con la privada de reparación Ed25519; dónde se
   guarda (YubiKey/HSM o máquina sin red) y registro de quién pide.
