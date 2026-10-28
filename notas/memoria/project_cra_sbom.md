@@ -7,8 +7,9 @@ metadata:
 
 **Estado (2026-10-28): punto de partida medido; paso 1 hecho (`c3c7fe9`); paso 2 medido
 (1917 CVE reales en el kernel) y `SPDX_INCLUDE_COMPILED_SOURCES` aplicado en `routex.conf`;
-paso 3 hecho (capas en `scarthgap-2026-10`, fuera del kernel de 76 a 40). En meta-noxium,
-sin commit: `routex.conf` (paso 2) y la retirada del pseudo propio (paso 3).** Hilo 2
+paso 3 hecho (capas en `scarthgap-2026-10`, fuera del kernel de 76 a 40). meta-noxium
+`f92274c` (`routex.conf`, paso 2) y `4110de9`/`260c267` (pseudo, paso 3); imagen probada
+en placa.** Hilo 2
 de [[project-cra]] (letra a del Anexo I: sin vulnerabilidades explotables conocidas).
 Requisitos: R.182 (procedimientos de endurecimiento entregables) y R.188 (nada obsoleto al
 suministrar).
@@ -144,11 +145,10 @@ base NVD): las dos dan lo mismo, así que **todo lo que baja es por las capas, n
    `LICENSE_FLAGS_ACCEPTED`. Falta: archivar el `.json` y el SBOM de cada release (paso 6);
    `vex` no hace falta por ahora.
 2. **Kernel aparte — medido (2026-10-28)**: `SPDX_INCLUDE_COMPILED_SOURCES:pn-linux-renesas
-   = "1"` en `routex.conf` (aplicado en luna con el visto bueno del usuario, **falta el
-   commit desde `sdk 7`**), clon de `vulns.git` e `improve_kernel_cve_report.py`. Método y
+   = "1"` en `routex.conf` (meta-noxium `f92274c`), clon de `vulns.git` e `improve_kernel_cve_report.py`. Método y
    cifras en "Kernel: cifra real". El arreglo de fondo es la fase B (hilo 3), al último CIP 6.12.
 3. **Capas al día — hecho (2026-10-28)**: rama `scarthgap-2026-10`; fuera del kernel, de 76
-   a 40 sin parchear (ver "Paso 3"). Falta probar la imagen en placa.
+   a 40 sin parchear (ver "Paso 3"). Imagen probada en placa (lo principal funciona, 2026-10-28).
 4. **Triaje** de lo que quede, por este orden: curl, openssl, strongswan, u-boot, glibc,
    libxml2, busybox, rsyslog. Para cada CVE, una de tres: subir o parchear en
    `meta-upgrades-scarthgap`; `CVE_STATUS` con motivo (sale como VEX); o quitar el paquete

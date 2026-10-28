@@ -29,7 +29,7 @@ dos fases por riesgo:
   quitó de meta-noxium el `pseudo_git.bb` 1.9.3+git de `meta-upgrades-scarthgap` y el
   `PREFERRED_VERSION_pseudo` de `routex-image.bb`: con prioridad 15 tapaba al pseudo de poky
   (1.9.8 en la fase A, ahora 1.9.11). `bitbake -p` y `routex-image` limpios (solo el aviso
-  de clixon por TMPDIR, que ya estaba); **sin probar en placa**. Para la próxima: mientras
+  de clixon por TMPDIR, que ya estaba); meta-noxium `4110de9` y `260c267`; **probada en placa** (lo principal, 2026-10-28). Para la próxima: mientras
   las ramas no lleven commits propios, basta `switch -c scarthgap-AAAA-MM --track
   origin/scarthgap`.
 - **Fase B — pendiente**: meta-renesas (`origin/scarthgap/rz`, 128 commits por detrás) sube el

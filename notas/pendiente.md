@@ -31,10 +31,8 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
   urgente. Paso 3 hecho (2026-10-28): poky, meta-oe y meta-arm en `scarthgap-2026-10`
   (`scarthgap-2026-09` y `tmp` de vuelta atrás) y pseudo propio fuera de meta-noxium;
   fuera del kernel, de 76 a 40 CVE sin parchear (openssl, libxml2 y rsyslog a 0; curl 9).
-  **Falta**: probar la imagen en placa, y el commit desde `sdk 7` en meta-noxium de
-  `routex.conf` (`SPDX_INCLUDE_COMPILED_SOURCES`) y de la retirada del pseudo
-  (`routex-image.bb` y `meta-upgrades-scarthgap/recipes-devtools/pseudo/`, ya en el índice
-  con `git rm`). Siguiente: paso 4, triaje (curl primero).
+  Imagen probada en placa (lo principal); meta-noxium `f92274c` (SPDX del kernel) y
+  `4110de9`/`260c267` (pseudo). Siguiente: paso 4, triaje (curl primero).
 - **Herramienta de firma del desafío-respuesta** (sale del hilo 1, hilo propio sin empezar):
   firma el reto `noxrepair-v1 <serie> <nonce>` con la privada de reparación Ed25519; dónde se
   guarda (YubiKey/HSM o máquina sin red) y registro de quién pide.
