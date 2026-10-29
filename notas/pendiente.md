@@ -89,6 +89,10 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
   `ipsecN` con rutas en staticd. **Probado en placa (2026-10-07)**: túnel PSK LAN↔LAN con
   CHILD_SA, `if_id`, ruta por `ipsec1` y ping. **Nacho verifica el resto** con la lista de
   `project_ipsec.md` (stop, DPD, RSA/CA, web) y «Cómo probarlo» del documento de revisión.
+- **Entre dos Routex (2026-10-29)**: PSK, RSA y DPD (reconexión al volver la fibra) bien.
+  **CA aplazada hasta que vuelva Nacho**: falló por usar los certificados del escenario
+  Routex↔VM Ubuntu; repetir con una CA nueva, un certificado por equipo y sin el certificado
+  del otro extremo cargado (detalle en `project_ipsec.md`).
 - **Página web IPsec fusionada** (PR #9, 2026-10-06; "Monitoring" pasa a "DPD" en consola
   y webif). **Guardado probado como CGI en placa (2026-10-07)** con PSK; falta el modo
   RSA/CA (carga de PEM y obligatorios).

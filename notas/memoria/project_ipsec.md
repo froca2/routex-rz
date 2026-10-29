@@ -73,6 +73,17 @@ desde la propia placa sin `-I <IP de la red local>` sale con 192.168.10.1 (de `l
 pasa. Con `local_access off` la placa ofrece solo su IP WAN (/32) como selector local.
 Detalle en [[project-pathvisor]].
 
+**Pruebas entre dos Routex (Nacho, 2026-10-29):** PSK bien; RSA bien; DPD bien (al volver a
+conectar la fibra el túnel se restableció solo). **CA aplazada hasta que vuelva Nacho**:
+falló con `AUTH_FAILED` porque se cargaron los certificados del escenario anterior
+(Routex↔VM Ubuntu: `CN=routex-client` y `CN=ubuntu-server`, CA `CN=RSYSLOG-CA`). En el log
+del Routex respondedor la validación del otro extremo por la CA era correcta y el rechazo
+llegaba del iniciador. Para repetirla: CA nueva y un certificado por equipo con el ID
+también en el SAN (IP y DNS); en cada Routex solo la CA y lo suyo, **sin el certificado del
+otro extremo** (ese día estaba cargado como certificado de confianza: con él el túnel podría
+subir sin que la CA intervenga). Si la web en modo CA obliga a cargar el certificado del otro
+extremo, es un fallo nuestro: mirar el `tunnelN.conf` generado.
+
 **Pendiente de verificar en placa — lo hace Nacho**: `swanctl --list-sas` con una sola
 CHILD_SA y `if_id` (si hay dos, quitar el `swanctl -i`); `ip -d link show ipsec1`
 (`xfrm if_id 0x1`, MTU 1400: confirma `ip link add … type xfrm` sin `dev`); ruta por
