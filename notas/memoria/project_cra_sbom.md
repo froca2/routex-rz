@@ -9,7 +9,8 @@ metadata:
 (1917 CVE reales en el kernel) y `SPDX_INCLUDE_COMPILED_SOURCES` aplicado en `routex.conf`;
 paso 3 hecho (capas en `scarthgap-2026-10`, fuera del kernel de 76 a 40); paso 4 hecho
 (triaje: fuera del kernel 0 sin parchear, en `recipes-cve`, meta-noxium `9bca309`); paso 5
-hecho (`make sbom`, rama `sbom-apps`); paso 6 propuesto. meta-noxium
+hecho (`make sbom`, PR #28 fusionado); paso 6 decidido (2026-10-29, ver
+[[project-cra-cve-procedimiento]]), con `cve-report.py` y `fotas` en ramas sin fusionar. meta-noxium
 `f92274c` (`routex.conf`, paso 2) y `4110de9`/`260c267` (pseudo, paso 3); imagen probada
 en placa, IPsec incluido (2026-10-29; falta la prueba de CA completa y u-boot).** Hilo 2
 de [[project-cra]] (letra a del Anexo I: sin vulnerabilidades explotables conocidas).
@@ -209,7 +210,7 @@ Hechos en los que se apoya (rootfs extraído y apps `8d30d12`):
 4. **Triaje — hecho (2026-10-28, meta-noxium `9bca309`)**: fuera del kernel 0 sin parchear (ver
    "Paso 4"). `openssh-sftp` no sobra (lo usa `remote`); `scp` y `sftp-server`, en
    [[project-cra-servicios]].
-5. **SBOM de las apps — hecho (2026-10-29, rama `sbom-apps`, sin fusionar)**: `make sbom`
+5. **SBOM de las apps — hecho (2026-10-29, rama `sbom-apps`, fusionada en la PR #28)**: `make sbom`
    (dentro de `make all`) ejecuta `apps/sbom.py` sobre `output/apps-rzg2ul.tar.gz` y deja
    `output/apps-rzg2ul.spdx.json` (SPDX 2.2, validado con `pyspdxtools`):
    - `routex-rz-apps` (`BUILD_VERSION`, commit de git, `LicenseRef-Noxium`) con los 214
@@ -225,7 +226,10 @@ Hechos en los que se apoya (rootfs extraído y apps `8d30d12`):
      devices; no estaba en `APPS_ALL`) **borrado** en la misma rama (usuario, 2026-10-29).
    - Las apps no añaden fuentes de CVE propias: lo que cargan está en el informe de la
      imagen; `libnss-ato` (sin CPE en NVD) se revisa a mano.
-6. **Procedimiento** (lo que se entrega por R.182): informe por release, revisión periódica de
+6. **Procedimiento — decidido (2026-10-29)**: en [[project-cra-cve-procedimiento]], con las
+   decisiones del usuario, `scripts/cve-report.py` (meta-noxium, rama `cve-report`) y `fotas` en
+   el repo de apps (rama `fotas`). Abajo, la propuesta original.
+   **Procedimiento** (lo que se entrega por R.182): informe por release, revisión periódica de
    CVE nuevos sobre equipos ya entregados y criterio de triaje. **Propuesto (2026-10-29),
    faltan decisiones del usuario**: dónde se archivan las releases (propuesta
    `/nox/releases/routex-w5/<versión>/` en luna), cada cuánto se revisa (propuesta: mensual,
