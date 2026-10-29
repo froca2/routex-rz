@@ -38,8 +38,10 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
   meta-noxium `9bca309`. En placa (2026-10-29) DHCP, `busybox ash` e IPsec (PSK, RSA,
   DPD; validación x509 por la CA en el lado del Routex) bien; **falta** la prueba de CA
   completa (cuando vuelva Nacho) y u-boot, que se probará con el arranque desde eMMC (en desarrollo se
-  usa el u-boot de Aries de la SPI). Siguiente: paso 5
-  (SBOM de las apps), aunque lo urgente del hilo es la fase B del kernel.
+  usa el u-boot de Aries de la SPI). Paso 5 (2026-10-29): `make sbom` genera el SPDX de las
+  apps y fuera `apps/gpio`, rama `sbom-apps` (PR por abrir). Paso 6 (procedimiento)
+  propuesto: faltan archivo, periodicidad, plazos y quién notifica a ENISA, y arreglar
+  `fotas`. Después, la fase B del kernel (hilo 3).
 - **Herramienta de firma del desafío-respuesta** (sale del hilo 1, hilo propio sin empezar):
   firma el reto `noxrepair-v1 <serie> <nonce>` con la privada de reparación Ed25519; dónde se
   guarda (YubiKey/HSM o máquina sin red) y registro de quién pide.

@@ -8,7 +8,8 @@ metadata:
 **Estado (2026-10-28): punto de partida medido; paso 1 hecho (`c3c7fe9`); paso 2 medido
 (1917 CVE reales en el kernel) y `SPDX_INCLUDE_COMPILED_SOURCES` aplicado en `routex.conf`;
 paso 3 hecho (capas en `scarthgap-2026-10`, fuera del kernel de 76 a 40); paso 4 hecho
-(triaje: fuera del kernel 0 sin parchear, en `recipes-cve`, meta-noxium `9bca309`). meta-noxium
+(triaje: fuera del kernel 0 sin parchear, en `recipes-cve`, meta-noxium `9bca309`); paso 5
+hecho (`make sbom`, rama `sbom-apps`); paso 6 propuesto. meta-noxium
 `f92274c` (`routex.conf`, paso 2) y `4110de9`/`260c267` (pseudo, paso 3); imagen probada
 en placa, IPsec incluido (2026-10-29; falta la prueba de CA completa y u-boot).** Hilo 2
 de [[project-cra]] (letra a del Anexo I: sin vulnerabilidades explotables conocidas).
@@ -27,11 +28,9 @@ suministrar).
 - **CVE**: `cve-check` sin activar. Solo hay fuente NVD (`cve-update-nvd2-native`, API 2.0),
   accesible desde luna; sin `NVDCVE_API_KEY` la primera descarga tardó menos de lo temido
   (la base queda en `tmp/` y se actualiza cada 24 h).
-- **Las apps propias no están en el SBOM**: `routex-image` no las lleva
-  (`packagegroup-nox-apps` son paquetes de terceros); van en el `.nox`. Llevan código de
-  terceros: `libnss-ato` 1.0 (tarball y parche en `libnss-ato/input`),
-  `gpio/source/lsgpio*.c`, `gpio-event-mon.c` y `gpio-utils.*` (herramientas del kernel,
-  GPL-2.0-only) y `include/uci.h` (OpenWrt, LGPL-2.1).
+- **Las apps propias no están en el SBOM de la imagen**: `routex-image` no las lleva
+  (`packagegroup-nox-apps` son paquetes de terceros); van en el `.nox`. SBOM propio desde el
+  paso 5 (rama `sbom-apps`).
 
 ## Medición (2026-10-27)
 
@@ -210,9 +209,31 @@ Hechos en los que se apoya (rootfs extraído y apps `8d30d12`):
 4. **Triaje — hecho (2026-10-28, meta-noxium `9bca309`)**: fuera del kernel 0 sin parchear (ver
    "Paso 4"). `openssh-sftp` no sobra (lo usa `remote`); `scp` y `sftp-server`, en
    [[project-cra-servicios]].
-5. **SBOM de las apps**: documento SPDX del `.nox` con `libnss-ato`, las herramientas gpio,
-   `uci.h` y las dependencias de ejecución.
+5. **SBOM de las apps — hecho (2026-10-29, rama `sbom-apps`, sin fusionar)**: `make sbom`
+   (dentro de `make all`) ejecuta `apps/sbom.py` sobre `output/apps-rzg2ul.tar.gz` y deja
+   `output/apps-rzg2ul.spdx.json` (SPDX 2.2, validado con `pyspdxtools`):
+   - `routex-rz-apps` (`BUILD_VERSION`, commit de git, `LicenseRef-Noxium`) con los 214
+     ficheros (SHA1/SHA256).
+   - Terceros: `libnss-ato` 1.0 (`LGPL-3.0-or-later`, según su `copyright`; CONTAINS, con
+     sus ficheros) y `include/uci.h` (`LGPL-2.1-only`, BUILD_DEPENDENCY_OF).
+   - DEPENDS_ON de la imagen sacado del DT_NEEDED de los 37 ELF: glibc, openssl, uci,
+     libxcrypt, libpam y net-snmp, con versión si se pasa `MANIFEST=<.manifest>` (por
+     defecto `$PHOME/yocto-image/routex-image-routex-w5.rootfs.manifest`, que en la VM aún no
+     está: la carpeta tiene lo del i.MX287). Un soname nuevo sin dar de alta en `SONAMES` es
+     error.
+   - `apps/gpio` (copias GPL-2.0-only de `tools/gpio` para validar el paso a character
+     devices; no estaba en `APPS_ALL`) **borrado** en la misma rama (usuario, 2026-10-29).
+   - Las apps no añaden fuentes de CVE propias: lo que cargan está en el informe de la
+     imagen; `libnss-ato` (sin CPE en NVD) se revisa a mano.
 6. **Procedimiento** (lo que se entrega por R.182): informe por release, revisión periódica de
-   CVE nuevos sobre equipos ya entregados y criterio de triaje.
+   CVE nuevos sobre equipos ya entregados y criterio de triaje. **Propuesto (2026-10-29),
+   faltan decisiones del usuario**: dónde se archivan las releases (propuesta
+   `/nox/releases/routex-w5/<versión>/` en luna), cada cuánto se revisa (propuesta: mensual,
+   `--runall=cve_check` sobre la etiqueta de la release y cruce con el KEV de CISA), plazos
+   (propuesta: 14 días CVSS ≥ 9, 30 días ≥ 7) y quién notifica a ENISA/CSIRT lo explotado
+   activamente (art. 14 del CRA, aviso en 24 h). El informe sale del `.json` de cve-check:
+   el SPDX de Yocto lleva CPE pero no los CVE parcheados (visto en openssl). Bloquea:
+   `fotas` (genera el `.nox`) no está en git y sigue con lo del i.MX287 (`mcu 1`,
+   `new-version 6 3 1 3`, busca `apps-1.0.tar.gz`).
 
 Los pasos 1 a 3 tocan Yocto: diff y lo aplica el usuario.
