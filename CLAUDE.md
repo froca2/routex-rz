@@ -20,12 +20,13 @@ que es local a cada PC. La memoria privada solo para cosas de ese PC concreto.
 
 ## Cómo trabajar
 
-- **Yocto: proponer, no editar** (recetas, defconfig, parches): enseñar el diff y que lo
-  aplique el usuario. Solo aplicar directamente cuando haya aprobado **ese** cambio concreto
-  en la conversación.
-- **Apps: rama y PR.** Editar en una rama del tema en el clon (`git switch -c <tema>`),
-  compilar, commit, push de la rama y pasar el enlace de la PR. **Nunca commit ni push a
-  `main`**: la fusión la decide el usuario.
+- **Apps y `meta-noxium`: rama y PR** (en `meta-noxium` desde el 2026-10-29). Editar en una
+  rama del tema en el clon (`git switch -c <tema>`), compilar (o `bitbake`), commit, push de
+  la rama y pasar el enlace de la PR. **Nunca commit ni push a `main`**: la fusión la decide
+  el usuario.
+- **Resto del árbol Yocto: proponer, no editar** (`build/conf/local.conf`, ramas y ficheros de
+  poky, meta-openembedded, meta-arm y meta-renesas): enseñar el diff y que lo aplique el
+  usuario. Solo aplicar directamente cuando haya aprobado **ese** cambio concreto.
 - Investigar en solo lectura (grep, find, dmesg, qmicli…) siempre está bien. Las notas de
   esta carpeta sí se editan libremente.
 - Contestar en castellano.
