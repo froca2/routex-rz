@@ -8,7 +8,7 @@ metadata:
 **Estado (2026-10-28): punto de partida medido; paso 1 hecho (`c3c7fe9`); paso 2 medido
 (1917 CVE reales en el kernel) y `SPDX_INCLUDE_COMPILED_SOURCES` aplicado en `routex.conf`;
 paso 3 hecho (capas en `scarthgap-2026-10`, fuera del kernel de 76 a 40); paso 4 hecho
-(triaje: fuera del kernel 0 sin parchear, en `recipes-cve`, sin commit). meta-noxium
+(triaje: fuera del kernel 0 sin parchear, en `recipes-cve`, meta-noxium `9bca309`). meta-noxium
 `f92274c` (`routex.conf`, paso 2) y `4110de9`/`260c267` (pseudo, paso 3); imagen probada
 en placa.** Hilo 2
 de [[project-cra]] (letra a del Anexo I: sin vulnerabilidades explotables conocidas).
@@ -139,7 +139,7 @@ base NVD): las dos dan lo mismo, así que **todo lo que baja es por las capas, n
 
 Todo en `meta-noxium/meta-upgrades-scarthgap/recipes-cve/<receta>/` (un bbappend por
 receta, parches con `CVE:` y `Upstream-Status`) más una línea en
-`meta-routex/recipes-core/busybox/busybox_%.bbappend`. Aplicado sin commit; `routex-image`
+`meta-routex/recipes-core/busybox/busybox_%.bbappend`. meta-noxium `9bca309`; `routex-image`
 construida limpia (informe `routex-image-routex-w5.rootfs-20261028164415.json`).
 **Resultado: fuera del kernel, 0 sin parchear** (antes 40 en el rootfs + 11 de u-boot + 1 de
 TF-A). Lo no parcheado sale como *Ignored* con motivo (VEX).
@@ -182,8 +182,11 @@ Hechos en los que se apoya (rootfs extraído y apps `8d30d12`):
   (`PACKAGECONFIG:remove:pn-strongswan = "curl"`).
 - Los `ignored` dependen del uso actual: **revisarlos si cambia** (otra app con libcurl,
   tar con `-G`, código Python nuevo, sftp recursivo).
-- Falta: commit y push de meta-noxium (usuario) y prueba en placa (IPsec, DHCP de u-boot,
-  `busybox ash -c 'echo $((1+2*3))'`).
+- **Probado en placa (2026-10-29)**: DHCP funciona y `busybox ash -c 'echo $((1+2*3))'` da 7.
+  IPsec: lo está probando Nacho (dos W5 por `sfp0`, PSK; con PSK no se ejercitan los parches
+  de x509/PKCS, que piden `auth CA`). **u-boot sin probar**: en desarrollo se arranca de SD
+  con el u-boot que Aries dejó grabado en la SPI, no con el nuestro; se probará con el
+  arranque seguro desde eMMC ([[project-cra-arranque]]).
 
 ## Plan (propuesto 2026-10-27)
 
@@ -200,7 +203,7 @@ Hechos en los que se apoya (rootfs extraído y apps `8d30d12`):
    cifras en "Kernel: cifra real". El arreglo de fondo es la fase B (hilo 3), al último CIP 6.12.
 3. **Capas al día — hecho (2026-10-28)**: rama `scarthgap-2026-10`; fuera del kernel, de 76
    a 40 sin parchear (ver "Paso 3"). Imagen probada en placa (lo principal funciona, 2026-10-28).
-4. **Triaje — hecho (2026-10-28, sin commit)**: fuera del kernel 0 sin parchear (ver
+4. **Triaje — hecho (2026-10-28, meta-noxium `9bca309`)**: fuera del kernel 0 sin parchear (ver
    "Paso 4"). `openssh-sftp` no sobra (lo usa `remote`); `scp` y `sftp-server`, en
    [[project-cra-servicios]].
 5. **SBOM de las apps**: documento SPDX del `.nox` con `libnss-ato`, las herramientas gpio,

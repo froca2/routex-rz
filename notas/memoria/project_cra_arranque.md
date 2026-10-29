@@ -54,3 +54,9 @@ equipos grabados de nuevo (no hay ninguno vendido).
 
 El login por `ttySC0` queda siempre habilitado (decidido en el hilo 1; conector sin montar en
 producción). Las salidas de u-boot y del kernel por ese puerto se deciden aquí.
+
+## u-boot propio sin probar
+
+Hoy se arranca de SD con el u-boot que Aries dejó grabado en la SPI, no con el de la imagen.
+El nuestro lleva los 11 parches CVE de poky (hilo 2, paso 4, meta-noxium `9bca309`): al pasar
+a arranque desde eMMC, probar DHCP y arranque desde ext4 con él ([[project-cra-sbom]]).
