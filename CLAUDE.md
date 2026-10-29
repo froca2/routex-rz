@@ -54,8 +54,9 @@ que es local a cada PC. La memoria privada solo para cosas de ese PC concreto.
 
 Raíz `/nox/yocto-routex-rz6`. `poky`, `meta-openembedded` y `meta-arm` en la rama
 **`scarthgap-2026-10`** (vuelta atrás: `scarthgap-2026-09` y, antes, `tmp`); `meta-renesas` sigue
-en `tmp` a propósito (kernel = fase B, pendiente); capa propia `meta-noxium` (git, remoto
-`http://luna.local/git/Noxium/meta-noxium-rz.git`) con `meta-routex` y
+en `tmp` a propósito (kernel = fase B, pendiente); capa propia `meta-noxium` (git, `origin` = GitHub privado
+`git@github.com:froca2/meta-noxium-rz.git` desde el 2026-10-29; el antiguo de luna queda como
+remoto `luna`, ver `notas/memoria/project_meta_noxium_github.md`) con `meta-routex` y
 `meta-upgrades-scarthgap`.
 
 ```sh

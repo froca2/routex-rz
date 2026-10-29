@@ -4,6 +4,7 @@
 - [shmem volatile cast](feedback_shmem_volatile_cast.md) — pshmem is volatile; cast (void *) before passing its addresses to libc calls (inet_ntop, memcpy...)
 - [WAN iface naming direction](project_wan_iface_naming_direction.md) — nombres WAN reales vía shmem; renombrado y NXSET_RENAME_WAN eliminados del todo
 - [Capas Yocto](project_yocto_layer_cherry_pick.md) — poky/meta-oe/meta-arm en rama scarthgap-2026-10 desde el 2026-10-28 (scarthgap-2026-09 y tmp = rollback); fase B (kernel meta-renesas) pendiente
+- [meta-noxium en GitHub](project_meta_noxium_github.md) — repo privado froca2/meta-noxium-rz desde el 2026-10-29; origin = GitHub, luna como remoto secundario; push como noxium por SSH
 - [Macro STRNCPY](feedback_strncpy_macro.md) — usar STRNCPY(dst,src) en vez de fun_strncpy con sizeof escrito a mano
 - [Idioma en el código](feedback_idioma_codigo.md) — comentarios en castellano sin acentos; logs, ayuda y mensajes al usuario en inglés
 - [Ficheros CRLF](feedback_crlf_files.md) — puede haber ficheros CRLF; sed con $ falla en silencio y Python en modo texto los pasa a LF: editar con newline='' o en binario y mirar el --stat

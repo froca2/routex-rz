@@ -305,7 +305,9 @@ out-of-band). Lista en `memoria/project_functional_requirements.md`.
   y `sudo -u noxium git -C /nox/yocto-routex-rz6/meta-noxium -c user.name=froca -c user.email=francisco.caceres@noxium.es commit …`.
   El 2026-09-30 se hicieron los commits como el usuario `froca` y dejaron `index`, refs y
   objetos de `.git` con grupo `froca` (hubo que arreglarlo con `chgrp noxium`): no repetir.
-  El push a `luna.local/git` pide credenciales HTTP: lo hace el usuario, desde `sdk 7`.
+  El push a GitHub (`origin`, desde el 2026-10-29) va por SSH con la clave de `noxium` y lo
+  puede hacer Claude con `sudo -u noxium git … push`; el del remoto `luna` (HTTP) pide
+  credenciales: lo hace el usuario, desde `sdk 7`.
 - **Hay ficheros con finales CRLF** en el árbol de apps (lo era `zcrond/Makefile`). Un
   `sed 's/…$/…/'` **no casa y no da error**: el fichero sale igual y se llega a subir sin
   cambios. Comprobar con `od -c` y editar en binario conservando el CRLF.
