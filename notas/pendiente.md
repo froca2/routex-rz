@@ -35,8 +35,9 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
   `4110de9`/`260c267` (pseudo). Paso 4 (2026-10-28): triaje hecho, **fuera del kernel 0 sin
   parchear** (también u-boot y TF-A): 26 parcheados y el resto con `CVE_STATUS` en
   `meta-upgrades-scarthgap/recipes-cve/`, más el parche de busybox CVE-2022-48174 de vuelta.
-  meta-noxium `9bca309`. En placa (2026-10-29) DHCP y `busybox ash` bien; **falta** IPsec
-  (lo prueba Nacho) y u-boot, que se probará con el arranque desde eMMC (en desarrollo se
+  meta-noxium `9bca309`. En placa (2026-10-29) DHCP, `busybox ash` e IPsec (PSK, RSA,
+  DPD; validación x509 por la CA en el lado del Routex) bien; **falta** la prueba de CA
+  completa (cuando vuelva Nacho) y u-boot, que se probará con el arranque desde eMMC (en desarrollo se
   usa el u-boot de Aries de la SPI). Siguiente: paso 5
   (SBOM de las apps), aunque lo urgente del hilo es la fase B del kernel.
 - **Herramienta de firma del desafío-respuesta** (sale del hilo 1, hilo propio sin empezar):

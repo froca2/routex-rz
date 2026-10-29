@@ -1,6 +1,6 @@
 ---
 name: project-cra-sbom
-description: CRA hilo 2, SBOM y CVE (letra a; R.182, R.188) — punto de partida del 2026-10-27 (cve-check sin activar, 2839 CVE sin parchear, 2742 del kernel por falta de exclusiones; SPDX 2.2 ya en cada imagen, apps fuera del SBOM) y plan en 6 pasos; paso 1 (cve-check en cada build) hecho en meta-noxium c3c7fe9; paso 2 medido: el kernel tiene 1917 CVE reales sin parchear (412 con CVSS ≥ 7), unos 415 tras subir a CIP 6.12.112-cip33; paso 3 hecho (capas en scarthgap-2026-10): fuera del kernel de 76 a 40 sin parchear (openssl, libxml2 y rsyslog a 0); paso 4 (triaje) hecho: fuera del kernel 0 sin parchear, con parches y CVE_STATUS en meta-upgrades-scarthgap/recipes-cve (sin commit)
+description: CRA hilo 2, SBOM y CVE (letra a; R.182, R.188) — punto de partida del 2026-10-27 (cve-check sin activar, 2839 CVE sin parchear, 2742 del kernel por falta de exclusiones; SPDX 2.2 ya en cada imagen, apps fuera del SBOM) y plan en 6 pasos; paso 1 (cve-check en cada build) hecho en meta-noxium c3c7fe9; paso 2 medido: el kernel tiene 1917 CVE reales sin parchear (412 con CVSS ≥ 7), unos 415 tras subir a CIP 6.12.112-cip33; paso 3 hecho (capas en scarthgap-2026-10): fuera del kernel de 76 a 40 sin parchear (openssl, libxml2 y rsyslog a 0); paso 4 (triaje) hecho: fuera del kernel 0 sin parchear, con parches y CVE_STATUS en meta-upgrades-scarthgap/recipes-cve (9bca309), probado en placa con IPsec (PSK, RSA, DPD) salvo la prueba de CA completa y u-boot
 metadata:
   type: project
 ---
@@ -10,7 +10,7 @@ metadata:
 paso 3 hecho (capas en `scarthgap-2026-10`, fuera del kernel de 76 a 40); paso 4 hecho
 (triaje: fuera del kernel 0 sin parchear, en `recipes-cve`, meta-noxium `9bca309`). meta-noxium
 `f92274c` (`routex.conf`, paso 2) y `4110de9`/`260c267` (pseudo, paso 3); imagen probada
-en placa.** Hilo 2
+en placa, IPsec incluido (2026-10-29; falta la prueba de CA completa y u-boot).** Hilo 2
 de [[project-cra]] (letra a del Anexo I: sin vulnerabilidades explotables conocidas).
 Requisitos: R.182 (procedimientos de endurecimiento entregables) y R.188 (nada obsoleto al
 suministrar).
@@ -183,8 +183,12 @@ Hechos en los que se apoya (rootfs extraído y apps `8d30d12`):
 - Los `ignored` dependen del uso actual: **revisarlos si cambia** (otra app con libcurl,
   tar con `-G`, código Python nuevo, sftp recursivo).
 - **Probado en placa (2026-10-29)**: DHCP funciona y `busybox ash -c 'echo $((1+2*3))'` da 7.
-  IPsec: lo está probando Nacho (dos W5 por `sfp0`, PSK; con PSK no se ejercitan los parches
-  de x509/PKCS, que piden `auth CA`). **u-boot sin probar**: en desarrollo se arranca de SD
+  **IPsec probado con esta imagen (`9bca309`, Nacho, 2026-10-29)**, dos W5 por `sfp0`: PSK,
+  RSA y DPD bien (ver [[project-ipsec]]). El modo CA falló por usar certificados de otro
+  escenario y se repetirá cuando vuelva Nacho, pero en ese intento el Routex respondedor
+  sí validó la cadena del otro extremo (`using trusted ca certificate`, `reached self-signed
+  root ca`, `authentication … successful`): el código parcheado de x509 se ejercitó sin
+  problemas. Falta la prueba de CA completa. **u-boot sin probar**: en desarrollo se arranca de SD
   con el u-boot que Aries dejó grabado en la SPI, no con el nuestro; se probará con el
   arranque seguro desde eMMC ([[project-cra-arranque]]).
 
