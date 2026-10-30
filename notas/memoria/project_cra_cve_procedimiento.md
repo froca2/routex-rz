@@ -1,12 +1,12 @@
 ---
 name: project-cra-cve-procedimiento
-description: CRA hilo 2, paso 6 — procedimiento de CVE por release del W5 (entregable de R.182, cumple R.188) con las decisiones del usuario del 2026-10-29 (archivo en /nox/releases/routex-w5/<versión>/ de luna, revisión mensual con KEV de CISA, 14 días CVSS ≥ 9 y 30 días ≥ 7, notifica froca); scripts/cve-report.py (meta-noxium, rama cve-report) y fotas en el repo de apps (rama fotas); 4 CVE del kernel en el KEV
+description: CRA hilo 2, paso 6 — procedimiento de CVE por release del W5 (entregable de R.182, cumple R.188) con las decisiones del usuario del 2026-10-29 (archivo en /nox/releases/routex-w5/<versión>/ de luna, revisión mensual con KEV de CISA, 14 días CVSS ≥ 9 y 30 días ≥ 7, notifica froca); scripts/cve-report.py (meta-noxium PR #1) y fotas en el repo de apps (PR #29), fusionados; 4 CVE del kernel en el KEV
 metadata:
   type: project
 ---
 
-**Estado (2026-10-29): procedimiento decidido por el usuario; herramientas en dos ramas sin
-fusionar** (meta-noxium `cve-report`, apps `fotas`). Paso 6 de [[project-cra-sbom]], hilo 2
+**Estado (2026-10-29): procedimiento decidido por el usuario; herramientas fusionadas**
+(meta-noxium PR #1, `341528f`; apps PR #29, `9670f28`). Paso 6 de [[project-cra-sbom]], hilo 2
 de [[project-cra]]. Es lo que se entrega por **R.182** (procedimientos de endurecimiento) y
 lo que garantiza **R.188** (nada con vulnerabilidades conocidas al suministrar). Sin
 probar todavía de punta a punta: la primera release del W5 será la prueba.
@@ -120,11 +120,9 @@ o un aviso de un cliente se trata igual en el momento.
 
 ## Herramientas
 
-- **`meta-noxium/scripts/cve-report.py`** (rama `cve-report`, `07d01d6`, PR por abrir):
-  https://github.com/froca2/meta-noxium-rz/pull/new/cve-report. Probado en luna con la
+- **`meta-noxium/scripts/cve-report.py`** (`07d01d6`, fusionado en la PR #1 de meta-noxium, `341528f`). Probado en luna con la
   imagen `9bca309` (`routex-image-routex-w5.rootfs-20261028164415.json`).
-- **`fotas` en el repo de apps** (rama `fotas`, `fdb5f55` tal cual + `cd85890` arreglado):
-  https://github.com/froca2/routex-rz-apps/pull/new/fotas. `base` generaba el `.nox` con lo
+- **`fotas` en el repo de apps** (`fdb5f55` tal cual + `cd85890` arreglado, fusionado en la PR #29, `9670f28`). `base` generaba el `.nox` con lo
   del i.MX287 (`mcu 1`, `hskp 3 1`, `new-version 6 3 1 3`, `apps-1.0.tar.gz`); ahora genera
   la cabecera como `beta`, con `MCU_ID`, `BUILD_HWID/SWID` y `BUILD_VERSION` de `xom.mk`, y
   toma `apps-$(SDK_SUBNAME).tar.gz`. `make base`/`beta` usa `fotas/` del repo. Sin

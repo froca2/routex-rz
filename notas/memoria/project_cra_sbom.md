@@ -10,7 +10,7 @@ metadata:
 paso 3 hecho (capas en `scarthgap-2026-10`, fuera del kernel de 76 a 40); paso 4 hecho
 (triaje: fuera del kernel 0 sin parchear, en `recipes-cve`, meta-noxium `9bca309`); paso 5
 hecho (`make sbom`, PR #28 fusionado); paso 6 decidido (2026-10-29, ver
-[[project-cra-cve-procedimiento]]), con `cve-report.py` y `fotas` en ramas sin fusionar. meta-noxium
+[[project-cra-cve-procedimiento]]), con `cve-report.py` (meta-noxium PR #1) y `fotas` (apps PR #29) fusionados. meta-noxium
 `f92274c` (`routex.conf`, paso 2) y `4110de9`/`260c267` (pseudo, paso 3); imagen probada
 en placa, IPsec incluido (2026-10-29; falta la prueba de CA completa y u-boot).** Hilo 2
 de [[project-cra]] (letra a del Anexo I: sin vulnerabilidades explotables conocidas).
@@ -227,8 +227,8 @@ Hechos en los que se apoya (rootfs extraído y apps `8d30d12`):
    - Las apps no añaden fuentes de CVE propias: lo que cargan está en el informe de la
      imagen; `libnss-ato` (sin CPE en NVD) se revisa a mano.
 6. **Procedimiento — decidido (2026-10-29)**: en [[project-cra-cve-procedimiento]], con las
-   decisiones del usuario, `scripts/cve-report.py` (meta-noxium, rama `cve-report`) y `fotas` en
-   el repo de apps (rama `fotas`). Abajo, la propuesta original.
+   decisiones del usuario, `scripts/cve-report.py` (meta-noxium PR #1) y `fotas` en
+   el repo de apps (PR #29), fusionados. Abajo, la propuesta original.
    **Procedimiento** (lo que se entrega por R.182): informe por release, revisión periódica de
    CVE nuevos sobre equipos ya entregados y criterio de triaje. **Propuesto (2026-10-29),
    faltan decisiones del usuario**: dónde se archivan las releases (propuesta

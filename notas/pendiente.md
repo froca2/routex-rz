@@ -42,9 +42,8 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
   apps y fuera `apps/gpio` (PR #28, fusionado). Paso 6 (2026-10-29): procedimiento de CVE
   por release decidido (`memoria/project_cra_cve_procedimiento.md`): archivo en
   `/nox/releases/routex-w5/<versión>/`, revisión mensual con el KEV de CISA, 14 días CVSS ≥ 9
-  y 30 días ≥ 7, notifica froca (falta suplente y confirmar el CSIRT español). **Por fusionar**:
-  `scripts/cve-report.py` (meta-noxium, rama `cve-report`) y `fotas` en el repo de apps (rama
-  `fotas`). Sin probar: la revisión de una release antigua con `git worktree`. **4 CVE del
+  y 30 días ≥ 7, notifica froca (falta suplente y confirmar el CSIRT español). Fusionados
+  `scripts/cve-report.py` (meta-noxium PR #1) y `fotas` en el repo de apps (PR #29). Sin probar: la revisión de una release antigua con `git worktree`. **4 CVE del
   kernel compilados están en el KEV** (el peor, CVE-2025-39682, 9.8, kTLS), todos arreglados
   antes de 6.12.112: la fase B del kernel (hilo 3) va antes de la primera release. El art. 14
   ya se aplica (desde el 11-09-2026), también al i.MX287 en campo.
