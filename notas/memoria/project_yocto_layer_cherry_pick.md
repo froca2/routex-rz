@@ -32,9 +32,9 @@ dos fases por riesgo:
   de clixon por TMPDIR, que ya estaba); meta-noxium `4110de9` y `260c267`; **probada en placa** (lo principal, 2026-10-28). Para la próxima: mientras
   las ramas no lleven commits propios, basta `switch -c scarthgap-AAAA-MM --track
   origin/scarthgap`.
-- **Fase B — pendiente**: meta-renesas (`origin/scarthgap/rz`, 128 commits por detrás) sube el
-  kernel 6.12.43-cip7 → 6.12.59-cip14. Hacerla aparte, con revalidación de hardware (GPIO,
-  pinctrl, switch DSA, módem USB, SFP).
+- **Fase B — kernel resuelto sin meta-renesas** (2026-11-04): CIP puro 6.12.112-cip33 desde
+  el `.bbappend` de meta-noxium, rama `kernel-cip33` probada en placa (ver
+  [[project-cra-kernel]]). `meta-renesas` sigue en `tmp`; ponerlo al día (fase B2) es opcional.
 
 `meta-noxium` está bajo git desde el 2026-09-22 (remoto en luna.local).
 

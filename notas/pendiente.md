@@ -47,6 +47,13 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
   kernel compilados están en el KEV** (el peor, CVE-2025-39682, 9.8, kTLS), todos arreglados
   antes de 6.12.112: la fase B del kernel (hilo 3) va antes de la primera release. El art. 14
   ya se aplica (desde el 11-09-2026), también al i.MX287 en campo.
+- **Hilo 3, kernel (fase B)** (`memoria/project_cra_kernel.md`): **probado en placa
+  (2026-11-04), falta fusionar** la rama `kernel-cip33` de meta-noxium (`e35f168`): CIP puro
+  `v6.12.112-cip33` de kernel.org (no la rama de Renesas), `routex-reduce.cfg` y
+  `routex-hardening.cfg`, parches SDHI de Renesas; `meta-renesas` sigue en `tmp`. CVE del
+  kernel de 1917 a 329 (39 CVSS ≥ 7). Queda: sysctl de endurecimiento (`kptr_restrict` a 0),
+  `PANIC_ON_OOPS` cuando se vea la estabilidad, corregir la letra k (PAC/BTI NOP, KASLR sin
+  semilla) y SPI NOR al hilo 5. Rendimiento bajo en LAN = PC sin control de flujo.
 - **Herramienta de firma del desafío-respuesta** (sale del hilo 1, hilo propio sin empezar):
   firma el reto `noxrepair-v1 <serie> <nonce>` con la privada de reparación Ed25519; dónde se
   guarda (YubiKey/HSM o máquina sin red) y registro de quién pide.
@@ -180,9 +187,10 @@ funciones por portar en `memoria/project_sava_rc2100.md`.
 
 ### Fase B de la actualización de capas
 
-`meta-renesas` sigue en `tmp`, 128 commits por detrás de `origin/scarthgap/rz` (kernel
-6.12.43-cip7 → 6.12.59-cip14). Aparte **a propósito**: exige revalidar hardware (GPIO,
-pinctrl, switch DSA, módem USB, SFP).
+El kernel ya no depende de `meta-renesas`: CIP 6.12.112-cip33 desde el `.bbappend` de
+meta-noxium (hilo 3, `memoria/project_cra_kernel.md`). `meta-renesas` sigue en `tmp`;
+ponerlo al día (fase B2) es opcional y sin prisa: quita `crypto` de `TUNE_FEATURES`
+(recompila el userland), su parche `it6263` no aplica y trae u-boot/TF-A nuevos.
 
 ### Requisitos sin empezar
 
