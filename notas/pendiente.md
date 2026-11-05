@@ -54,6 +54,16 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
   kernel de 1917 a 329 (39 CVSS ≥ 7). Queda: sysctl de endurecimiento (`kptr_restrict` a 0),
   `PANIC_ON_OOPS` cuando se vea la estabilidad, corregir la letra k (PAC/BTI NOP, KASLR sin
   semilla) y SPI NOR al hilo 5. Rendimiento bajo en LAN = PC sin control de flujo.
+- **GPIO sin debugfs** (2026-11-05, `memoria/project_cra_kernel.md`): `libgpiod-tools` 2.1.3
+  en `packagegroup-nox-debug` (solo `routex-image-dev`), rama `libgpiod-tools-dev` de
+  meta-noxium (`68a08fc`, con push; compila y sale en el manifest). Falta: abrir y fusionar
+  la PR (usuario) y probar `gpioinfo`/`gpioget -a` en placa. **El clon de meta-noxium en
+  luna se quedó en esa rama**: volver a `main` antes de construir otra cosa. No toca el SDK.
+- **i.MX287 en campo con CVE del KEV** (2026-10-29, `memoria/project_cra_kev_imx287.md`):
+  CVE-2026-31431, -46300 y -53266 del kernel 5.15, compilados y sin parchear (más
+  CVE-2024-36971, CVE-2025-38352 y CVE-2025-39964 si la 6.2.1 lleva el 5.15.157 de poky
+  4.0.19). Falta: `uname -r` de un equipo con 6.2.1, decisión de froca sobre el art. 14,
+  kernel ≥ 5.15.210 en una release PATCH y, mientras, bloquear `af_alg`/`algif_*`/`ebt_snat`.
 - **Herramienta de firma del desafío-respuesta** (sale del hilo 1, hilo propio sin empezar):
   firma el reto `noxrepair-v1 <serie> <nonce>` con la privada de reparación Ed25519; dónde se
   guarda (YubiKey/HSM o máquina sin red) y registro de quién pide.

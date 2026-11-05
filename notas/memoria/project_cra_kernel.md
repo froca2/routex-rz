@@ -106,6 +106,19 @@ QoS, SFP) cuando la causa era el equipo de prueba.
 **How to apply:** antes de medir rendimiento, mirar `ethtool lanN | grep -i pause` del lado
 del PC; con un cliente que se queja de ~55 Mbit/s, preguntar por el control de flujo.
 
+## GPIO sin debugfs (2026-11-05)
+
+Sin `DEBUG_FS` no hay `/sys/kernel/debug/gpio` ni `/sys/kernel/debug/pinctrl`, y sin `DEVMEM`
+tampoco se leen los registros `P`/`PM`/`PIN` con `devmem2`. Queda el dispositivo
+`/dev/gpiochipN` (`GPIO_CDEV`) con libgpiod 2.x: `gpioinfo` (líneas, consumidor, dirección,
+active-low; sin valor) y `gpioget -a -c gpiochipN <línea>` (`--as-is`, no la pasa a entrada).
+Una línea pedida por un driver da `Device or resource busy`: se lee por el driver
+(`/sys/class/leds/<nombre>/brightness` para power/powerkey de [[project-modem-power]],
+`evtest` para gpio-keys). `libgpiod-tools` va solo en `routex-image-dev`
+(`packagegroup-nox-debug`, meta-noxium rama `libgpiod-tools-dev`, `68a08fc`). Si hiciera
+falta debugfs de verdad: variante de kernel para la imagen dev con un fragmento propio, no
+tocar el de producción.
+
 ## Pendiente
 
 - Fusionar `kernel-cip33` (usuario) y, tras el build real, volver a medir los CVE.
