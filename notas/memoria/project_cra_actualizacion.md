@@ -264,12 +264,10 @@ SD). No hace falta un `.nox` de transición. El i.MX287 queda fuera ([[project-c
 
 ## 5. Decisiones abiertas (para el usuario)
 
-1. **Herramienta**: RAUC (recomendada), SWUpdate o A/B propio. **El usuario se inclina por
-   RAUC** (2026-11-09), sin decidir aún.
-2. **Apps dentro de la imagen** con una sola versión por release, o seguir con el `.nox` de
-   apps aparte (rompe la atomicidad).
-3. **u-boot propio ya** (sin esperar al U15): en la SPI como hoy el de Aries, o en la boot
-   partition de la eMMC. Y cambiar el diff 6 (entorno con lista blanca en vez de sin entorno).
+1. **Herramienta**: **RAUC (decidido, usuario, 2026-11-09)**.
+2. **Apps dentro de la imagen, una versión por release (decidido, usuario, 2026-11-09)**.
+3. **u-boot propio ya, en la SPI-NOR** (usuario, 2026-11-09: "más ventajas"; ver sección 7).
+   Falta aprobar el cambio del diff 6 (entorno con lista blanca en vez de sin entorno).
 4. **Algoritmo y custodia** de la clave de firma: ECDSA P-256 o RSA-3072; YubiKey/HSM o
    máquina sin red; quién firma.
 5. **Cifrado** del paquete: sin cifrar (recomendado) o `crypt` con certificado por equipo.
@@ -328,3 +326,43 @@ SD). No hace falta un `.nox` de transición. El i.MX287 queda fuera ([[project-c
 - **Configuración común a la flota sin clave común**: es del hilo 6, apuntado en
   [[project-cra-servicios]]. No condiciona la herramienta: para el hilo 4 basta con que la
   configuración viva en `data` y la imagen no lleve claves comunes.
+
+## 7. u-boot propio y forma de trabajar (2026-11-09)
+
+**Respuestas del usuario**: hay **BSP de Aries** del MSRZG2UL (falta saber dónde está); el W5
+tiene **accesibles los pines de modo de arranque y el SCIF**; la ranura SD en la serie **no está
+decidida** (al usuario le gustaría); el bootloader de la serie, **en la SPI-NOR** como hoy
+(sin cambiar los pines de modo; las boot partitions de la eMMC quedan libres para un A/B del
+bootloader en el futuro).
+
+**Riesgo previo**: el TF-A y el u-boot de meta-renesas son para la SMARC de Renesas (el build
+saca `Flash_Writer_SCIF_RZG2UL_SMARC_DDR4_1GB_1PCS.mot`). El SOM de Aries puede llevar otra
+DDR, PHY o SPI: nuestro TF-A/u-boot se hace sobre meta-renesas con los cambios del BSP de
+Aries (parámetros de DDR, DT y configuración de u-boot). Un BL2 con la DDR mal no arranca:
+solo queda el SCIF.
+
+**Dos variantes, las dos en la SPI-NOR**:
+
+| | Desarrollo (`ROUTEX_UBOOT_DEBUG = "1"`) | Producción |
+|---|---|---|
+| Consola y pausa | sí (`bootdelay` 2) | no (diff 6) |
+| SD con imagen | arranca de la SD | no la mira (hasta el arranque seguro: solo FIT firmado) |
+| Sin SD | eMMC A/B con contador y vuelta atrás | igual |
+
+**Día a día**:
+1. App: `scp`/`tar` sobre la ranura en marcha (rootfs rw en desarrollo), como hoy.
+2. Imagen entera: Balena Etcher del `.wic` a la SD, como hoy. La SD lleva la misma
+   distribución (`rootfs_a`, `rootfs_b`, `data`); raíz por `PARTUUID`, así que el mismo `.wic`
+   vale para SD y eMMC.
+3. A/B: la primera vez, arrancado de la SD, `rauc install` a la eMMC (`rauc.external`) o
+   `bmaptool`/`dd` del `.wic`; luego sin SD. Después, `.raucb` del `bitbake` con
+   `upgradefw`/`rauc install` y reinicio. Vuelta atrás: imagen que no llega a `mark-good` o
+   `fw_setenv`.
+4. eMMC rota: meter la SD.
+
+**Grabar la SPI** (una vez por prototipo y cuando cambie): antes, copia del u-boot de Aries
+(`sf read` a la SD). Luego, desde la consola del de Aries, `bl2_bp_spi-routex-w5.bin` y
+`fip-routex-w5.bin` de la SD con `sf update`, o con el flash writer por SCIF
+(`Flash_Writer_SCIF_*.mot` y los `.srec` del build, con los pines en modo SCIF). Un u-boot
+nuestro que no arranque se recupera por SCIF.
+
