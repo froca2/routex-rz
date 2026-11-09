@@ -426,3 +426,19 @@ SOM MSRZG2UL-BAA: U11, 1 GB DDR4, eMMC 4 GB, SPI-NOR 128 Mbit (AT25QL128A), como
   squashfs), con `BLK_DEV_LOOP` y `DM_VERITY` (y `NBD` para el streaming). Falta ver si el
   kernel ve la SPI-NOR (RPC + MTD) para que `fw_setenv` llegue al entorno.
 
+### Rama `uboot-propio` de meta-noxium (`ef5f07a`, 2026-11-09, sin probar en placa)
+
+- TF-A 2.10 con la placa `msrzg2ul` de Aries (`TFA_BOARD`), u-boot 2024.07 con la placa
+  `routex-w5` (parche propio: DT, defconfig, cabecera y placa portados de la `msrzg2ul` de
+  Aries; sin red, USB ni PCI; entorno en `mmcblk0boot1`, offsets 0 y `0x10000`; sin
+  `pwr-gpios` en `sdhi1` porque **P11_2 es `mdm2_pwr` en el W5** y el u-boot de Aries lo pone
+  a 1), flash writer `Flash_Writer_SCIF_MSRZG2UL_DDR4_1GB_MSRZ.mot` y DT del kernel con la
+  SPI-NOR sin modo 3 ni escritura en quad. Compila (`bitbake u-boot trusted-firmware-a
+  firmware-pack flash-writer`). Arranque como hoy: SD si hay tarjeta (`boot/Image.gz`,
+  `boot/routex-w5.dtb`, `mmcblk1p1`), si no eMMC (`mmcblk0p1`). Sin A/B todavía.
+- **Por probar en placa**: copia de la SPI del u-boot de Aries antes; grabar
+  `bl2_bp_spi-routex-w5.bin` en 0 y `fip-routex-w5.bin` en `0x1D200`; arranque de la SD;
+  `/proc/mtd` con el DT nuevo; `saveenv` y `fw_printenv` en `mmcblk0boot1`; USB (módems) sin
+  la inicialización de USB de u-boot; MAC de las interfaces (el entorno de Aries traía
+  `ethaddr` fijo); módem 2 que no se enciende en el arranque; watchdog; flash writer por SCIF.
+

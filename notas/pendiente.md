@@ -65,7 +65,12 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
   SFTP sin comprobar el servidor). Propuesta: RAUC sin D-Bus, apps dentro de la imagen,
   `wks` con `rootfs_a`/`rootfs_b`/`data`, u-boot propio con contador y entorno con lista
   blanca (cambia el diff 6), `upgradefw` como envoltorio con historial (R.159) y SNMP (R.85),
-  comprobación diaria con aviso. **Faltan las 10 decisiones** de la nota y medir la eMMC.
+  comprobación diaria con aviso. Decidido (2026-11-09): RAUC, apps dentro de la imagen,
+  u-boot propio en la SPI-NOR sin red con el entorno en `mmcblk0boot1`, SD instaladora y SPI
+  deshabilitada en producción; eMMC de 3,69 GiB. **Rama `uboot-propio` de meta-noxium**
+  (`ef5f07a`): TF-A con la DDR de Aries, u-boot 2024.07 `routex-w5`, flash writer y DT de la
+  SPI; compila, **sin probar en placa**. Falta preguntar a Aries si entregan los SOM grabados
+  y aprobar el cambio del diff 6.
 - **Herramienta de firma del desafío-respuesta** (sale del hilo 1, hilo propio sin empezar):
   firma el reto `noxrepair-v1 <serie> <nonce>` con la privada de reparación Ed25519; dónde se
   guarda (YubiKey/HSM o máquina sin red) y registro de quién pide.
