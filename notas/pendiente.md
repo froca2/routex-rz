@@ -51,7 +51,7 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
   (2026-11-04) y fusionado** (rama `kernel-cip33` de meta-noxium, `e35f168`, PR #2): CIP puro
   `v6.12.112-cip33` de kernel.org (no la rama de Renesas), `routex-reduce.cfg` y
   `routex-hardening.cfg`, parches SDHI de Renesas; `meta-renesas` sigue en `tmp`. CVE del
-  kernel de 1917 a 329 (39 CVSS ≥ 7). Queda: volver a medir los CVE con el build de `main`, sysctl de endurecimiento (`kptr_restrict` a 0),
+  kernel de 1917 a 329 (39 CVSS ≥ 7). Medido con `main` (2026-11-09): kernel 332 (33 ≥ 7) y 11 CVE nuevos de sqlite3, que salen quitando el plugin `sqlite` de strongSwan (rama `strongswan-sin-sqlite`, `c16c7f7`; falta PR y túnel PSK en placa). Queda: sysctl de endurecimiento (`kptr_restrict` a 0),
   `PANIC_ON_OOPS` cuando se vea la estabilidad, corregir la letra k (PAC/BTI NOP, KASLR sin
   semilla) y SPI NOR al hilo 5. Rendimiento bajo en LAN = PC sin control de flujo.
 - **i.MX287 en campo con CVE del KEV** (2026-10-29, `memoria/project_cra_kev_imx287.md`):

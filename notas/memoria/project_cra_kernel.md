@@ -121,7 +121,14 @@ tocar el de producción.
 
 ## Pendiente
 
-- Volver a medir los CVE del kernel con el build de `main` (`kernel-cip33` ya fusionada).
+- ~~Volver a medir los CVE con el build de `main`~~ hecho el 2026-11-09 (`routex-image-dev`
+  `20261109100745`, vulns.git `47a51be7d7` del 07-11): **332 sin parchear, 33 CVSS ≥ 7, 3 ≥ 9**
+  (suben 15 por CVE nuevos publicados desde el 30-10). Fuera del kernel aparecen **11 de
+  sqlite3 3.45.3** (CVE-2026-119371..119379, -119586, -119591; cuatro de 7,8), nuevos en la
+  NVD. Solo los traía strongSwan (plugin `sqlite`, sin uso con `swanctl.conf`): rama
+  `strongswan-sin-sqlite` de meta-noxium (`c16c7f7`, `PACKAGECONFIG:remove = "sqlite3"` en
+  `meta-routex/recipes-support/strongswan/`), compilada: sin sqlite y **0 CVE fuera del
+  kernel**. Falta PR, fusión y un túnel PSK en placa.
 - sysctl de endurecimiento (no hay `sysctl.d` en la imagen): **`kptr_restrict` está a 0**
   (ponerlo a 1 o 2), `bpf_jit_harden=2`, `fs.protected_*`.
 - Activar `PANIC_ON_OOPS` cuando se haya visto la estabilidad.
