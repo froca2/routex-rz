@@ -33,7 +33,7 @@ dos fases por riesgo:
   las ramas no lleven commits propios, basta `switch -c scarthgap-AAAA-MM --track
   origin/scarthgap`.
 - **Fase B — kernel resuelto sin meta-renesas** (2026-11-04): CIP puro 6.12.112-cip33 desde
-  el `.bbappend` de meta-noxium, rama `kernel-cip33` probada en placa (ver
+  el `.bbappend` de meta-noxium, rama `kernel-cip33` probada en placa y fusionada, PR #2 (ver
   [[project-cra-kernel]]). `meta-renesas` sigue en `tmp`; ponerlo al día (fase B2) es opcional.
 
 `meta-noxium` está bajo git desde el 2026-09-22 (remoto en luna.local).

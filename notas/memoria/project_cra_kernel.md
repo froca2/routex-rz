@@ -1,12 +1,12 @@
 ---
 name: project-cra-kernel
-description: CRA hilo 3, fase B del kernel (R.182, R.188; Anexo I a, j, k) — CIP puro v6.12.112-cip33 de kernel.org en vez del rz_linux-cip de Renesas, recortado y endurecido; meta-noxium rama kernel-cip33 (e35f168) probada en placa el 2026-10-30..11-04, lista para fusionar; CVE del kernel de 1917 a 329; lección del control de flujo en la LAN
+description: CRA hilo 3, fase B del kernel (R.182, R.188; Anexo I a, j, k) — CIP puro v6.12.112-cip33 de kernel.org en vez del rz_linux-cip de Renesas, recortado y endurecido; meta-noxium rama kernel-cip33 (e35f168) probada en placa el 2026-10-30..11-04 y fusionada (PR #2, cf0be55); GPIO sin debugfs con libgpiod-tools en la imagen dev (PR #3); CVE del kernel de 1917 a 329; lección del control de flujo en la LAN
 metadata:
   type: project
 ---
 
-**Estado (2026-11-04): pruebas en placa terminadas; rama `kernel-cip33` de meta-noxium
-(`e35f168`) lista para fusionar** (la fusión la decide el usuario). Hilo 3 de
+**Estado (2026-11-09): rama `kernel-cip33` de meta-noxium (`e35f168`) probada en placa
+(2026-11-04) y fusionada en `main` (PR #2, `cf0be55`).** Hilo 3 de
 [[project-cra]]; sale del paso 2 de [[project-cra-sbom]] (el kernel era el 97 % de los CVE).
 Cubre **R.188** (nada con vulnerabilidades conocidas) y es parte de lo que se entrega por
 **R.182**; Anexo I letras a (CVE), j (superficie) y k (mitigaciones).
@@ -106,7 +106,7 @@ QoS, SFP) cuando la causa era el equipo de prueba.
 **How to apply:** antes de medir rendimiento, mirar `ethtool lanN | grep -i pause` del lado
 del PC; con un cliente que se queja de ~55 Mbit/s, preguntar por el control de flujo.
 
-## GPIO sin debugfs (2026-11-05)
+## GPIO sin debugfs (2026-11-05; fusionado y probado en placa el 2026-11-09, PR #3, `45c51e1`)
 
 Sin `DEBUG_FS` no hay `/sys/kernel/debug/gpio` ni `/sys/kernel/debug/pinctrl`, y sin `DEVMEM`
 tampoco se leen los registros `P`/`PM`/`PIN` con `devmem2`. Queda el dispositivo
@@ -115,13 +115,13 @@ active-low; sin valor) y `gpioget -a -c gpiochipN <línea>` (`--as-is`, no la pa
 Una línea pedida por un driver da `Device or resource busy`: se lee por el driver
 (`/sys/class/leds/<nombre>/brightness` para power/powerkey de [[project-modem-power]],
 `evtest` para gpio-keys). `libgpiod-tools` va solo en `routex-image-dev`
-(`packagegroup-nox-debug`, meta-noxium rama `libgpiod-tools-dev`, `68a08fc`). Si hiciera
+(`packagegroup-nox-debug`, meta-noxium `68a08fc`, PR #3). Si hiciera
 falta debugfs de verdad: variante de kernel para la imagen dev con un fragmento propio, no
 tocar el de producción.
 
 ## Pendiente
 
-- Fusionar `kernel-cip33` (usuario) y, tras el build real, volver a medir los CVE.
+- Volver a medir los CVE del kernel con el build de `main` (`kernel-cip33` ya fusionada).
 - sysctl de endurecimiento (no hay `sysctl.d` en la imagen): **`kptr_restrict` está a 0**
   (ponerlo a 1 o 2), `bpf_jit_harden=2`, `fs.protected_*`.
 - Activar `PANIC_ON_OOPS` cuando se haya visto la estabilidad.

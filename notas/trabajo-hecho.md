@@ -362,3 +362,13 @@ Detalle en `memoria/project_ipsec.md` y `memoria/project_pathvisor.md`.
   sola vez y reparte. El usuario quitó además la consola serie del pulso breve del botón.
 - **Estado**: probado en placa 2026-11-09; rama `gpinn-simple` (`90f8f4d`, `a760976`),
   pendiente de PR. Detalle en `memoria/project_gpio.md`.
+
+## 20. GPIO sin debugfs: libgpiod-tools en la imagen dev (CRA, punto j; 2026-11-09)
+
+- Al quitar `DEBUG_FS` y `DEVMEM` del kernel (hilo 3) dejaron de funcionar
+  `/sys/kernel/debug/gpio` y `devmem2`. `libgpiod-tools` 2.1.3 entra en
+  `packagegroup-nox-debug`, así que solo va en `routex-image-dev`: `gpioinfo` y
+  `gpioget -a` por `/dev/gpiochipN`. Las líneas que tiene un driver se leen por ese driver
+  (`/sys/class/leds/*/brightness`). El SDK no cambia.
+- **Estado**: meta-noxium `68a08fc`, fusionado (PR #3, `45c51e1`) y probado en placa
+  el 2026-11-09. Detalle en `memoria/project_cra_kernel.md`.

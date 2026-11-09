@@ -48,17 +48,12 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
   antes de 6.12.112: la fase B del kernel (hilo 3) va antes de la primera release. El art. 14
   ya se aplica (desde el 11-09-2026), también al i.MX287 en campo.
 - **Hilo 3, kernel (fase B)** (`memoria/project_cra_kernel.md`): **probado en placa
-  (2026-11-04), falta fusionar** la rama `kernel-cip33` de meta-noxium (`e35f168`): CIP puro
+  (2026-11-04) y fusionado** (rama `kernel-cip33` de meta-noxium, `e35f168`, PR #2): CIP puro
   `v6.12.112-cip33` de kernel.org (no la rama de Renesas), `routex-reduce.cfg` y
   `routex-hardening.cfg`, parches SDHI de Renesas; `meta-renesas` sigue en `tmp`. CVE del
-  kernel de 1917 a 329 (39 CVSS ≥ 7). Queda: sysctl de endurecimiento (`kptr_restrict` a 0),
+  kernel de 1917 a 329 (39 CVSS ≥ 7). Queda: volver a medir los CVE con el build de `main`, sysctl de endurecimiento (`kptr_restrict` a 0),
   `PANIC_ON_OOPS` cuando se vea la estabilidad, corregir la letra k (PAC/BTI NOP, KASLR sin
   semilla) y SPI NOR al hilo 5. Rendimiento bajo en LAN = PC sin control de flujo.
-- **GPIO sin debugfs** (2026-11-05, `memoria/project_cra_kernel.md`): `libgpiod-tools` 2.1.3
-  en `packagegroup-nox-debug` (solo `routex-image-dev`), rama `libgpiod-tools-dev` de
-  meta-noxium (`68a08fc`, con push; compila y sale en el manifest). Falta: abrir y fusionar
-  la PR (usuario) y probar `gpioinfo`/`gpioget -a` en placa. **El clon de meta-noxium en
-  luna se quedó en esa rama**: volver a `main` antes de construir otra cosa. No toca el SDK.
 - **i.MX287 en campo con CVE del KEV** (2026-10-29, `memoria/project_cra_kev_imx287.md`):
   CVE-2026-31431, -46300 y -53266 del kernel 5.15, compilados y sin parchear (más
   CVE-2024-36971, CVE-2025-38352 y CVE-2025-39964 si la 6.2.1 lleva el 5.15.157 de poky
