@@ -50,6 +50,26 @@ de fábrica. El hilo 1 solo añadió el paquete `users`.
 - **Clave por equipo de `cry`**: hoy común; con ella, un hash cifrado de un `.nox` filtrado se
   descifra y se ataca por fuerza bruta. El `.nox` lleva el paquete `users` con los hashes
   cifrados (fase 1 del hilo 1): valorar la opción de exportar sin cuentas.
+- **Un mismo fichero de configuración para toda la flota sin clave común** (pregunta del
+  usuario, 2026-11-09, desde [[project-cra-actualizacion]]). Hoy la clave común hace tres
+  cosas que se separan:
+  1. *Autenticidad* del fichero: **firma** del NMS/operador; el equipo solo lleva la pública.
+     Un fichero firmado vale para todos sin compartir secretos.
+  2. *Secretos dentro del equipo*: **clave por equipo** (lo de arriba); al importar, el equipo
+     descifra y vuelve a cifrar con la suya; nunca se exportan en claro.
+  3. *Secretos dentro del fichero de flota* (PSK de IPsec, SNMPv3, RADIUS, NTP):
+     - a) **Contraseña de exportación** elegida por el operador (scrypt/Argon2 + sal en la
+       cabecera, AES-256-GCM): cabe en el `.nox` con un tipo de clave nuevo. Para
+       importaciones automáticas (SNMP, `remote`) el cliente la fija al aprovisionar y el
+       equipo la guarda cifrada con su clave: clave de grupo **del cliente**, no secreto de
+       fábrica común (letra b).
+     - b) **Cifrado para cada equipo** (CMS con varios destinatarios: clave aleatoria envuelta
+       con la pública de cada uno; un fichero, unos cientos de bytes por equipo). Necesita par
+       de claves por equipo e inventario en el NMS (R.189-195); un equipo robado se quita de
+       la lista. Encaja con U15, R.83-84 y la PKI.
+     - c) **Fichero en claro y firmado por canal autenticado** (HTTPS/SFTP con mTLS); no
+       sirve para la exportación manual por la web.
+  Propuesta: 1 y 2 siempre; para la flota, a) ahora y b) con U15 y PKI. Sin decidir.
 - **Aprovisionamiento automático, nivel 3 (R.83-84)**: interesa (usuario, 2026-10-21). Sin USB
   accesible en el W5; arranque inicial por la SIM y la red móvil con el APN del `oem.xml`;
   descargar `<serie>.nox` del servidor del `oem.xml` comprobando su clave o su CA, mejor con

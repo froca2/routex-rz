@@ -264,7 +264,8 @@ SD). No hace falta un `.nox` de transición. El i.MX287 queda fuera ([[project-c
 
 ## 5. Decisiones abiertas (para el usuario)
 
-1. **Herramienta**: RAUC (recomendada), SWUpdate o A/B propio.
+1. **Herramienta**: RAUC (recomendada), SWUpdate o A/B propio. **El usuario se inclina por
+   RAUC** (2026-11-09), sin decidir aún.
 2. **Apps dentro de la imagen** con una sola versión por release, o seguir con el `.nox` de
    apps aparte (rompe la atomicidad).
 3. **u-boot propio ya** (sin esperar al U15): en la SPI como hoy el de Aries, o en la boot
@@ -313,3 +314,17 @@ SD). No hace falta un `.nox` de transición. El i.MX287 queda fuera ([[project-c
   (ya se sacan de cualquier equipo, sin cifrar o cifrado da igual; se arregla con `cry` por
   equipo, hilo 6); y hay que comprobar que `/etc/noxrepair/repair.pem` es pública. Se
   justifica por escrito en el análisis de riesgos (hilo 8).
+- **Adaptive update: ¿un cambio al principio obliga a bajar todo?** No. RAUC calcula el hash
+  de cada bloque de 4 KiB de la imagen nueva y lo busca **en cualquier sitio** de las dos
+  ranuras locales (no en la misma posición); solo baja del servidor lo que no encuentra. Y lo
+  que compara es el ext4 sin comprimir: un fichero cambiado toca sus bloques de datos y unos
+  pocos de metadatos, y los ficheros que se desplazan siguen alineados a 4 KiB. Lo que manda
+  es **cuántos ficheros cambian** (una app, pocos MB; un kernel nuevo, kernel y módulos).
+  Matices: hace falta **build reproducible** (`SOURCE_DATE_EPOCH`, UUID y semilla del ext4
+  fijos) o cada build cambia muchos bloques; lo que se baja es el bloque del squashfs del
+  paquete que contiene el de 4 KiB (128 KiB por defecto, ajustable); servidor HTTP(S) con
+  rangos y `NBD` en el kernel; la ranura se escribe entera en local (~1 GiB, casi todo copiado
+  de la activa). Ahorra descarga, no escritura.
+- **Configuración común a la flota sin clave común**: es del hilo 6, apuntado en
+  [[project-cra-servicios]]. No condiciona la herramienta: para el hilo 4 basta con que la
+  configuración viva en `data` y la imagen no lleve claves comunes.
