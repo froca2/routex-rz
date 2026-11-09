@@ -81,8 +81,9 @@ escriba `provision`).
 - TF-A 2.10 con `BL2_BOOT_TARGET = "spi mmc esd"`; `flash-writer` y `firmware-pack` en el
   `wic`. **Diff 6** del hilo 5 (sin aplicar): u-boot sin pausa, sin consola y **sin entorno
   guardado** (`CONFIG_ENV_IS_NOWHERE`): choca con el A/B (ver 3.4).
-- **Tamaño de la eMMC: sin medir.** En una placa: `cat /sys/block/mmcblk0/size` (sectores
-  de 512 B) y `ls /dev/mmcblk0boot*`. También `printenv` del u-boot de Aries.
+- **eMMC: `mmcblk0` = 7733248 sectores = 3,69 GiB** (medido por el usuario, 2026-11-09;
+  eMMC de 4 GB). Falta confirmar que es la eMMC y no la SD (`ls /dev/mmcblk0boot*`) y
+  `printenv` del u-boot de Aries. Con 2 ranuras de 1 GiB quedan unos 1,6 GiB para `data`.
 - Init con sysvinit (rc5); sin D-Bus en la imagen que se sepa (comprobar).
 - **No hay ningún W5 vendido**: solo los 5 prototipos, que se pueden grabar de nuevo.
 
@@ -273,4 +274,28 @@ SD). No hace falta un `.nox` de transición. El i.MX287 queda fuera ([[project-c
 7. **TF-A/u-boot** fuera de las actualizaciones de campo, o con procedimiento aparte.
 8. **rootfs** rw en esta fase y ro después, o ro desde ya.
 9. **Criterio de "sano"** para `mark-good`.
-10. **Tamaño de la eMMC** (medirlo en una placa) y de las ranuras.
+10. **Tamaño de las ranuras** (eMMC de 3,69 GiB: propuesta 2 × 1 GiB + `data`).
+
+## 6. Preguntas del usuario (2026-11-09)
+
+- **¿Actualizaciones parciales?** La instalación siempre escribe la ranura entera (es lo que
+  la hace atómica). Lo que puede ser parcial es la **descarga**: RAUC con *adaptive updates*
+  (`block-hash-index`, por streaming HTTP con peticiones por rangos) o con paquetes `casync`
+  baja solo los bloques que cambian. Sin eso, un paquete completo ronda los 60-70 MB.
+- **¿Descomprimir en cada arranque?** No. El paquete se abre una vez, al instalar, y se
+  escribe en la ranura inactiva de la eMMC. Al arrancar, la ranura es un ext4 normal montado
+  desde la eMMC, como hoy. Lo único que se descomprime a RAM en cada arranque es el
+  `Image.gz` del kernel (unos 7 MB, lo hace u-boot), igual que ahora. El paquete se guarda en
+  `data` (o se lee por streaming), no en RAM.
+- **¿Apps en la imagen = compilarlas con bitbake?** No hace falta: se siguen compilando con
+  el SDK en la VM y una receta o un `ROOTFS_POSTPROCESS_COMMAND` mete el tar ya compilado en
+  el rootfs (decenas de líneas). Lo delicado: el tar pisa ficheros de otros paquetes
+  (`inittab`, `init.d`, `pam.d/passwd`, `lighttpd.conf`), así que como paquete normal choca en
+  `do_rootfs` (o se quitan esos ficheros de sus recetas con `.bbappend`); y el tar tiene que
+  llegar a luna antes del `bitbake` (o el SDK pasa a luna, ya previsto). Compilar las apps
+  dentro de bitbake sería otro paso, más largo, y no hace falta para el A/B.
+- **¿Una imagen por equipo?** No: **una imagen y un paquete firmado para todos los W5**. Lo
+  propio de cada equipo (configuración, `registry`, claves, certificados, lo de `provision`)
+  vive en `data` y no lo toca la actualización. La única excepción sería el cifrado `crypt`
+  con certificado por equipo (un fichero con un destinatario por equipo): otra razón para no
+  cifrar. Con el U15, lo propio de cada equipo va además en la OTP.
