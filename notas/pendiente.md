@@ -59,6 +59,13 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
   CVE-2024-36971, CVE-2025-38352 y CVE-2025-39964 si la 6.2.1 lleva el 5.15.157 de poky
   4.0.19). Falta: `uname -r` de un equipo con 6.2.1, decisión de froca sobre el art. 14,
   kernel ≥ 5.15.210 en una release PATCH y, mientras, bloquear `af_alg`/`algif_*`/`ebt_snat`.
+- **Hilo 4, actualización firmada y A/B** (`memoria/project_cra_actualizacion.md`; c, f;
+  R.85, R.159): **fase 1 hecha (2026-11-09), nada tocado**. Hoy `upgradefw` solo actualiza
+  las apps (`tar` sobre `/` de un `.nox` con una de las claves AES fijas de `cry_key_get.c`,
+  SFTP sin comprobar el servidor). Propuesta: RAUC sin D-Bus, apps dentro de la imagen,
+  `wks` con `rootfs_a`/`rootfs_b`/`data`, u-boot propio con contador y entorno con lista
+  blanca (cambia el diff 6), `upgradefw` como envoltorio con historial (R.159) y SNMP (R.85),
+  comprobación diaria con aviso. **Faltan las 10 decisiones** de la nota y medir la eMMC.
 - **Herramienta de firma del desafío-respuesta** (sale del hilo 1, hilo propio sin empezar):
   firma el reto `noxrepair-v1 <serie> <nonce>` con la privada de reparación Ed25519; dónde se
   guarda (YubiKey/HSM o máquina sin red) y registro de quién pide.

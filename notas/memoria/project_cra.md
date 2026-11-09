@@ -78,7 +78,8 @@ de riesgos) y las letras a–m del apartado 2.
 2. **SBOM y CVE** (a) — **empezado (2026-10-27)**: [[project-cra-sbom]]. Punto de partida
    medido (2839 CVE sin parchear, 2742 del kernel) y plan en 6 pasos; nada aplicado.
 3. **Kernel**: fase B (`meta-renesas`) más un fragmento de endurecimiento (a, j, k).
-4. **Actualización firmada y A/B** (c, f): sustituir o envolver `upgradefw`.
+4. **Actualización firmada y A/B** (c, f): sustituir o envolver `upgradefw`. **Fase 1 hecha
+   (2026-11-09)**: análisis y propuesta en [[project-cra-actualizacion]]; esperando decisiones.
 5. **Arranque seguro y root of trust** (f, e; R.72): necesita muestras con U15. Incluye el
    u-boot propio en eMMC (hoy arranca desde SD con el u-boot de Aries del SOM MSRZG2UL)
    sin consola ni pausa, JTAG y descarga por SCIF: entradas en [[project-cra-arranque]].

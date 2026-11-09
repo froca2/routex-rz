@@ -1,0 +1,276 @@
+---
+name: project-cra-actualizacion
+description: CRA hilo 4 (letras c y f; R.85, R.159) — actualización firmada y atómica A/B con vuelta atrás que sustituye o envuelve upgradefw; fase 1 (2026-11-09): análisis del upgradefw actual y del arranque, propuesta (RAUC, apps dentro de la imagen, u-boot propio con contador de arranques) y decisiones abiertas
+metadata:
+  type: project
+---
+
+**Estado (2026-11-09): fase 1 hecha (análisis y propuesta), nada tocado. Esperando las
+decisiones del usuario** (sección "Decisiones abiertas"). Hilo 4 de [[project-cra]]:
+Anexo I parte I letras **c** (actualizaciones de seguridad, automáticas por defecto y
+desactivables, con aviso) y **f** (integridad del software); requisitos de ENEL **R.85**
+(gestión de versiones desde el NMS) y **R.159** (registrar los cambios de firmware). Deja
+sitio al arranque seguro del U15 (hilo 5, [[project-cra-arranque]]).
+
+## 1. Lo que hay hoy: `upgradefw` (apps `origin/main` `3a6dea3`, leído el 2026-11-09)
+
+**Formato `.nox`** (`include/crypton.h`, `zlib/source/crypto/`): cabecera (`magic`, fecha,
+`type`, algoritmo, versión) + atributos AES-256-GCM (`key_indx`, nonce) + UAAD de FOTA
+(`reboot`, `family`, `hskp`, `mcu`, `sdk`, versiones `new/min/max` de fw y de kernel) como
+AAD, y el `tar.gz` cifrado con su etiqueta GCM. **La clave es una de las 10 claves AES
+fijas compiladas en `zlib/source/crypto/cry_key_get.c`** (`CRY_META_KEY_NOXIUM` = índice 0),
+iguales en todos los equipos y en el `cry` del host: quien tenga un binario (o el `.nox` y
+un equipo) puede descifrar **y fabricar** una actualización válida. La etiqueta GCM solo da
+integridad frente a quien no tiene la clave: **no es una firma**.
+
+**`upgradefw/source/main.c`**:
+1. Origen: `upgradefw <fichero>.nox`, `upgradefw /tmp/...` (web) o `upgradefw remote
+   [<fichero>]`, que baja por SFTP (`zlib/source/remote/remote.c`, servidor de UCI `remote`,
+   clave `/home/root/.ssh/remote_privkey` o `sshpass`) con **`StrictHostKeyChecking=no`**:
+   el servidor no se autentica.
+2. Descifra a `/tmp/fota.tar.gz` (en RAM) y comprueba en `meta_cb`: tipo FOTA, familia
+   Routex, `swid` = el del `registry`, `min`/`max` de versión de fw y kernel contra el
+   `registry` (si el `registry` no tiene versión, **no comprueba**).
+3. Extrae y ejecuta `tmp/script_pre.sh`, luego **`tar -xpf … -C /`** sobre el sistema en
+   marcha, luego `/tmp/script_post.sh`. Si algo falla a medias, el equipo queda mezclado: no
+   hay vuelta atrás.
+4. Escribe la versión nueva en el `registry` (`registry_fw_iversion_set`; `k` si viene) y lo
+   registra con `syslogn` (`new version: X -> Y`), `sync` y reinicio a los 5 s si `reboot 1`.
+
+**Qué lleva el `.nox` de release** (`fotas/base`, `make base` → `BAS_<ver>_H6S4.bin.nox`):
+el `apps-rzg2ul.tar.gz` entero **menos `usr/local/parameters`** (`EXCLUDE_OF_BIN`), con
+`script_pre/post.sh` vacíos, `new-version` = `BUILD_VERSION` y sin `max-version` (para poder
+pasar de una beta a la release). `fotas/beta` pone `new-version` y `max-version`
+`<ver>.<n>`. **Solo actualiza las apps**: ni rootfs de Yocto, ni kernel, ni DT, ni u-boot.
+Ojo: el tar de las apps **pisa ficheros de la imagen** (`/etc/inittab`, `/etc/init.d/*`,
+`/etc/pam.d/passwd`, `/etc/lighttpd/*.conf`, `/etc/default/dropbear`, `iptables.up.run`…).
+
+**Quién lo llama** (las tres por `proc_noshell_args`, síncrono):
+- Consola, `console/source/mod_upgrade.c`: `upgrade remote [<fichero>]` y `upgrade zmodem`.
+- Web, `webif/files/www/cgi-bin/system-upgrade.sh`: subida con `haserl
+  --upload-limit=4096 --upload-dir=/tmp` (4 MiB, a RAM) o remoto; saca el texto de salida.
+- SNMP, `zmibs/source/rtx_cmd_fota.c`: un SET de `COMMAND_MAKEFOTA` ejecuta `upgradefw
+  remote` **dentro del SET** (el agente se bloquea mientras dura).
+
+**Detalles vistos de paso**: en `do_script` la comprobación de modo usa `||` en vez de `|`
+(`(st_mode & 1) != 1`: solo mira el bit de ejecución de "otros"). El texto de error de la web
+compara `$XML_MSG`, que no existe en ese script. Irrelevantes si se sustituye.
+
+**Datos persistentes que hoy viven en el rootfs** (`include/nxset.h`): `/usr/local/parameters`
+(XML y `registry`, 0600), `/usr/local/nox` (log cifrado, `iccids`, `ft12`), `/usr/local/files`,
+`/home/root/.ssh/remote_privkey`. Falta inventariar el resto (claves de host de dropbear,
+certificado de lighttpd, certificados y claves de strongSwan, `/etc/noxrepair`, lo que
+escriba `provision`).
+
+## 2. Lo que hay hoy: imagen y arranque (luna, meta-noxium `40aa69b`)
+
+- `routex-image-bootpart-mmc.wks`: **una sola partición** `--source rootfs --fstype=ext4
+  --label root`, sin tamaño fijo. El kernel (`Image.gz` → `Image.gz-6.12.112-cip33…`) y los DT
+  (`routex-w5.dtb` y la copia `msrzg2ul-baa.dtb` que pide el u-boot de Aries) van en
+  `/boot` del rootfs. Imagen de producción del 2026-11-09: `ext4` de 280 MB, `wic` de
+  365 MB, `tar.gz` de 60 MB.
+- **Las apps no están en la imagen** (`packagegroup-nox-apps` solo trae terceros): se
+  instalan después con el `.nox` o con `tar` sobre `/`. Por eso la imagen y las apps tienen
+  versiones separadas (el `registry` guarda la de las apps).
+- **u-boot**: los prototipos arrancan con el u-boot de Aries grabado en la SPI del SOM; el
+  de meta-renesas (2024.07, `smarc-rzg2ul_defconfig`) se construye pero no se usa. Su
+  entorno por defecto (`u-boot-initial-env-smarc-rzg2ul`) busca `boot/Image` y
+  `r9a07g043u11-smarc.dtb` en la **partición 2**, que nuestra imagen no tiene: el `bootcmd`
+  hay que hacerlo nuestro de todos modos. `bootdelay=2`, `env default -a` al principio del
+  `bootcmd`, entorno en eMMC. Nadie en Linux toca el entorno (sin `libubootenv`).
+- TF-A 2.10 con `BL2_BOOT_TARGET = "spi mmc esd"`; `flash-writer` y `firmware-pack` en el
+  `wic`. **Diff 6** del hilo 5 (sin aplicar): u-boot sin pausa, sin consola y **sin entorno
+  guardado** (`CONFIG_ENV_IS_NOWHERE`): choca con el A/B (ver 3.4).
+- **Tamaño de la eMMC: sin medir.** En una placa: `cat /sys/block/mmcblk0/size` (sectores
+  de 512 B) y `ls /dev/mmcblk0boot*`. También `printenv` del u-boot de Aries.
+- Init con sysvinit (rc5); sin D-Bus en la imagen que se sepa (comprobar).
+- **No hay ningún W5 vendido**: solo los 5 prototipos, que se pueden grabar de nuevo.
+
+## 3. Propuesta
+
+### 3.1 Herramienta: RAUC (recomendada) frente a SWUpdate y un A/B propio
+
+Ninguna de las dos está en meta-openembedded: son capas externas con rama `scarthgap`
+(`meta-rauc` de rauc/meta-rauc y `meta-swupdate` de sbabic). Añadir una es tocar
+`bblayers.conf` y clonar una capa en luna: **se propone, lo aplica el usuario**.
+`libubootenv` (`fw_printenv`/`fw_setenv`) sí está en poky.
+
+| | RAUC | SWUpdate | A/B propio (`upgradefw` nuevo) |
+|---|---|---|---|
+| Modelo | Ranuras A/B declaradas en `system.conf`; el paquete (`.raucb`) es un squashfs con las imágenes y un manifiesto | Muy flexible (`sw-description`, manejadores, Lua); A/B se monta a mano | Lo que se escriba |
+| Firma | CMS/X.509 sobre el paquete; formato `verity` (dm-verity sobre el propio paquete, se comprueba al leer); cadena de CA y PKCS#11 al firmar | RSA o CMS sobre `sw-description`, hash por imagen | Por hacer (p. ej. Ed25519 con OpenSSL) |
+| Cifrado | Formato `crypt` (1.8+): clave del paquete cifrada para cada certificado de equipo | AES-256-CBC con **clave simétrica** (el mismo problema que hoy, salvo clave por equipo) | Por hacer |
+| u-boot | Integración hecha: `BOOT_ORDER`, `BOOT_A_LEFT`/`BOOT_B_LEFT`, `rauc status mark-good` | Por script (`bootcount`, variables propias) | Todo a mano |
+| Superficie | Demonio pequeño (glib, OpenSSL); se puede compilar sin el servicio D-Bus | Servidor web propio, suricatta/hawkBit, Lua: más superficie | Mínima, pero código de seguridad propio que mantener y justificar |
+| Comprobación periódica | `rauc-hawkbit-updater` aparte (o script propio) | suricatta integrado | Script propio |
+
+**Recomendación: RAUC**, sin servicio D-Bus (instalación desde `upgradefw`), con paquetes
+formato `verity`. Hace solo lo que falta (A/B, firma, contador, vuelta atrás), está muy
+usado en industria, y lo que se deja fuera (web, servidor de despliegue) ya lo tienen la
+webif, la consola y el SNMP. Un A/B propio exigiría escribir y defender ante el organismo
+notificado la verificación de firma, la escritura de la ranura y el protocolo con u-boot.
+
+### 3.2 Particiones (eMMC del SOM, tamaño por confirmar)
+
+| Partición | Contenido | Tamaño orientativo |
+|---|---|---|
+| boot0/boot1 de la eMMC (hardware) | TF-A + u-boot propios cuando se pase a eMMC (hilo 5) | — |
+| p1 `rootfs_a` | rootfs completo (Yocto + apps), con `/boot` (kernel y DT) | 1 GiB |
+| p2 `rootfs_b` | la otra ranura | 1 GiB |
+| p3 `data` (ext4) | todo lo persistente: `/usr/local/parameters`, `/usr/local/nox`, `/usr/local/files`, claves (`/home/root/.ssh`, dropbear, lighttpd, strongSwan), estado de RAUC, historial de actualizaciones | el resto |
+
+`/usr/local` y los demás caminos persistentes pasan a la partición `data` (montaje o
+enlaces), con los permisos actuales (`registry` 0600). Una actualización **nunca toca `data`**
+salvo una migración explícita en el paquete (manejador `post-install` de RAUC), que sustituye
+a los `script_pre/post.sh`.
+
+**rootfs de solo lectura**: es el objetivo (letra f y base de dm-verity en el hilo 5), pero
+las apps escriben en `/etc` (p. ej. `usrn.sh` con las cuentas). Propuesta: en esta fase rootfs
+rw sin nada persistente en él (lo que se escriba se pierde al cambiar de ranura, que es lo
+correcto), y auditar escrituras para pasar a ro.
+
+### 3.3 Las apps dentro de la imagen
+
+Una versión por release (SemVer, [[project-versioning]]) para todo el equipo: receta en
+meta-noxium (`routex-apps`) que mete en el rootfs el `apps-rzg2ul.tar.gz` de la release
+(con su `sha256` y fuera `usr/local/parameters`), con un `ROOTFS_POSTPROCESS_COMMAND` para
+que pise los ficheros de la imagen igual que hoy. Ventajas: actualización atómica de todo, el
+SBOM de la imagen ya incluye las apps, y desaparece el doble número de versión (`registry`
+frente a imagen). El `.nox` de FOTA deja de usarse; `cry` y el `.nox` de configuración
+siguen (son del hilo 6, `cry` por equipo).
+
+Para desarrollo, instalar las apps a mano sobre la ranura activa sigue valiendo (lo que se
+hace hoy con `tar`), sabiendo que se pierde al actualizar.
+
+### 3.4 Arranque, contador y vuelta atrás
+
+- Hace falta **nuestro u-boot** (el de Aries no sabe de ranuras). Es la parte del hilo 5 que
+  **no** necesita el U15: TF-A + u-boot de meta-renesas, grabados con el flash writer en la
+  SPI (como hoy el de Aries) o en la boot partition de la eMMC.
+- `bootcmd` propio con el script de RAUC para u-boot: recorre `BOOT_ORDER` (`A B`),
+  descuenta `BOOT_x_LEFT` (3 intentos), arranca `root=/dev/mmcblk0p1|p2 rauc.slot=A|B`; si las
+  dos ranuras agotan intentos, vuelve a poner los contadores (o se queda en la última buena)
+  y `reset`. Linux, cuando el equipo está sano, hace `rauc status mark-good`.
+- **Choque con el diff 6**: el A/B necesita entorno guardado. Se resuelve con entorno
+  redundante en eMMC (`CONFIG_ENV_REDUNDANT`) y **lista blanca**
+  (`CONFIG_ENV_WRITEABLE_LIST` + `CONFIG_ENV_FLAGS_LIST_STATIC` con solo `BOOT_ORDER`,
+  `BOOT_A_LEFT`, `BOOT_B_LEFT`): todo lo demás sale del entorno por defecto, así que nadie
+  puede cambiar `bootargs` ni `bootdelay` escribiendo el entorno. `bootdelay=-2` y sin
+  consola se mantienen. `fw_setenv` en Linux con `libubootenv` y `/etc/fw_env.config`.
+- **Watchdog** hardware activo desde u-boot y alimentado en Linux: un cuelgue reinicia y
+  gasta un intento.
+- **"Sano"** (cuándo `mark-good`): por decidir. Propuesta: arranque completo de `zinit` y
+  servicios clave en marcha a los N minutos; opcionalmente, alcanzar el servidor de gestión.
+
+### 3.5 Firma y claves
+
+- Paquete firmado en luna (o en una máquina aparte) con `rauc bundle`, dentro del
+  procedimiento de release ([[project-cra-cve-procedimiento]]), y archivado con el resto.
+- Jerarquía: **CA raíz de actualizaciones fuera de línea** → certificado de firma de
+  release (y otro distinto de desarrollo, que solo aceptan las imágenes `-dev`). El equipo
+  lleva solo el certificado de la CA en el rootfs (`/etc/rauc/ca.cert.pem`), así que cambiarla
+  o revocar una clave de firma va en una actualización normal.
+- Algoritmo: **ECDSA P-256 o RSA-3072** (los dos seguros en CMS con RAUC). Ed25519 en CMS no
+  lo doy por soportado sin probarlo. Conviene alinearlo con lo que admita el arranque seguro
+  del U15 (manual R11AN1002) para usar un solo HSM.
+- Clave privada **en un token** (YubiKey/HSM por PKCS#11) o, como mínimo, en una máquina sin
+  red; es el mismo problema que la clave de reparación del hilo 1 (herramienta de firma del
+  desafío-respuesta): resolverlos juntos.
+
+### 3.6 Cifrado (opcional)
+
+El CRA pide integridad, no confidencialidad del firmware. Propuesta: **paquete firmado sin
+cifrar**. Si la empresa quiere seguir cifrándolo, el formato `crypt` de RAUC con un
+certificado por equipo (necesita aprovisionamiento por equipo; mientras no haya U15 la clave
+estaría en `data` sin proteger). Nunca con una clave común, que es el problema de hoy.
+
+### 3.7 Anti-rollback
+
+- RAUC no lo trae: manejador propio (`pre-install`) que compara la versión del paquete con un
+  **suelo de seguridad** guardado en `data` (y en el propio paquete: "esta release sube el
+  suelo a X"). Bajar de versión se permite mientras no baje del suelo; la vuelta atrás
+  automática a la otra ranura no cuenta como instalación.
+- Con el U15, el suelo de la cadena de arranque va además al contador de OTP
+  (`SECBTOPTION0`, hilo 5).
+
+### 3.8 Kernel, DT y u-boot
+
+- **Kernel y DT**: van en `/boot` de cada ranura y se actualizan con ella (hoy no se
+  actualizan nunca). Con el hilo 5, `fitImage` firmado (kernel + DT, y la raíz de dm-verity)
+  en la misma ranura.
+- **TF-A y u-boot**: fuera de las actualizaciones normales (no son A/B: si falla la escritura,
+  el equipo no arranca). Si algún día hace falta, procedimiento aparte con las dos boot
+  partitions de la eMMC. Decisión abierta.
+
+### 3.9 `upgradefw` como envoltorio (R.159)
+
+Mismo nombre y misma interfaz (`<fichero>`, `/tmp/...`, `remote [<fichero>]`, salida
+`OK`/`ERROR`), así que consola, web y SNMP no cambian salvo:
+- Acepta `.raucb`; un `.nox` de FOTA se rechaza.
+- `rauc install` a la ranura inactiva y cambio de `BOOT_ORDER`; reinicio según la opción.
+- Descarga a `data` (no a `/tmp`): un paquete de unos 60-70 MB no cabe en el límite de 4 MiB
+  de la web. La web sube por trozos o a `data`; SNMP lanza la instalación en segundo plano y
+  expone el estado.
+- **R.159**: cada intento queda en syslog (origen, versión anterior y nueva, firmante,
+  resultado, vuelta atrás) y en un historial persistente en `data`
+  (`/usr/local/nox/upgrade.log`), consultable desde consola, web y SNMP. También el arranque
+  tras una vuelta atrás automática ("rolled back from B to A").
+- Servidor remoto autenticado (sin `StrictHostKeyChecking=no`): SFTP con `known_hosts`
+  fijado o HTTPS con la CA del servidor. Se cruza con el hilo 6 (clave SFTP por equipo).
+
+### 3.10 Comprobación automática y aviso (letra c, R.85)
+
+- `zcrond` comprueba cada día (hora aleatoria) un **índice firmado** en el servidor
+  configurado: última versión, URL, `sha256`, si es de seguridad y su suelo.
+- Aviso al usuario: banner en la web, línea al entrar por consola, objeto y trap SNMP
+  ("hay actualización X").
+- Opciones en UCI: `auto_check` (por defecto sí), `auto_install` (por defecto: decisión
+  abierta), ventana de mantenimiento y **aplazar** N días. El CRA pide automáticas por
+  defecto con opción de desactivarlas; en un router industrial gestionado por NMS se puede
+  justificar en el análisis de riesgos (hilo 8) que por defecto solo avise, pero hay que
+  escribirlo.
+- **R.85 (versiones desde el NMS)**: objetos SNMP con la versión de cada ranura, la activa,
+  la disponible, el estado de la última instalación y su historial; orden de instalar
+  (remota o URL) y de cambiar de ranura. NETCONF cuando llegue R.87.
+
+### 3.11 Encaje con el arranque seguro (hilo 5)
+
+Este diseño es el que pide el hilo 5, sin rehacer nada: TF-A (firmado con la RoT de OTP) →
+u-boot propio (sin consola, entorno con lista blanca) → `fitImage` firmado de la ranura →
+rootfs con dm-verity (raíz en el FIT) → apps. La misma PKI con claves separadas para
+arranque y para actualizaciones. Mientras no haya U15, la firma del paquete protege la
+actualización remota, pero no frente a quien tenga el equipo en la mano (al análisis de
+riesgos).
+
+### 3.12 Migración
+
+No hay W5 en campo: los prototipos se graban de nuevo con el `wic` nuevo (flash writer o
+SD). No hace falta un `.nox` de transición. El i.MX287 queda fuera ([[project-cra]]).
+
+## 4. Fases propuestas
+
+1. u-boot propio con A/B (contador, entorno con lista blanca, watchdog) y `wks` de tres
+   particiones; probar ranuras y vuelta atrás a mano con `fw_setenv`. (meta-noxium; el
+   cambio de capas o `bblayers.conf`, propuesto.)
+2. RAUC: capa, `system.conf`, `rauc-mark-good`, paquete firmado con claves de desarrollo;
+   apps dentro de la imagen; `data` con lo persistente.
+3. `upgradefw` como envoltorio, historial (R.159), web/consola/SNMP (R.85).
+4. Comprobación automática y aviso (letra c); índice firmado en el servidor.
+5. Claves de release en token, procedimiento de firma en la release y anti-rollback.
+
+## 5. Decisiones abiertas (para el usuario)
+
+1. **Herramienta**: RAUC (recomendada), SWUpdate o A/B propio.
+2. **Apps dentro de la imagen** con una sola versión por release, o seguir con el `.nox` de
+   apps aparte (rompe la atomicidad).
+3. **u-boot propio ya** (sin esperar al U15): en la SPI como hoy el de Aries, o en la boot
+   partition de la eMMC. Y cambiar el diff 6 (entorno con lista blanca en vez de sin entorno).
+4. **Algoritmo y custodia** de la clave de firma: ECDSA P-256 o RSA-3072; YubiKey/HSM o
+   máquina sin red; quién firma.
+5. **Cifrado** del paquete: sin cifrar (recomendado) o `crypt` con certificado por equipo.
+6. **Instalación automática por defecto** o solo aviso por defecto (con justificación en el
+   análisis de riesgos); ventana de mantenimiento.
+7. **TF-A/u-boot** fuera de las actualizaciones de campo, o con procedimiento aparte.
+8. **rootfs** rw en esta fase y ro después, o ro desde ya.
+9. **Criterio de "sano"** para `mark-good`.
+10. **Tamaño de la eMMC** (medirlo en una placa) y de las ranuras.
