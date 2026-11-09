@@ -31,7 +31,7 @@ suministrar).
   (la base queda en `tmp/` y se actualiza cada 24 h).
 - **Las apps propias no están en el SBOM de la imagen**: `routex-image` no las lleva
   (`packagegroup-nox-apps` son paquetes de terceros); van en el `.nox`. SBOM propio desde el
-  paso 5 (rama `sbom-apps`).
+  paso 5 (`make sbom`, PR #28).
 
 ## Medición (2026-10-27)
 
