@@ -37,3 +37,4 @@
 - [CRA: arranque seguro](project_cra_arranque.md) — hilo 5: u-boot interrumpible y diff 6 propuesto, JTAG bloqueado en OTP, descarga por SCIF; necesita U15
 - [CRA: endurecimiento de servicios](project_cra_servicios.md) — hilo 6: web con sesiones, R.190, clave SFTP por equipo para remote, limpieza de XML 0.1.0, cry por equipo, aprovisionamiento automático, NETCONF
 - [CRA: registro y vuelta a fábrica](project_cra_fabrica.md) — hilo 7: botón de zcrond y condiciones de la vuelta a fábrica
+- [GPIO con gpinn](project_gpio.md) — librería mínima sin mirar el HW; en el W5 un flanco, debounce 0 y polling del otro (IRQC sin ambos flancos); gpinn_reset_lreq_event; un lreq por gpiochip → un lector que reparte; rama gpinn-simple probada en placa 2026-11-09, falta PR

@@ -209,6 +209,13 @@ R.50 (L2TPv3: fusionado (PR #21) y probado en placa; VLAN de la consola arreglad
 trust hardware), R.75 (802.1X), R.78 (gestión
 out-of-band). Lista en `memoria/project_functional_requirements.md`.
 
+### GPIO con gpinn — ver `memoria/project_gpio.md`
+
+- Rama `gpinn-simple` de apps probada en placa (2026-11-09): subir el cambio de la consola
+  serie de zcrond, abrir la PR y fusionar.
+- zio sigue con `PINN_INT_BOTH`: pasarlo a un flanco + polling si algún RZ tiene entradas
+  digitales.
+
 ### Comprobaciones en equipo
 
 - Avahi y rpcbind fuera de la imagen (2026-09-30): confirmar que `netstat -tuln` ya no
@@ -301,6 +308,11 @@ out-of-band). Lista en `memoria/project_functional_requirements.md`.
 ---
 
 ## 3. Trampas encontradas — no repetir
+
+- **En el RZ/G2UL una ED con ambos flancos o con debounce tumba la petición de todo el
+  gpiochip** (EINVAL): el IRQC no admite `IRQ_TYPE_EDGE_BOTH` y el debounce por software del
+  kernel pide los dos flancos. Y las ED de un proceso en el mismo gpiochip comparten fd:
+  leer una vez y repartir. Ver `memoria/project_gpio.md`.
 
 - **Liberar un GPIO de salida en el RZ/G2L lo deja como entrada** (`rzg2l_gpio_free()` en
   `pinctrl-rzg2l.c`): una línea que tiene que conservar su valor sin depender de un proceso

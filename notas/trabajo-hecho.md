@@ -352,3 +352,13 @@ Detalle en `memoria/project_ipsec.md` y `memoria/project_pathvisor.md`.
 - `logger` lo da `util-linux-logger` (los scripts de wanvisor usan `/usr/bin/logger`).
 - **Estado**: probado en placa 2026-10-21 (`logger -V` es util-linux 2.39.3; `logread` no
   existe). Push de meta-noxium a cargo del usuario.
+
+## 19. gpinn mínimo y GPIO con un solo flanco (mantenimiento, 2026-11-09)
+
+- Las GPIO con interrupción no acababan de funcionar. gpinn ya no emula lo que el hardware
+  no tiene: pide al kernel lo que pide la app y solo traduce eventos (sin actualizar el
+  valor del gpinn). Nueva `gpinn_reset_lreq_event`. wanvisor (SIM) y zcrond (botón) con un
+  flanco, debounce 0 y polling; zcrond lee el lreq compartido por botón y power_fail una
+  sola vez y reparte. El usuario quitó además la consola serie del pulso breve del botón.
+- **Estado**: probado en placa 2026-11-09; rama `gpinn-simple` (`90f8f4d`, `a760976`),
+  pendiente de PR. Detalle en `memoria/project_gpio.md`.
