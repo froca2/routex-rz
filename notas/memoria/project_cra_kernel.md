@@ -128,7 +128,7 @@ tocar el de producción.
   NVD. Solo los traía strongSwan (plugin `sqlite`, sin uso con `swanctl.conf`): rama
   `strongswan-sin-sqlite` de meta-noxium (`c16c7f7`, `PACKAGECONFIG:remove = "sqlite3"` en
   `meta-routex/recipes-support/strongswan/`), compilada: sin sqlite y **0 CVE fuera del
-  kernel**. Falta PR, fusión y un túnel PSK en placa.
+  kernel**. Túnel PSK probado en placa (2026-11-09): OK. Fusionada (PR #4, `40aa69b`).
 - sysctl de endurecimiento (no hay `sysctl.d` en la imagen): **`kptr_restrict` está a 0**
   (ponerlo a 1 o 2), `bpf_jit_harden=2`, `fs.protected_*`.
 - Activar `PANIC_ON_OOPS` cuando se haya visto la estabilidad.
