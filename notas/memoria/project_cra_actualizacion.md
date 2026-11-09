@@ -266,8 +266,9 @@ SD). No hace falta un `.nox` de transición. El i.MX287 queda fuera ([[project-c
 
 1. **Herramienta**: **RAUC (decidido, usuario, 2026-11-09)**.
 2. **Apps dentro de la imagen, una versión por release (decidido, usuario, 2026-11-09)**.
-3. **u-boot propio ya, en la SPI-NOR** (usuario, 2026-11-09: "más ventajas"; ver sección 7).
-   Falta aprobar el cambio del diff 6 (entorno con lista blanca en vez de sin entorno).
+3. **u-boot propio ya, en la SPI-NOR** (usuario, 2026-11-09: "más ventajas"; ver sección 7),
+   sin red y con el entorno en `mmcblk0boot1`. Falta aprobar el cambio del diff 6 (entorno con
+   lista blanca en vez de sin entorno).
 4. **Algoritmo y custodia** de la clave de firma: ECDSA P-256 o RSA-3072; YubiKey/HSM o
    máquina sin red; quién firma.
 5. **Cifrado** del paquete: sin cifrar (recomendado) o `crypt` con certificado por equipo.
@@ -329,7 +330,9 @@ SD). No hace falta un `.nox` de transición. El i.MX287 queda fuera ([[project-c
 
 ## 7. u-boot propio y forma de trabajar (2026-11-09)
 
-**Respuestas del usuario**: hay **BSP de Aries** del MSRZG2UL (falta saber dónde está); el W5
+**Respuestas del usuario**: hay **BSP de Aries** del MSRZG2UL (en luna,
+`/nox/yocto-routex-rz/sources/meta-aries-msrz`, dunfell; público en
+github.com/ARIES-Embedded/meta-aries-msrz); el W5
 tiene **accesibles los pines de modo de arranque y el SCIF**; la ranura SD en la serie **no está
 decidida** (al usuario le gustaría); el bootloader de la serie, **en la SPI-NOR** como hoy
 (sin cambiar los pines de modo; las boot partitions de la eMMC quedan libres para un A/B del
@@ -365,4 +368,61 @@ solo queda el SCIF.
 `fip-routex-w5.bin` de la SD con `sf update`, o con el flash writer por SCIF
 (`Flash_Writer_SCIF_*.mot` y los `.srec` del build, con los pines en modo SCIF). Un u-boot
 nuestro que no arranque se recupera por SCIF.
+
+### BSP de Aries frente a meta-renesas (leído el 2026-11-09)
+
+SOM MSRZG2UL-BAA: U11, 1 GB DDR4, eMMC 4 GB, SPI-NOR 128 Mbit (AT25QL128A), como la SMARC.
+- **Aries solo da soporte del G2UL en dunfell**: TF-A con `BOARD=msrzg2ul` y u-boot 2021.10
+  (`ARIES-Embedded/renesas-u-boot-cip`, rama `dev/v2021.10/msrz`, `0755755`). Su rama
+  `scarthgap/msrz` solo trae el G3E y su u-boot `v2024.07/rz` no tiene nada de MSRZ.
+- **TF-A**: el parche `0001-MSRZG2UL-board-configuration.patch` solo **añade** la placa
+  `plat/renesas/rz/board/msrzg2ul/` (parámetros de DDR generados con la herramienta de
+  Renesas v3.0.1, `DDR_PLL4 = 1600`). El TF-A 2.10 de meta-renesas tiene la misma estructura
+  de placas: el parche se aplica tal cual. **Los parámetros de DDR difieren de los de
+  `g2ul_smarc`** (12 valores del controlador y 46 del swizzle): **nuestro TF-A actual
+  probablemente no arrancaría el SOM**. FIP en la SPI en `0x1D200`, BL2 en 0. El flash writer
+  también lleva parche de placa (`0001-MSRZG2UL-board-support.patch`).
+- **u-boot de Aries**: `msrzg2ul-baa_defconfig`, `msrzg2ul.dtsi` (eth0 RGMII con PHY KSZ9031 en
+  la dirección 7 y sus retardos, SD en `sdhi1` con alimentación por P11_2, eMMC en `sdhi0` de
+  8 bits, SPI por RPC en dual, `wdt0` a 60 s), `include/configs/msrzg2ul.h` y
+  `msrz-env.h`. **Entorno ya redundante en la SPI** (`0x100000` y `0x110000`, 64 KiB cada
+  uno; su `fw_env.config` usa `/dev/mtd1`). Mapa de la SPI: BL2+FIP en el primer MiB,
+  entorno, DT en `0x120000`, kernel en `0x140000` e initramfs en `0x740000` (sistema de rescate
+  en la SPI). `spi_update` graba BL2 y FIP por TFTP; `mmc_boot` arranca `boot/Image.gz` de la
+  SD `1:1` con `root=/dev/mmcblk1p1`. MAC fija en el entorno por defecto.
+- **Propuesta**: TF-A 2.10 de meta-renesas + el parche de DDR de Aries (`TFA_BOARD =
+  "msrzg2ul SOC_TYPE=1 SPI_FLASH=AT25QL128A"`), y **u-boot 2024.07 de meta-renesas con la
+  placa de Aries portada** (DT, defconfig y cabecera; parche en meta-noxium). No usar el
+  2021.10 de Aries: sin los 11 parches CVE de poky (R.188). Entorno donde lo tiene Aries.
+- **Red en u-boot: no** (aclaración del usuario, 2026-11-09). El EVK de Aries tiene un PHY
+  KSZ9131 (id `0022.1640`, dirección 7) en `eth0`; el W5 no tiene PHY: `eth0` va en RGMII
+  `fixed-link` a 100 al puerto 5 (CPU) del LAN9646, que se configura por SPI (retardos RGMII
+  internos en el lado del switch). Con el u-boot de Aries, el TFTP en el W5 seguramente no
+  funciona. Arrancar el switch en u-boot exigiría un driver DSA por SPI (el `ksz9477` de u-boot
+  2024.07, hasta donde sé, solo va por I2C) y no hace falta: la SPI se graba desde Linux
+  (el DT del W5 ya parte la SPI-NOR en `bootloader`, `env`, `dtb`, `kernel` y `ramdisk`, como
+  Aries) o desde u-boot leyendo de la SD, y se recupera por SCIF. **u-boot sin red** (también
+  menos superficie de ataque, letra j).
+- **Linux no ve la SPI-NOR**: `/proc/mtd` vacío en un W5 (2026-11-09), y `dmesg` da JEDEC `ff`
+  (ya visto en el hilo 3, [[project-cra-kernel]]). El nodo `&sbc` del W5 es copia del de Aries
+  para su kernel 5.10 (quad, 30 MHz, modo SPI 3 con `spi-cpol`/`spi-cpha`); el 6.12 usa el
+  driver `rpc-if` de mainline, y el u-boot de Aries la lee en dual a 40 MHz sin modo 3.
+  Arreglarlo es probar el DT en placa (sin modo 3, ancho 1 o 2).
+- **Propuesta: entorno de u-boot en la boot partition 1 de la eMMC** (`mmcblk0boot1`, dos
+  copias, `CONFIG_ENV_IS_IN_MMC` + `CONFIG_SYS_MMC_ENV_PART=2`), no en la SPI. Así
+  `fw_setenv` funciona sin tocar la SPI desde Linux, y el nodo `&sbc` se puede **deshabilitar
+  en Linux**: un root comprometido no puede reescribir el bootloader (letra f; el bootloader no
+  se actualiza en campo, decisión 7). La SPI se graba desde u-boot (SD) o por SCIF. Ojo: las
+  boot partitions salen con `force_ro` en Linux; comprobar que `libubootenv` lo gestiona.
+  Alternativa: arreglar la SPI en Linux y dejar el entorno donde lo tiene Aries.
+- **Decidido (usuario, 2026-11-09), pensando en la producción: las dos cosas.** (1) Arreglar la
+  SPI en Linux (DT en placa), para que una **SD instaladora** (u-boot de Aries de fábrica →
+  Linux de la SD) grabe SPI + eMMC y aprovisione en un solo paso, y para grabar nuestro u-boot
+  desde Linux en desarrollo. (2) **Entorno en `mmcblk0boot1`** y `&sbc` deshabilitado en la
+  imagen de producción; activo solo en la instaladora y en `-dev`. (3) **Preguntar a Aries** si
+  entregan los SOM con nuestro bootloader grabado: entonces la instaladora solo graba la eMMC.
+  El SCIF queda para recuperar. Con el U15, el instalador tendrá un paso más (claves en la OTP).
+- **Kernel**: `routex-reduce.cfg` quita `SQUASHFS`, y RAUC lo necesita (los paquetes son
+  squashfs), con `BLK_DEV_LOOP` y `DM_VERITY` (y `NBD` para el streaming). Falta ver si el
+  kernel ve la SPI-NOR (RPC + MTD) para que `fw_setenv` llegue al entorno.
 
