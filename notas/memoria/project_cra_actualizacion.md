@@ -82,8 +82,11 @@ escriba `provision`).
   `wic`. **Diff 6** del hilo 5 (sin aplicar): u-boot sin pausa, sin consola y **sin entorno
   guardado** (`CONFIG_ENV_IS_NOWHERE`): choca con el A/B (ver 3.4).
 - **eMMC: `mmcblk0` = 7733248 sectores = 3,69 GiB** (medido por el usuario, 2026-11-09;
-  eMMC de 4 GB). Falta confirmar que es la eMMC y no la SD (`ls /dev/mmcblk0boot*`) y
-  `printenv` del u-boot de Aries. Con 2 ranuras de 1 GiB quedan unos 1,6 GiB para `data`.
+  eMMC de 4 GB). **Confirmado que es la eMMC**: tiene `mmcblk0boot0`, `mmcblk0boot1` y
+  `mmcblk0rpmb`, y hoy está sin particiones; se arranca de la SD (`mmcblk1p1`). Falta el
+  `printenv` del u-boot de Aries. La **RPMB** (zona con escritura autenticada) sirve para
+  guardar el suelo del anti-rollback fuera del alcance de quien reescriba `data`, aunque su
+  clave hay que grabarla en cada equipo y protegerla (mejor con el U15). Con 2 ranuras de 1 GiB quedan unos 1,6 GiB para `data`.
 - Init con sysvinit (rc5); sin D-Bus en la imagen que se sepa (comprobar).
 - **No hay ningún W5 vendido**: solo los 5 prototipos, que se pueden grabar de nuevo.
 
@@ -299,3 +302,14 @@ SD). No hace falta un `.nox` de transición. El i.MX287 queda fuera ([[project-c
   vive en `data` y no lo toca la actualización. La única excepción sería el cifrado `crypt`
   con certificado por equipo (un fichero con un destinatario por equipo): otra razón para no
   cifrar. Con el U15, lo propio de cada equipo va además en la OTP.
+- **¿Sin cifrar se cumple el CRA?** Sí. Para las actualizaciones el CRA pide integridad y
+  autenticidad (letra f: proteger programas frente a manipulación; letra c: actualizaciones
+  de seguridad), y eso lo da la firma. La confidencialidad de la letra e es de los datos
+  (personales, configuración, secretos), en reposo y en tránsito; el canal de descarga
+  (HTTPS o SFTP con el servidor comprobado) ya la da en tránsito. La EN 18031-1 (mecanismo
+  de actualización segura) y la IEC 62443-4-2 piden lo mismo: firma, no cifrado. ENEL
+  tampoco pide cifrar el firmware (R.85, R.159). **Condición**: que la imagen no lleve
+  secretos. Hoy los lleva: las claves AES comunes de `cry_key_get.c` van dentro de las apps
+  (ya se sacan de cualquier equipo, sin cifrar o cifrado da igual; se arregla con `cry` por
+  equipo, hilo 6); y hay que comprobar que `/etc/noxrepair/repair.pem` es pública. Se
+  justifica por escrito en el análisis de riesgos (hilo 8).
