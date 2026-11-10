@@ -441,4 +441,38 @@ SOM MSRZG2UL-BAA: U11, 1 GB DDR4, eMMC 4 GB, SPI-NOR 128 Mbit (AT25QL128A), como
   `/proc/mtd` con el DT nuevo; `saveenv` y `fw_printenv` en `mmcblk0boot1`; USB (módems) sin
   la inicialización de USB de u-boot; MAC de las interfaces (el entorno de Aries traía
   `ethaddr` fijo); módem 2 que no se enciende en el arranque; watchdog; flash writer por SCIF.
-
+- **Prueba en placa, 2026-11-09/10.** Lo que pasó:
+  - **La copia de la SPI de Aries salió a ceros.** El `mmc write` y el `dd` dieron ceros, y el
+    equipo se quedó sin bootloader. Se recuperó por SCIF con los binarios de Aries que estaban
+    en la sstate dunfell de luna (copia en `/tmp/aries-fw` de luna, que se borra al reiniciar;
+    hay que guardarla en un sitio fijo).
+  - **Lección: comprobar la copia antes de borrar nada.**
+  - Recuperación por SCIF: `XLS2` → `11E00` → `00000` (BL2) y `XLS2` → `00000` → FIP en
+    `20000` (el nuestro) o `1D200` (el de Aries).
+- **Arreglos (en el clon de luna, rama `uboot-propio`, sin commit):**
+  - **DDR.** Con los parámetros de Aries, el BL2 2.10 se colgaba en `ddr_setup` (paso 24). El
+    `param_mc` pasa a ser el de la SMARC de 2.10, y el swizzle de Aries lleva `mc_mr2` 0xEC0 y
+    `DDRMC_R040` |= 0x8000.
+  - **FIP.** En TF-A 2.10 va en la SPI en **`0x20000`**, no en `0x1D200`.
+  - **u-boot.** Ya entiende tablas de particiones: `PARTITIONS`, `DOS/EFI_PARTITION` y
+    `CMD_PART`.
+  - **USB.** `board_usb_init()` de Aries, tal cual.
+- **Funciona:** TF-A 2.10, u-boot 2024.07, el entorno en `mmcblk0boot1`, Linux desde la SD,
+  `/proc/mtd`, el USB con el módem 1 (RG255C-GL) y wanvisor. `stress-ng --vm --verify` pasó sin
+  errores durante 28 minutos, así que la DDR está bien.
+- **Abierto (2026-11-10): `reboot` no reinicia.** Linux se para en `reboot: Restarting system`
+  y el equipo se reinicia a los 60 s con el watchdog (lo tenía abierto wanvisor). Además,
+  algunos arranques después de ese reinicio se cuelgan en `Starting kernel`. Lo que sabemos:
+  - La causa más probable es que TF-A 2.10 implementa PSCI `SYSTEM_RESET`, que la v2.9 de
+    Aries no tenía. Con la v2.9, Linux usaba su driver `rzg2l_wdt`.
+  - El `rzg2l_system_reset` de 2.10 apaga y enciende los relojes del WDT0 y solo escribe
+    `PEEN=1`, sin poner antes `PECR=0` como hace Linux.
+  - Pruebas pendientes desde u-boot (`devmem` no está en la imagen):
+    - `md.l 0x12800810 1`
+    - A: `mw.l 0x12800814 1`
+    - B: `mw.l 0x12800810 0; mw.l 0x12800814 1`
+    - C: `reset`, que usa el driver de u-boot.
+  - Si solo funciona B, el arreglo es añadir `PECR=0` en el `wdt.c` de BL31. Si funciona A,
+    hay que quitar el `system_reset` de BL31.
+  - Ver también si el cuelgue en `Starting kernel` sale solo después de un reinicio del
+    watchdog: probar arranques quitando la alimentación.
