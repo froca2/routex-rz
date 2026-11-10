@@ -476,3 +476,12 @@ SOM MSRZG2UL-BAA: U11, 1 GB DDR4, eMMC 4 GB, SPI-NOR 128 Mbit (AT25QL128A), como
     hay que quitar el `system_reset` de BL31.
   - Ver también si el cuelgue en `Starting kernel` sale solo después de un reinicio del
     watchdog: probar arranques quitando la alimentación.
+  - **Resultado (2026-11-10):** `PECR` vale 0, y A, B y C reinician en el acto. El WDT0
+    funciona y lo que falla es el `rzg2l_system_reset()` de BL31: o se queda esperando el
+    `CLKMON` del WDT o no llega a ejecutarse.
+  - **Arreglo, compilado pero sin probar:** el parche `0002-routex-w5-sin-PSCI-SYSTEM_RESET.patch`
+    quita el hook, como en v2.9, y Linux vuelve a usar el restart de `rzg2l_wdt`. Está en el
+    clon de luna, sin commit. Para probarlo, grabar
+    `Descargas/w5-recuperacion/fip-routex-w5-sinreset.srec` de FOX-PC-05 en `20000` y hacer
+    varios `reboot` seguidos: tiene que reiniciar en el acto, y hay que ver si desaparece el
+    cuelgue en `Starting kernel`.
