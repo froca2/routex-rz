@@ -485,3 +485,39 @@ SOM MSRZG2UL-BAA: U11, 1 GB DDR4, eMMC 4 GB, SPI-NOR 128 Mbit (AT25QL128A), como
     `Descargas/w5-recuperacion/fip-routex-w5-sinreset.srec` de FOX-PC-05 en `20000` y hacer
     varios `reboot` seguidos: tiene que reiniciar en el acto, y hay que ver si desaparece el
     cuelgue en `Starting kernel`.
+- **2026-11-11: el `reboot` ya reinicia, pero el kernel se cuelga al arrancar.**
+  - Con el FIP sin PSCI `SYSTEM_RESET`, `reboot` reinicia en el acto. El parche 0002 de TF-A
+    funciona.
+  - **Abierto:** el kernel se cuelga sin escribir nada tras `Starting kernel`. Falla en torno a
+    la mitad de los `reboot` y alguna vez en frío (1 de 3). El LED de run no parpadea: está
+    muerto. Parando u-boot y haciendo `boot` a mano no ha fallado. Con el bootloader de Aries
+    no pasaba.
+  - **Descartado, con pruebas en placa:**
+    - La DDR: `stress-ng`, `crc32` y `mtest` en u-boot, también con `dcache off`.
+    - La lectura de la SD: el `crc32` del `Image.gz` es bueno en los arranques que fallan.
+    - El tiempo desde el reinicio: con `sleep 5` falla igual.
+    - El watchdog de u-boot: sin `CONFIG_WDT` falla 5 de 10.
+    - La descompresión: con `boot/Image` sin comprimir falla 4 de 10.
+    - El salto de u-boot: con trazas, el kernel y el DT tienen el mismo `crc32` en el
+      arranque bueno y en el malo, también leídos sin cachés, y u-boot llega al salto.
+  - **Dónde muere.** Se ve en la RAM desde u-boot tras el reinicio del watchdog; las
+    direcciones salen del `System.map` de 6.12.112-cip33:
+    - `boot_args` (`0x49075000`) tiene `57ff6000`.
+    - `init_idmap_pg_dir` (`0x48f00000`) está construido.
+    - La pila inicial (`0x49205f00`) está usada.
+    - El `__log_buf` (`0x49172198`), rellenado antes con `ee`, sigue con `ee`.
+    - Conclusión: el kernel entra y muere **al activar la MMU y las cachés**, antes de limpiar
+      el BSS.
+  - **No sirve para separar:** nuestro BL2 con el FIP de Aries en `20000` no arranca.
+  - **Siguiente prueba:** `fip-routex-w5-PRUEBA-inval.srec`, que antes de saltar invalida por
+    direcciones la caché de toda la RAM, la caché de instrucciones y la TLB. La hipótesis es
+    que quedan restos en la caché L3 que el vaciado por set/way de u-boot no limpia.
+    - Si arranca siempre, dejarlo en el parche de u-boot.
+    - Si no, mirar el estado en que BL31 2.10 deja el procesador (EL2 sin usar, kernel en EL1).
+  - **Trampas:**
+    - El u-boot de Renesas reescribe `wdt_status` y `wdt_timeout` cada segundo: `setenv
+      wdt_status 0` no dura.
+    - Su `bootm.c` hace `strcat` sobre `bootargs` del entorno sin reservar sitio (hoy cabe
+      justo): corregirlo en el parche.
+    - `devmem` no está en la imagen: usar `md`/`mw` de u-boot.
+    - Los FIP de prueba (`-PRUEBA-*`) no están en la receta de luna.
