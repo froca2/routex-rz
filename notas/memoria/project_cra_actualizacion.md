@@ -571,5 +571,6 @@ SOM MSRZG2UL-BAA: U11, 1 GB DDR4, eMMC 4 GB, SPI-NOR 128 Mbit (AT25QL128A), como
     - `gcc9-bl31/`: el BL31 de GCC 9 (`bl31.bin`, `bl31.elf`), el ELF de GCC 13 para comparar y
       `preparar-gcc9.sh`, que extrae el compilador y las fuentes.
     - El FIP y el BL2 que lleva la placa.
-  - **La rama `uboot-propio` sigue sin commit:** tal como está (TF-A 2.9, GCC 13) compila un
-    BL31 que falla.
+  - **Rama `uboot-propio` subida (`29e1dce`, 2026-11-12):** TF-A 2.9 con el parche de Aries,
+    y u-boot con particiones y USB. Ojo: el BL31 que compila esa receta (GCC 13) falla; el
+    bueno es el de GCC 9 guardado en luna. Sin PR hasta resolverlo.
