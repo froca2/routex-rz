@@ -574,3 +574,38 @@ SOM MSRZG2UL-BAA: U11, 1 GB DDR4, eMMC 4 GB, SPI-NOR 128 Mbit (AT25QL128A), como
   - **Rama `uboot-propio` subida (`29e1dce`, 2026-11-12):** TF-A 2.9 con el parche de Aries,
     y u-boot con particiones y USB. Ojo: el BL31 que compila esa receta (GCC 13) falla; el
     bueno es el de GCC 9 guardado en luna. Sin PR hasta resolverlo.
+
+## 8. Fase 1 del A/B hecha (2026-11-12)
+
+Decisiones del usuario: ranuras de **2 × 1 GiB** y **rootfs `rw` por ahora** (solo lectura
+cuando entre RAUC con verity). Tamaños medidos: el rootfs de producción ocupa 199 MiB (206 MiB
+el de desarrollo) sin las apps; comprimido, 57 MB. Una eMMC de 2 GB serviría con ranuras de
+512 MiB.
+
+En la rama `uboot-propio` de meta-noxium (`827a2bf`, subida, sin PR):
+
+- **`wic/routex-image-ab.wks`**: `rootfs_a` y `rootfs_b` de 1 GiB con el mismo rootfs (kernel y
+  DT en `/boot` de cada una) y `data` de 1,5 GiB, sin montar todavía. Tabla msdos; 3,5 GiB.
+- **u-boot**: `bootcmd` = `run dev_sel; run slot_sel; run slot_boot; reset`, con las variables
+  de RAUC.
+  - `BOOT_ORDER` (por defecto `A B`), `BOOT_A_LEFT` y `BOOT_B_LEFT` (3 intentos).
+  - Descuenta un intento por arranque y guarda el entorno; una ranura a 0 se salta. Si no
+    queda ninguna, repone los contadores y reinicia.
+  - Ranura A = partición 1, B = partición 2. De la SD si hay tarjeta, si no de la eMMC.
+  - Pasa `rauc.slot=A|B` al kernel.
+- **u-boot, parche 0002**: `wdt_overflow` ya no se añade con `strcat()` sobre el valor guardado
+  del entorno (escribía fuera con `bootargs` largos).
+- **Linux**: `libubootenv-bin` y `u-boot-env` (con `/etc/fw_env.config`: `mmcblk0boot1`, dos
+  copias de 64 KiB). `fw_setenv` escribe sin tocar `force_ro` a mano.
+
+**Probado en placa**: arranque de las dos ranuras desde la eMMC, cambio con `fw_setenv
+BOOT_ORDER "B A"`, y vuelta a la otra ranura al cuarto arranque sin reponer el contador.
+
+**Para grabar un equipo**: FIP en `1D200` (con el BL31 de GCC 9), `env default -a; saveenv` en
+u-boot si había un entorno anterior, y `zcat imagen.wic.gz | dd of=/dev/mmcblk0 bs=1M` desde
+un Linux arrancado de la SD.
+
+**Siguiente, fase 2 (RAUC)**: añadir la capa `meta-rauc` (rama `scarthgap`) a `bblayers.conf`
+(proponer el diff, no aplicarlo), `system.conf`, marcar la ranura buena al final del arranque,
+paquete firmado con claves de desarrollo, kernel con `SQUASHFS`, `BLK_DEV_LOOP` y `DM_VERITY`,
+apps dentro de la imagen y `data` montada con lo persistente.
