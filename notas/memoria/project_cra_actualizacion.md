@@ -521,3 +521,55 @@ SOM MSRZG2UL-BAA: U11, 1 GB DDR4, eMMC 4 GB, SPI-NOR 128 Mbit (AT25QL128A), como
       justo): corregirlo en el parche.
     - `devmem` no está en la imagen: usar `md`/`mw` de u-boot.
     - Los FIP de prueba (`-PRUEBA-*`) no están en la receta de luna.
+- **2026-11-12: el culpable es TF-A 2.10; la rama pasa a TF-A 2.9.**
+  - **Pruebas en placa:**
+    - Invalidar las cachés por direcciones antes de saltar: falla 2 de 10. No son las cachés.
+    - BL2 de Aries (2.9) + FIP mixto (BL31 2.9 de Aries + nuestro u-boot 2024.07) en `1D200`:
+      **10 de 10**. Nuestro u-boot es inocente.
+    - BL2 2.9 + nuestro FIP con BL31 2.10: no arranca. Las mitades de 2.9 y 2.10 no se pueden
+      mezclar en ningún sentido.
+  - **Comparando el código de 2.9 y 2.10 no aparece la causa.** BL31 prepara el EL2 sin usar
+    igual que en 2.9. Los dos cambios hechos a mano en el swizzle (`mc_mr2` y `DDRMC_R040`)
+    son todos los que Renesas hizo en los suyos. El driver de DDR de 2.10 está reescrito en
+    buena parte y es la sospecha principal, sin confirmar.
+  - **Decisión del usuario: TF-A 2.9 con el parche de Aries sin tocar.** En el clon de luna
+    (rama `uboot-propio`, sin commit hasta probarlo en placa):
+    - `PREFERRED_VERSION_trusted-firmware-a ?= "2.9%"` en `routex-w5.conf`.
+    - `trusted-firmware-a_2.9.0.bbappend` con el `0001-MSRZG2UL-board-configuration.patch`
+      original de meta-aries-msrz.
+    - Fuera el parche 0002: 2.9 no trae PSCI `SYSTEM_RESET`.
+    - **El FIP vuelve a ir en `1D200`.**
+  - **Por probar:** `bl2_bp_spi-routex-w5-tfa29.srec` (`11E00` → `00000`) y
+    `fip-routex-w5-tfa29.srec` (`00000` → `1D200`), compilados en luna.
+  - **Pendiente:**
+    - Pasar las CVE de TF-A 2.9 por el procedimiento del hilo 2.
+    - Pedir a Aries los parámetros de DDR del MSRZG2UL para TF-A 2.10, junto con la pregunta
+      de los SOM grabados.
+    - Guardar en un sitio fijo los binarios de Aries de `/tmp/aries-fw` de luna.
+- **2026-11-12 (tarde): no era TF-A 2.10, es el BL31 compilado en scarthgap (GCC 13).**
+  - **Pruebas en placa, todas con TF-A 2.9 y nuestro u-boot:**
+    - BL2 y BL31 compilados por nosotros en scarthgap: falla 2 de 5.
+    - Nuestro BL2 + BL31 de Aries: 10 de 10. Nuestro BL2 es inocente.
+    - Nuestro BL2 + BL31 recompilado con el GCC 9.5 de dunfell: **10 de 10**.
+  - **Conclusión:** el mismo código de BL31 funciona con GCC 9.5 y binutils 2.34 y falla con
+    GCC 13.5 y binutils 2.42. Lo de TF-A 2.10 era lo mismo: nunca se probó un 2.10 compilado
+    con GCC 9. Las notas de más arriba que culpan a 2.10 o a la DDR quedan superadas.
+  - **Causa sin encontrar.** Comparados los dos BL31 función a función:
+    - El ensamblador, las tablas y la distribución en memoria son idénticos.
+    - Las funciones en C hacen las mismas llamadas y tocan los mismos registros del sistema.
+    - Las diferencias de código leídas a mano (GIC, TZC, MMU de EL3, `cm_prepare_el3_exit`,
+      `cm_setup_context`, manejador SiP) son equivalentes.
+    - No hay avisos del compilador ni instrucciones AT en el binario.
+  - **Cómo acotarlo:** mezclar ficheros objeto de GCC 9 y de GCC 13 al enlazar BL31 y probar
+    en placa, unas seis rondas de 10 `reboot`.
+  - **Estado de la placa:** BL2 2.9 de scarthgap (`bl2_bp_spi-routex-w5-tfa29.srec`) y FIP con
+    BL31 de GCC 9 y u-boot 2024.07 (`fip-PRUEBA-bl31-gcc9.srec` en `1D200`). Arranca siempre.
+  - **Guardado en luna, en `/home/noxium/w5-bootloader`:**
+    - `aries-fw/`: los binarios de Aries sacados de la sstate dunfell.
+    - `gcc9-toolchain.tgz`: GCC 9.5 y binutils 2.34 de la sstate dunfell, con el intérprete
+      cambiado a `/lib64/ld-linux-x86-64.so.2` para que corran fuera de bitbake.
+    - `gcc9-bl31/`: el BL31 de GCC 9 (`bl31.bin`, `bl31.elf`), el ELF de GCC 13 para comparar y
+      `preparar-gcc9.sh`, que extrae el compilador y las fuentes.
+    - El FIP y el BL2 que lleva la placa.
+  - **La rama `uboot-propio` sigue sin commit:** tal como está (TF-A 2.9, GCC 13) compila un
+    BL31 que falla.
