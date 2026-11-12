@@ -692,6 +692,25 @@ regleta lo deja activo). **Decisión nueva: tiempo del watchdog en la serie**: m
 arranque hasta `zinit` en el peor caso (sin medir), y una ranura rota tarda unas 3 veces ese
 tiempo en volver (con 14 min, unos 42 min sin servicio).
 
+**Reset hardware ordenado (usuario, 2026-11-12)**: `wdit` (`sysi_hw.h`, tiempo del TPS3851 en
+segundos) está para el **reset hardware** que se ordena por SNMP, CLI, `console_at` o web:
+`sys_reset` pone `wdi_off` (`zinit` deja de refrescar) y programa un `halt` a `wdit - 30` s (o
+inmediato si `wdit` ≤ 60), para que cuando llegue el reset del TPS3851 el equipo esté parado y
+se pueda quitar la alimentación sin riesgo. El usuario pide analizar una forma más rápida y
+segura. Del TPS3851 (página de TI): tiene **entrada de reset manual `MR`**, salidas `WDO` y
+`RESET` separadas, retardo de reset típico de 200 ms y el watchdog se puede deshabilitar con
+pines lógicos. Propuesta, por cerrar con el esquema:
+- **Con `MR` en un GPIO del SoC** (o añadido en la serie, con pull-up): apagado ordenado primero
+  (parar servicios, `sync`, desmontar `/data`, `/` en solo lectura) y después `MR` a 0: reset en
+  unos segundos en vez de `wdit`, y sin depender de que el `halt` llegue a tiempo.
+- **Sin cambiar hardware**: mismo orden (apagado ordenado inmediato y solo después dejar de
+  refrescar). Tarda lo mismo (`wdit`), pero el estado seguro no depende del temporizador de
+  `wdit - 30`.
+- Con el A/B: `sys_reset` no debe cortar un `rauc install` en curso (esperar o rechazar; RAUC lo
+  deja consistente igualmente, pero se pierde la instalación).
+- Preguntas al usuario: a qué va `MR`, a qué van `RESET` y `WDO` (solo el SoC o también módems y
+  switch), y si los pines `SET` van a la regleta o a GPIO.
+
 **Pendiente de la fase 2 y siguientes**:
 - Prueba en placa (arriba).
 - Apps dentro de la imagen (receta `routex-apps` con el tar de la release; toca
