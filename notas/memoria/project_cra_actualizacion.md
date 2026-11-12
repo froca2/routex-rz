@@ -5,8 +5,9 @@ metadata:
   type: project
 ---
 
-**Estado (2026-11-09): fase 1 hecha (análisis y propuesta), nada tocado. Esperando las
-decisiones del usuario** (sección "Decisiones abiertas"). Hilo 4 de [[project-cra]]:
+**Estado (2026-11-12): arranque A/B en u-boot hecho y probado en placa (sección 8); RAUC
+(fase 2) en la rama `uboot-propio` de meta-noxium, `c3ac288`, compila y falta la prueba en
+placa (sección 9).** Lo que sigue es el análisis del 2026-11-09 y su historia. Hilo 4 de [[project-cra]]:
 Anexo I parte I letras **c** (actualizaciones de seguridad, automáticas por defecto y
 desactivables, con aviso) y **f** (integridad del software); requisitos de ENEL **R.85**
 (gestión de versiones desde el NMS) y **R.159** (registrar los cambios de firmware). Deja
@@ -461,7 +462,8 @@ SOM MSRZG2UL-BAA: U11, 1 GB DDR4, eMMC 4 GB, SPI-NOR 128 Mbit (AT25QL128A), como
   `/proc/mtd`, el USB con el módem 1 (RG255C-GL) y wanvisor. `stress-ng --vm --verify` pasó sin
   errores durante 28 minutos, así que la DDR está bien.
 - **Abierto (2026-11-10): `reboot` no reinicia.** Linux se para en `reboot: Restarting system`
-  y el equipo se reinicia a los 60 s con el watchdog (lo tenía abierto wanvisor). Además,
+  y el equipo se reinicia a los 60 s con el watchdog (corrección del 2026-11-12: wanvisor **no**
+  abre `/dev/watchdog`, ni nadie; por qué saltó el WDT0 ahí no está aclarado). Además,
   algunos arranques después de ese reinicio se cuelgan en `Starting kernel`. Lo que sabemos:
   - La causa más probable es que TF-A 2.10 implementa PSCI `SYSTEM_RESET`, que la v2.9 de
     Aries no tenía. Con la v2.9, Linux usaba su driver `rzg2l_wdt`.
@@ -618,7 +620,86 @@ BOOT_ORDER "B A"`, y vuelta a la otra ranura al cuarto arranque sin reponer el c
 u-boot si había un entorno anterior, y `zcat imagen.wic.gz | dd of=/dev/mmcblk0 bs=1M` desde
 un Linux arrancado de la SD.
 
-**Siguiente, fase 2 (RAUC)**: añadir la capa `meta-rauc` (rama `scarthgap`) a `bblayers.conf`
-(proponer el diff, no aplicarlo), `system.conf`, marcar la ranura buena al final del arranque,
-paquete firmado con claves de desarrollo, kernel con `SQUASHFS`, `BLK_DEV_LOOP` y `DM_VERITY`,
-apps dentro de la imagen y `data` montada con lo persistente.
+## 9. Fase 2 del A/B: RAUC (2026-11-12, compila, sin probar en placa)
+
+**Capa**: `meta-rauc` rama `scarthgap` (`d63878f`) clonada en luna en
+`/nox/yocto-routex-rz6/meta-rauc` y añadida a `build/conf/bblayers.conf` antes de
+`meta-upgrades-scarthgap` (aprobado por el usuario; copia en `bblayers.conf.antes-rauc`). La
+misma línea en la plantilla de meta-noxium.
+
+En la rama `uboot-propio` de meta-noxium (**`c3ac288`**, subida, sin PR; u-boot sin tocar, así
+que vale el FIP que lleva la placa):
+
+- **Sin `DISTRO_FEATURES rauc`** (solo añade `nghttp2` a curl y opciones de `tar` a busybox,
+  para streaming): `SKIP_META_RAUC_FEATURE_CHECK = "1"` en `routex.conf`.
+- **rauc 1.15.2** con `PACKAGECONFIG = "json nocreate"`: sin servicio D-Bus (`rauc install`
+  instala en el propio proceso), sin red, sin streaming y sin GPT. Sin `squashfs-tools` en el
+  equipo (`BAD_RECOMMENDATIONS`): los paquetes verity los monta el kernel.
+- **`system.conf`**: `compatible=routex-w5`, `bootloader=uboot`, `data-directory=/data/rauc`,
+  `bundle-formats=-plain` (solo verity), keyring `/etc/rauc/ca.cert.pem` con
+  `check-purpose=codesign`; `rootfs.0` = `/dev/mmcblk0p1` (A) y `rootfs.1` = `/dev/mmcblk0p2`
+  (B), ext4 con `resize=true` (la imagen ext4 ocupa unos 290 MB y crece a la ranura de 1 GiB al
+  instalar; `e2fsprogs-resize2fs`).
+- **`rauc-mark-good` propio** (S99 de rc2-rc5): `rauc status mark-good` solo si `root=` es la
+  eMMC (desde la SD, `rauc.slot` apunta a la ranura de la SD); con `/data/rauc/no-mark-good` no
+  marca (para probar la vuelta atrás). Criterio de "sano" (decisión 9): por ahora llegar a S99.
+- **`routex-data`** (rcS S04): monta la partición 3 **del disco de `root=`** en `/data` (`noatime,
+  nodev,nosuid`), no por etiqueta, que se repite en la SD y en la eMMC. Todavía no se ha movido
+  nada persistente a `/data`.
+- **Kernel**: `routex-rauc.cfg` con `SQUASHFS` (zlib y xz), `MD`, `BLK_DEV_DM` y `DM_VERITY`;
+  `routex-reduce.cfg` ya no quita `SQUASHFS`. `BLK_DEV_LOOP` ya estaba; sin `NBD` (sin
+  streaming).
+- **Paquetes**: `routex-bundle` (de `routex-image`) y `routex-bundle-dev` (de
+  `routex-image-dev`), verity, squashfs xz, unos 51 MB, `compatible=routex-w5`, versión
+  `DISTRO_VERSION`. Firmados con `ROUTEX_RAUC_KEYDIR` (por defecto las claves de desarrollo; la
+  release lo cambia en `local.conf`). `bitbake routex-bundle-dev routex-bundle`.
+
+**Claves de DESARROLLO** (no son las de release; no van al repositorio, solo el certificado
+público de la CA, en `recipes-core/rauc/files/ca.cert.pem`): en luna,
+`/home/noxium/rauc-claves-dev`, ECDSA P-256 a 10 años: `dev-ca.*`, `dev-firma-1.*` (con
+`extendedKeyUsage codeSigning`), y `otra-*`, una CA ajena para la prueba de rechazo; `LEEME` y el
+script del 2026-11-12 en la carpeta. En luna, `rauc` necesita `--conf` con `check-purpose=codesign`
+(`/home/noxium/rauc-pruebas/host-dev.conf` y `host-otra.conf`), o falla con "unsuitable
+certificate purpose".
+
+**Paquetes de prueba** en luna, `/home/noxium/rauc-pruebas`, copiados en FOX-PC-05 a
+`Downloads\w5-rauc` junto con el `.wic.gz` de `routex-image-dev` del mismo build: `bueno`,
+`otra-firma` (firmado por la CA ajena), `sin-firma` (squashfs sin firma) y `alterado` (un byte
+cambiado a mitad). En luna se rechazan el sin firma ("Signature size is 0") y el de la otra CA
+("unable to get local issuer certificate"); el alterado pasa `rauc info`, que solo comprueba la
+firma del manifiesto: lo tiene que cazar dm-verity al instalar.
+
+**Prueba en placa (pendiente)**, comandos dados el 2026-11-12:
+0. Desde la SD: `.wic.gz` a `/tmp`, `zcat … | dd of=/dev/mmcblk0 bs=1M`, contadores a `A B`/3/3.
+1. De la eMMC: `rauc.slot=A`, `/data` montada, `rauc status --detailed` con A `good`.
+2. Paquetes a `/data` por `scp`.
+3. `rauc install /data/bueno.raucb` → B, `BOOT_ORDER=B A`; `reboot` → B marcada buena, `/` de
+   1 GiB.
+4. Rechazo de `otra-firma`, `sin-firma` y `alterado` (este deja A no arrancable: correcto).
+5. Vuelta atrás: instalar en A, `touch /data/rauc/no-mark-good`, tres arranques en A y el cuarto
+   en B.
+
+**Watchdog (2026-11-12)**: el kernel para el WDT0 que deja u-boot (`rzg2l_wdt` no detecta que
+está en marcha: sin `WDOG_HW_RUNNING`), y en Linux **nadie abre `/dev/watchdog`** (comprobado en
+apps `3a6dea3`). Pero el W5 lleva un **watchdog externo TPS3851G30EDRBR** (usuario) que refresca
+`zinit` con el GPIO `wdi` (`zinit.c`, `gpinn_toggle (GPINN_WDI)` salvo `sys.wdi_off`, que ponen
+`sys_reset`/`sys_reboot`/`sys_halt`). En los prototipos el tiempo es de **14 min** y una regleta
+de postes lo deshabilita. Cubre los cuelgues desde el encendido hasta `zinit` (u-boot, kernel,
+rcS): cada reinicio gasta un intento y al tercero u-boot vuelve a la otra ranura, sin necesidad
+del WDT0. Condiciones: **las apps tienen que ir dentro de la imagen** (una ranura sin `zinit` se
+reinicia siempre al agotar el tiempo; en la prueba con `routex-image-dev`, cada 14 min si la
+regleta lo deja activo). **Decisión nueva: tiempo del watchdog en la serie**: más que el
+arranque hasta `zinit` en el peor caso (sin medir), y una ranura rota tarda unas 3 veces ese
+tiempo en volver (con 14 min, unos 42 min sin servicio).
+
+**Pendiente de la fase 2 y siguientes**:
+- Prueba en placa (arriba).
+- Apps dentro de la imagen (receta `routex-apps` con el tar de la release; toca
+  `routex-rz-apps`).
+- Pasar lo persistente a `/data` (`/usr/local/parameters`, `/usr/local/nox`, `/usr/local/files`,
+  claves de dropbear, lighttpd, strongSwan y `/home/root/.ssh`).
+- u-boot: pasar `rauc.external` al arrancar de la SD (instalar en la eMMC desde la SD); otro FIP
+  con el BL31 de GCC 9.
+- Criterio de "sano" para `mark-good` (decisión 9) y tiempo del watchdog en la serie.
+- Fase 3: `upgradefw` como envoltorio (R.159, R.85); claves de release en token; rootfs de solo
+  lectura; por qué falla el BL31 compilado con GCC 13.

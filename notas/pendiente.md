@@ -60,7 +60,11 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
   4.0.19). Falta: `uname -r` de un equipo con 6.2.1, decisión de froca sobre el art. 14,
   kernel ≥ 5.15.210 en una release PATCH y, mientras, bloquear `af_alg`/`algif_*`/`ebt_snat`.
 - **Hilo 4, actualización firmada y A/B** (`memoria/project_cra_actualizacion.md`; c, f;
-  R.85, R.159): **fase 1 hecha (2026-11-09), nada tocado**. Hoy `upgradefw` solo actualiza
+  R.85, R.159): **2026-11-12: arranque A/B en u-boot probado en placa; RAUC en la rama
+  `uboot-propio` (`c3ac288`), compila, falta la prueba en placa** (pasos en la sección 9 de la
+  nota; paquetes en `Downloads\w5-rauc` de FOX-PC-05). Watchdog externo TPS3851 (refresca
+  `zinit`): falta decidir su tiempo en la serie. Lo de abajo es el estado anterior.
+  Hoy `upgradefw` solo actualiza
   las apps (`tar` sobre `/` de un `.nox` con una de las claves AES fijas de `cry_key_get.c`,
   SFTP sin comprobar el servidor). Propuesta: RAUC sin D-Bus, apps dentro de la imagen,
   `wks` con `rootfs_a`/`rootfs_b`/`data`, u-boot propio con contador y entorno con lista
