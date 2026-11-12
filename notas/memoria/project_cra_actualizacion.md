@@ -601,6 +601,19 @@ En la rama `uboot-propio` de meta-noxium (`827a2bf`, subida, sin PR):
 **Probado en placa**: arranque de las dos ranuras desde la eMMC, cambio con `fw_setenv
 BOOT_ORDER "B A"`, y vuelta a la otra ranura al cuarto arranque sin reponer el contador.
 
+**El watchdog de u-boot no cubre a Linux** (confirmado por el usuario en placa, 2026-11-12):
+
+- Arrancando de la eMMC con `routex-image-dev` sin las apps, o sea sin wanvisor, que es quien
+  abre `/dev/watchdog`, la placa **no** se reinicia a los 60 s. El WDT0 que u-boot deja
+  encendido deja de contar cuando arranca el kernel, sin que nadie lo refresque.
+- Consecuencia, deducida y sin comprobar: ese watchdog solo cubre hasta que arranca el kernel.
+  Si Linux arranca y se cuelga antes de marcar la ranura como buena, no hay reinicio
+  automático y la vuelta atrás no salta sola.
+- Para la fase 2 (decisión 9, criterio de "sano"): probar un rootfs que arranca el kernel pero
+  no llega a userspace, y ver si algo tiene que mantener el watchdog activo en Linux hasta el
+  `mark-good`.
+- `fw_setenv` escribe en `mmcblk0boot1` sin tocar `force_ro` a mano (confirmado).
+
 **Para grabar un equipo**: FIP en `1D200` (con el BL31 de GCC 9), `env default -a; saveenv` en
 u-boot si había un entorno anterior, y `zcat imagen.wic.gz | dd of=/dev/mmcblk0 bs=1M` desde
 un Linux arrancado de la SD.
