@@ -19,6 +19,11 @@ instalación. Entre releases **no se toca por PR**.
 - Al subir la versión hay que renombrar esos XML (o desacoplar su nombre de
   `BUILD_VERSION`).
 
+**Una sola versión para todo el W5** (CRA hilo 4, 2026-11-13, rama `routex-apps` de
+meta-noxium): `DISTRO_VERSION` de `meta-routex/conf/distro/routex.conf` = `BUILD_VERSION` de
+`xom.mk` = versión del paquete RAUC; la receta `routex-apps` falla si no coinciden. Al subir de
+versión se cambian las dos a la vez ([[project-cra-actualizacion]], sección 10).
+
 **Cómo aplicarlo**
 - Mientras sea `0.y.z` (desarrollo inicial), un cambio incompatible (formato UCI,
   consola, SNMP, webif) sube el MINOR en la siguiente release; `1.0.0` cuando la
@@ -33,4 +38,6 @@ para los dos (`SDK_SUBNAME`), pero **la última release oficial del i.MX287 tien
 repositorio**: lo de aquí no afecta a lo instalado. Unificarlos sería bueno pero no es necesario y es difícil
 (i.MX287 en Yocto kirkstone con kernel 5.15). Los cambios del W5 pueden romper la compilación
 i.MX287 de este repo (p.ej. la QoS por VLAN se quita para los dos) sin que importe; sus XML
-no se tocan.
+no se tocan. **El i.MX287 no condiciona al W5** (usuario, 2026-11-13; su release está en luna,
+`yocto-routex` y `sbox`): la prioridad es el W5 con el CRA, y después se decidirá si se deja
+de fabricar en favor del W5 o se le pasa lo hecho.

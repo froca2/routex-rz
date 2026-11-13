@@ -7,7 +7,9 @@ metadata:
 
 **Estado (2026-11-12): arranque A/B en u-boot hecho y probado en placa (sección 8); RAUC
 (fase 2) en la rama `uboot-propio` de meta-noxium (`019164b`), probada en placa el 2026-11-13:
-instalación firmada, rechazos y vuelta atrás (sección 9).** Lo que sigue es el análisis del 2026-11-09 y su historia. Hilo 4 de [[project-cra]]:
+instalación firmada, rechazos y vuelta atrás (sección 9). Apps dentro de la imagen, compiladas
+por bitbake desde `routex-rz-apps` (rama `routex-apps`, `d6f198e`, sale de `uboot-propio`),
+sin probar en placa (sección 10).** Lo que sigue es el análisis del 2026-11-09 y su historia. Hilo 4 de [[project-cra]]:
 Anexo I parte I letras **c** (actualizaciones de seguridad, automáticas por defecto y
 desactivables, con aviso) y **f** (integridad del software); requisitos de ENEL **R.85**
 (gestión de versiones desde el NMS) y **R.159** (registrar los cambios de firmware). Deja
@@ -735,12 +737,75 @@ alimentación principal de la tarjeta**. El reset hardware es un corte de alimen
   (esperar o rechazar).
 
 **Pendiente de la fase 2 y siguientes**:
-- Apps dentro de la imagen (receta `routex-apps` con el tar de la release; toca
-  `routex-rz-apps`).
-- Pasar lo persistente a `/data` (`/usr/local/parameters`, `/usr/local/nox`, `/usr/local/files`,
-  claves de dropbear, lighttpd, strongSwan y `/home/root/.ssh`).
+- Apps dentro de la imagen: hecho en la rama `routex-apps` (sección 10), falta la prueba en placa.
+- Pasar a `/data` el resto de lo persistente: `/usr/local/nox`, claves de dropbear, lighttpd,
+  strongSwan y `/home/root/.ssh` (`/usr/local/parameters` ya, sección 10; `/usr/local/files`
+  son ficheros fijos de las apps y van en la imagen).
 - u-boot: pasar `rauc.external` al arrancar de la SD (instalar en la eMMC desde la SD); otro FIP
   con el BL31 de GCC 9.
 - Criterio de "sano" para `mark-good` (decisión 9) y tiempo del watchdog en la serie.
 - Fase 3: `upgradefw` como envoltorio (R.159, R.85); claves de release en token; rootfs de solo
   lectura; por qué falla el BL31 compilado con GCC 13.
+
+## 10. Apps dentro de la imagen (2026-11-13, sin probar en placa)
+
+Rama **`routex-apps`** de meta-noxium (sale de `uboot-propio` `019164b`; `d0462ee` y **`d6f198e`**,
+subida, sin PR por el BL31 de GCC 13). El clon de luna queda en esa rama. Compilan
+`routex-image(-dev)` y `routex-bundle(-dev)` (build `20261113131613`, copias en FOX-PC-05
+`Downloads\w5-apps`).
+
+**Receta `routex-apps`: bitbake compila las apps** (decisión del usuario: "nivel 2"; la primera
+versión, `d0462ee`, metía el tar del SDK con su `sha256` y quedó sustituida el mismo día):
+- `SRC_URI = git://git@github.com/froca2/routex-rz-apps.git;protocol=ssh` (con `git@`, si no
+  entra como `noxium`), `SRCREV` fijado (hoy `3a6dea3`); `make build pack` con el Makefile de
+  siempre: `PHOME=${WORKDIR}/phome` (enlace `phome/apps` → `S`), `SDK_SUBNAME=rzg2ul`,
+  `SDKTARGETSYSROOT=${RECIPE_SYSROOT}`, `PARALLEL_MAKE = ""` (cada app hace `all: build pack`).
+  `DEPENDS` = openssl, libpam, libxcrypt, uci, net-snmp; `RDEPENDS` salen solos (+ haserl).
+  Sin cambios en `routex-rz-apps`.
+- Paquete `routex-apps 0.1.0+git0+3a6dea3ce9`: el commit queda en el `.manifest` y el SBOM.
+- Comparado con el tar del SDK: mismos ficheros, setuid de `console`/`console_at`, textos
+  idénticos, binarios iguales salvo el build-id; ficheros sin escritura de grupo (umask 022).
+- **Desarrollo** (propuesto para `local.conf`, sin aplicar; probado con `bitbake -R`):
+  `INHERIT += "externalsrc"` y `EXTERNALSRC:pn-routex-apps = "/home/noxium/sbox-apps"`: compila
+  lo que haya en el clon de luna, con o sin commit. Para una release se quita y manda `SRCREV`.
+- El SDK de la VM sigue para pruebas rápidas con la SD, con `tar -xpzf … -C /
+  --exclude=./usr/local/parameters` (si no, pisa la configuración de `/data`); regenerarlo
+  (`bitbake routex-image -c populate_sdk`) si cambian las bibliotecas de la imagen.
+
+**Ficheros de otros paquetes**: comparado con el `.manifest` y el rootfs de `routex-image`, el tar
+pisa 8: `etc/default/dropbear`, `etc/init.d/keepalived`, `etc/init.d/lighttpd`, `etc/inittab`,
+`etc/lighttpd/lighttpd.conf`, `etc/pam.d/passwd`, `etc/profile`, `www/pages/index.html`. **Paquete
+normal + capa encima**: van a `/usr/share/routex-apps/overlay` y `routex_apps_overlay`
+(`ROOTFS_POSTPROCESS_COMMAND` de `routex-image.bb`) los copia al final. Así las apps están en el
+`.manifest`, el SPDX y el cve-check (con solo el post-proceso quedarían fuera) sin `.bbappend` en 6
+recetas de terceros. Si las apps traen otro fichero de otro paquete, `do_rootfs` falla con un
+conflicto: añadirlo a `ROUTEX_APPS_CONFLICTS`. Directorios a 0755 (el tar sobre `/` dejaba `/`,
+`/etc`, `/usr/bin` a 0775).
+
+**Arranque**: `zinit` en S98 de rc2-rc5 (antes de `rauc-mark-good`, S99, para que el criterio de
+"sano" pueda mirar las apps) y K09 en rc0/rc6. En los prototipos el usuario ponía el enlace a mano
+cuando las apps arrancaban bien (comentado en `zinit/Makefile`); **no se conserva la opción de
+arrancar sin `zinit`** (usuario, 2026-11-13): con A/B una ranura rota vuelve sola.
+
+**`/usr/local/parameters` en `/data`** (necesario: sin `registry` ni `startup.xml`, `zinit` no
+arranca y el TPS3851 corta): los valores por defecto del tar van en
+`/usr/share/routex-apps/parameters`; `routex-parameters` (rcS S05, tras `routex-data`) los copia la
+primera vez a `/data/parameters` y lo monta (bind) en `/usr/local/parameters`. Sin `/data`, se
+quedan en la ranura con un aviso. Configuración, número de serie y MAC sobreviven a una
+actualización. Ojo: el primer arranque lleva el `registry` de ejemplo (`LB2-XXX`,
+`B4:37:D1:E0:00:00`) hasta `provision`. `factory.xml` y `oem.xml` también se copian una sola vez
+(como hacía el `.nox`): **decisión abierta** si deben venir de la imagen en cada release.
+
+**Una versión** ([[project-versioning]]): `DISTRO_VERSION = "0.1.0"` en `routex.conf` (antes 1.0)
+= `BUILD_VERSION` de `xom.mk` = versión del paquete RAUC; `do_install` falla si el `registry` dice
+otra. `routex-parameters` copia en cada arranque `version` y `k-version` de la imagen al `registry`
+de `/data`. `SDK_VERSION = "1.0"` fijo para que el SDK siga en `/opt/routex/1.0`.
+
+**Prueba en placa propuesta**: SD con el `.wic` (zinit, `/data/parameters`, red, `registry`
+0.1.0, sin corte a los 14 min); desde la SD `rauc install` → eMMC B; sin SD, B con apps y
+`/data/parameters` nuevo; cambiar algo de la configuración, `rauc install` → A y comprobar que
+sigue.
+
+**i.MX287** (usuario, 2026-11-13): su última release está en luna (`yocto-routex` y `sbox`) y no
+condiciona al W5; la receta solo compila `rzg2ul`. Más adelante se decidirá si se deja de
+fabricar en favor del W5 o se le pasa lo hecho para el W5.

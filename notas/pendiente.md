@@ -62,8 +62,11 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
 - **Hilo 4, actualización firmada y A/B** (`memoria/project_cra_actualizacion.md`; c, f;
   R.85, R.159): **2026-11-13: arranque A/B en u-boot y RAUC (rama `uboot-propio`, `019164b`) probados en
   placa**: instalación firmada, rechazos (otra CA, sin firma, alterado) y vuelta atrás. Sin PR
-  mientras la receta compile el BL31 que falla. Siguiente: apps dentro de la imagen y lo
-  persistente a `/data`. Watchdog externo TPS3851 (refresca
+  mientras la receta compile el BL31 que falla. **Apps dentro de la imagen** (rama
+  `routex-apps`, `d6f198e`): bitbake las compila desde `routex-rz-apps`, `/usr/local/parameters`
+  en `/data`, una sola versión (`DISTRO_VERSION`); compila, **falta la prueba en placa** y
+  aplicar `externalsrc` en `local.conf` (propuesto). Siguiente: el resto de lo persistente a
+  `/data` y decidir si `factory.xml`/`oem.xml` vienen de la imagen. Watchdog externo TPS3851 (refresca
   `zinit`): falta decidir su tiempo en la serie. Lo de abajo es el estado anterior.
   Hoy `upgradefw` solo actualiza
   las apps (`tar` sobre `/` de un `.nox` con una de las claves AES fijas de `cry_key_get.c`,

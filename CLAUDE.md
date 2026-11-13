@@ -81,7 +81,10 @@ identidad `froca` (procedimiento en `notas/pendiente.md` §3).
 
 ## Aplicaciones propias
 
-No las construye bitbake: SDK + `apps/Makefile` (`build`, `pack`, `install`, `backup`).
+SDK + `apps/Makefile` (`build`, `pack`, `install`, `backup`). En la rama `routex-apps` de
+meta-noxium (sin fusionar) también las compila bitbake, receta `routex-apps`, para meterlas en
+la imagen (`notas/memoria/project_cra_actualizacion.md` §10); el SDK de la VM queda para
+pruebas rápidas.
 - **Fuente de verdad: GitHub**, repo privado `git@github.com:froca2/routex-rz-apps.git`
   (`main`). Clones: en la VM `/home/noxium/sbox/apps` (donde se compila) y en luna
   `/home/noxium/sbox-apps` (como `noxium`). **`git pull` y releer antes de citar o
