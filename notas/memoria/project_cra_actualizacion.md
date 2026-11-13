@@ -699,17 +699,24 @@ inmediato si `wdit` ≤ 60), para que cuando llegue el reset del TPS3851 el equi
 se pueda quitar la alimentación sin riesgo. El usuario pide analizar una forma más rápida y
 segura. Del TPS3851 (página de TI): tiene **entrada de reset manual `MR`**, salidas `WDO` y
 `RESET` separadas, retardo de reset típico de 200 ms y el watchdog se puede deshabilitar con
-pines lógicos. Propuesta, por cerrar con el esquema:
-- **Con `MR` en un GPIO del SoC** (o añadido en la serie, con pull-up): apagado ordenado primero
-  (parar servicios, `sync`, desmontar `/data`, `/` en solo lectura) y después `MR` a 0: reset en
-  unos segundos en vez de `wdit`, y sin depender de que el `halt` llegue a tiempo.
-- **Sin cambiar hardware**: mismo orden (apagado ordenado inmediato y solo después dejar de
-  refrescar). Tarda lo mismo (`wdit`), pero el estado seguro no depende del temporizador de
-  `wdit - 30`.
-- Con el A/B: `sys_reset` no debe cortar un `rauc install` en curso (esperar o rechazar; RAUC lo
-  deja consistente igualmente, pero se pierde la instalación).
-- Preguntas al usuario: a qué va `MR`, a qué van `RESET` y `WDO` (solo el SoC o también módems y
-  switch), y si los pines `SET` van a la regleta o a GPIO.
+pines lógicos.
+**Circuito (usuario, 2026-11-13)**: el `MR` del TPS3851 va a la regleta de postes; su `RESET` no
+va a ningún sitio (pull-up); su `WDO` va al `MR` de un TPS3840, cuyo `RESET` **corta la
+alimentación principal de la tarjeta**. El reset hardware es un corte de alimentación de todo
+(SoC, módems, switch), y hoy no hay camino por software más rápido que `wdit`. Propuesta:
+- **Serie (hardware)**: un GPIO del SoC, en drenador abierto, al `MR` del TPS3840 en paralelo
+  con `WDO` (también de drenador abierto). Apagado ordenado (parar servicios, `sync`, desmontar
+  `/data`, `/` en solo lectura) y GPIO a 0: corte en segundos y solo con los discos limpios.
+  Vale también como power cycle de todo desde consola o NMS. El GPIO tiene que quedar sin
+  activar al encender y durante el arranque (entrada en alta impedancia con pull-up), o el
+  equipo se queda cortándose la alimentación sin fin.
+- **Ahora, sin hardware (apps)**: en `sys_reset`, apagado ordenado primero y luego dejar de
+  refrescar (`wdi_off`): tarda lo mismo, pero el estado seguro ya no depende del margen de
+  `wdit - 30`. El equipo deja de dar servicio durante todo el tiempo; con un `wdit` de 1-2 min
+  apenas importa.
+- Con el A/B: el corte cuenta como un arranque (gasta un intento; `mark-good` lo repone); el
+  entorno de u-boot tiene dos copias. `sys_reset` no debe cortar un `rauc install` en curso
+  (esperar o rechazar).
 
 **Pendiente de la fase 2 y siguientes**:
 - Prueba en placa (arriba).
