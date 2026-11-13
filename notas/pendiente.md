@@ -64,9 +64,11 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
   placa**: instalación firmada, rechazos (otra CA, sin firma, alterado) y vuelta atrás. Sin PR
   mientras la receta compile el BL31 que falla. **Apps dentro de la imagen** (rama
   `routex-apps`, `d6f198e`): bitbake las compila desde `routex-rz-apps`, `/usr/local/parameters`
-  en `/data`, una sola versión (`DISTRO_VERSION`); compila, **falta la prueba en placa** y
-  aplicar `externalsrc` en `local.conf` (propuesto). Siguiente: el resto de lo persistente a
-  `/data` y decidir si `factory.xml`/`oem.xml` vienen de la imagen. Watchdog externo TPS3851 (refresca
+  en `/data`, una sola versión (`DISTRO_VERSION`, en `/etc/routex-version`; el `registry` no lo
+  toca una actualización: apps rama `version-imagen` `75fe23f`, sin PR); `externalsrc` en
+  `local.conf`. Compila, **falta la prueba en placa**, la PR de `version-imagen` y subir el
+  `SRCREV`. Abierto: cómo migrar la configuración cuando una release lo exija (propuesta en la
+  nota, §10). Siguiente: el resto de lo persistente a `/data`. Watchdog externo TPS3851 (refresca
   `zinit`): falta decidir su tiempo en la serie. Lo de abajo es el estado anterior.
   Hoy `upgradefw` solo actualiza
   las apps (`tar` sobre `/` de un `.nox` con una de las claves AES fijas de `cry_key_get.c`,

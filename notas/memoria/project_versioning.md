@@ -22,7 +22,9 @@ instalación. Entre releases **no se toca por PR**.
 **Una sola versión para todo el W5** (CRA hilo 4, 2026-11-13, rama `routex-apps` de
 meta-noxium): `DISTRO_VERSION` de `meta-routex/conf/distro/routex.conf` = `BUILD_VERSION` de
 `xom.mk` = versión del paquete RAUC; la receta `routex-apps` falla si no coinciden. Al subir de
-versión se cambian las dos a la vez ([[project-cra-actualizacion]], sección 10).
+versión se cambian las dos a la vez ([[project-cra-actualizacion]], sección 10). La versión del
+equipo se lee de `/etc/routex-version` (la instala `config`), **no del `registry`**; sin
+`k-version` ni `BUILD_K_VERSION` (rama `version-imagen` de las apps).
 
 **Cómo aplicarlo**
 - Mientras sea `0.y.z` (desarrollo inicial), un cambio incompatible (formato UCI,

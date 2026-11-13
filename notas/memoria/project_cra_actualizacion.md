@@ -8,7 +8,8 @@ metadata:
 **Estado (2026-11-12): arranque A/B en u-boot hecho y probado en placa (sección 8); RAUC
 (fase 2) en la rama `uboot-propio` de meta-noxium (`019164b`), probada en placa el 2026-11-13:
 instalación firmada, rechazos y vuelta atrás (sección 9). Apps dentro de la imagen, compiladas
-por bitbake desde `routex-rz-apps` (rama `routex-apps`, `d6f198e`, sale de `uboot-propio`),
+por bitbake desde `routex-rz-apps` (rama `routex-apps`, `b8fed5f`, sale de `uboot-propio`; versión
+en `/etc/routex-version`, rama `version-imagen` de las apps, `75fe23f`, sin PR),
 sin probar en placa (sección 10).** Lo que sigue es el análisis del 2026-11-09 y su historia. Hilo 4 de [[project-cra]]:
 Anexo I parte I letras **c** (actualizaciones de seguridad, automáticas por defecto y
 desactivables, con aviso) y **f** (integridad del software); requisitos de ENEL **R.85**
@@ -751,7 +752,7 @@ alimentación principal de la tarjeta**. El reset hardware es un corte de alimen
 
 Rama **`routex-apps`** de meta-noxium (sale de `uboot-propio` `019164b`; `d0462ee` y **`d6f198e`**,
 subida, sin PR por el BL31 de GCC 13). El clon de luna queda en esa rama. Compilan
-`routex-image(-dev)` y `routex-bundle(-dev)` (build `20261113131613`, copias en FOX-PC-05
+`routex-image(-dev)` y `routex-bundle(-dev)` (build `20261113140925`, copias en FOX-PC-05
 `Downloads\w5-apps`).
 
 **Receta `routex-apps`: bitbake compila las apps** (decisión del usuario: "nivel 2"; la primera
@@ -765,7 +766,7 @@ versión, `d0462ee`, metía el tar del SDK con su `sha256` y quedó sustituida e
 - Paquete `routex-apps 0.1.0+git0+3a6dea3ce9`: el commit queda en el `.manifest` y el SBOM.
 - Comparado con el tar del SDK: mismos ficheros, setuid de `console`/`console_at`, textos
   idénticos, binarios iguales salvo el build-id; ficheros sin escritura de grupo (umask 022).
-- **Desarrollo** (propuesto para `local.conf`, sin aplicar; probado con `bitbake -R`):
+- **Desarrollo** (aplicado en `local.conf`, ver abajo):
   `INHERIT += "externalsrc"` y `EXTERNALSRC:pn-routex-apps = "/home/noxium/sbox-apps"`: compila
   lo que haya en el clon de luna, con o sin commit. Para una release se quita y manda `SRCREV`.
 - El SDK de la VM sigue para pruebas rápidas con la SD, con `tar -xpzf … -C /
@@ -794,15 +795,48 @@ primera vez a `/data/parameters` y lo monta (bind) en `/usr/local/parameters`. S
 quedan en la ranura con un aviso. Configuración, número de serie y MAC sobreviven a una
 actualización. Ojo: el primer arranque lleva el `registry` de ejemplo (`LB2-XXX`,
 `B4:37:D1:E0:00:00`) hasta `provision`. `factory.xml` y `oem.xml` también se copian una sola vez
-(como hacía el `.nox`): **decisión abierta** si deben venir de la imagen en cada release.
+(como hacía el `.nox`): decidido que así se queda (ver criterio del usuario abajo).
 
 **Una versión** ([[project-versioning]]): `DISTRO_VERSION = "0.1.0"` en `routex.conf` (antes 1.0)
-= `BUILD_VERSION` de `xom.mk` = versión del paquete RAUC; `do_install` falla si el `registry` dice
-otra. `routex-parameters` copia en cada arranque `version` y `k-version` de la imagen al `registry`
-de `/data`. `SDK_VERSION = "1.0"` fijo para que el SDK siga en `/opt/routex/1.0`.
+= `BUILD_VERSION` de `xom.mk` = versión del paquete RAUC. `SDK_VERSION = "1.0"` fijo para que el
+SDK siga en `/opt/routex/1.0`.
 
-**Prueba en placa propuesta**: SD con el `.wic` (zinit, `/data/parameters`, red, `registry`
-0.1.0, sin corte a los 14 min); desde la SD `rauc install` → eMMC B; sin SD, B con apps y
+**Criterio del usuario (2026-11-13): una actualización no modifica las configuraciones ni el
+`registry`.** Por eso la versión del firmware **sale de la imagen**: `config` instala
+`/etc/routex-version` (`BUILD_VERSION`) y `fw_sversion`/`fw_iversion` (`zlib/source/version`) la
+leen en `zinit`, consola, `parameters` (export y comprobación de configuraciones) y `upgradefw`
+(que ya no escribe el `registry`, solo deja el cambio en syslog). El `registry` queda solo con lo
+del equipo (fabricante, serie, MAC, `hwid`/`swid`, `provisioned`), que escribe `provision`. **Fuera
+la `k-version`** (usuario: con imagen única no tiene sentido): `BUILD_K_VERSION`, `registry_k_*`;
+el formato `.nox` no cambia y sus campos de kernel se ignoran. Rama `version-imagen` de
+`routex-rz-apps` (`75fe23f`, subida, **sin PR abierta**); meta-noxium `b8fed5f`: `do_install`
+compara `/etc/routex-version` con `DISTRO_VERSION` y `routex-parameters` ya no toca el `registry`.
+**Ojo: hasta fusionar `version-imagen` y subir el `SRCREV`, la receta solo compila con
+`externalsrc`** (con `SRCREV` `3a6dea3` falla por falta de `/etc/routex-version`).
+
+**`externalsrc` aplicado en `local.conf` de luna** (usuario, 2026-11-13; copia en
+`build/conf/local.conf.antes-externalsrc`): la imagen sale de la rama en que esté
+`/home/noxium/sbox-apps`. Para una release, quitar las dos líneas.
+
+**Configuraciones en las releases** (usuario, 2026-11-13): `factory.xml`, `oem.xml` y `startup.xml`
+iguales: funcionalidad básica, acceso por Ethernet (probablemente modo switch, IP conocida), usuario
+por defecto (el de la etiqueta) y poco más. En producción se entrega así (clientes difusos) o con una
+`oem.xml` acordada con el cliente (`startup.xml` igual). Pulsador: pulso largo (> 5 s) recupera la
+OEM; pulso extra largo (por definir) la factory. Se copian a `/data` una sola vez y la actualización
+no las toca.
+
+**Abierto: cambios de configuración que exija una release** (añadir, quitar o cambiar `option`,
+`config` o `package`). Propuesta (sin decidir): (1) por defecto, apps tolerantes (lo que falta toma
+el valor por defecto del código, lo que sobra se ignora), así añadir y quitar no necesitan migración;
+(2) para renombrados o cambios de formato, migraciones en `parameters` **al cargar** un XML de una
+versión anterior (el XML ya lleva la versión que lo generó, `ops.c`), en memoria: valen para
+`startup.xml`, para `oem.xml`/`factory.xml` recuperadas con el pulsador y para una importada, sin
+reescribirlas; `startup.xml` pasa al formato nuevo al guardar; (3) vuelta atrás: antes de guardar un
+`startup.xml` de versión mayor, copia `startup.xml.<versión>`; una versión que encuentra un
+`startup.xml` más nuevo carga esa copia o, si no hay, la OEM, y lo deja en el log.
+
+**Prueba en placa propuesta**: SD con el `.wic` (zinit, `/data/parameters`, red,
+`/etc/routex-version` 0.1.0 y la misma en `status` de la consola, sin corte a los 14 min); desde la SD `rauc install` → eMMC B; sin SD, B con apps y
 `/data/parameters` nuevo; cambiar algo de la configuración, `rauc install` → A y comprobar que
 sigue.
 
