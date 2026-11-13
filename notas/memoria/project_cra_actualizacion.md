@@ -6,8 +6,8 @@ metadata:
 ---
 
 **Estado (2026-11-12): arranque A/B en u-boot hecho y probado en placa (sección 8); RAUC
-(fase 2) en la rama `uboot-propio` de meta-noxium, `c3ac288`, compila y falta la prueba en
-placa (sección 9).** Lo que sigue es el análisis del 2026-11-09 y su historia. Hilo 4 de [[project-cra]]:
+(fase 2) en la rama `uboot-propio` de meta-noxium (`019164b`), probada en placa el 2026-11-13:
+instalación firmada, rechazos y vuelta atrás (sección 9).** Lo que sigue es el análisis del 2026-11-09 y su historia. Hilo 4 de [[project-cra]]:
 Anexo I parte I letras **c** (actualizaciones de seguridad, automáticas por defecto y
 desactivables, con aviso) y **f** (integridad del software); requisitos de ENEL **R.85**
 (gestión de versiones desde el NMS) y **R.159** (registrar los cambios de firmware). Deja
@@ -620,14 +620,14 @@ BOOT_ORDER "B A"`, y vuelta a la otra ranura al cuarto arranque sin reponer el c
 u-boot si había un entorno anterior, y `zcat imagen.wic.gz | dd of=/dev/mmcblk0 bs=1M` desde
 un Linux arrancado de la SD.
 
-## 9. Fase 2 del A/B: RAUC (2026-11-12, compila, sin probar en placa)
+## 9. Fase 2 del A/B: RAUC (2026-11-12, probada en placa el 2026-11-13)
 
 **Capa**: `meta-rauc` rama `scarthgap` (`d63878f`) clonada en luna en
 `/nox/yocto-routex-rz6/meta-rauc` y añadida a `build/conf/bblayers.conf` antes de
 `meta-upgrades-scarthgap` (aprobado por el usuario; copia en `bblayers.conf.antes-rauc`). La
 misma línea en la plantilla de meta-noxium.
 
-En la rama `uboot-propio` de meta-noxium (**`c3ac288`**, subida, sin PR; u-boot sin tocar, así
+En la rama `uboot-propio` de meta-noxium (**`c3ac288`** y **`019164b`**, subida, sin PR; u-boot sin tocar, así
 que vale el FIP que lleva la placa):
 
 - **Sin `DISTRO_FEATURES rauc`** (solo añade `nghttp2` a curl y opciones de `tar` a busybox,
@@ -669,15 +669,31 @@ cambiado a mitad). En luna se rechazan el sin firma ("Signature size is 0") y el
 ("unable to get local issuer certificate"); el alterado pasa `rauc info`, que solo comprueba la
 firma del manifiesto: lo tiene que cazar dm-verity al instalar.
 
-**Prueba en placa (pendiente)**, comandos dados el 2026-11-12:
-0. Desde la SD: `.wic.gz` a `/tmp`, `zcat … | dd of=/dev/mmcblk0 bs=1M`, contadores a `A B`/3/3.
-1. De la eMMC: `rauc.slot=A`, `/data` montada, `rauc status --detailed` con A `good`.
-2. Paquetes a `/data` por `scp`.
-3. `rauc install /data/bueno.raucb` → B, `BOOT_ORDER=B A`; `reboot` → B marcada buena, `/` de
-   1 GiB.
-4. Rechazo de `otra-firma`, `sin-firma` y `alterado` (este deja A no arrancable: correcto).
-5. Vuelta atrás: instalar en A, `touch /data/rauc/no-mark-good`, tres arranques en A y el cuarto
-   en B.
+**Probado en placa el 2026-11-13** (eMMC grabada con el `.wic` de `routex-image-dev` desde la
+SD y paquetes del build `20261113110610`), todo como se esperaba:
+1. Arranque de A desde la eMMC: `/data` montada (`mmcblk0p3`), A y B `good`, `A B`/3/3.
+2. `rauc install /data/bueno.raucb` desde A con el reloj en 2018: escribe B, `BOOT_ORDER=B A`;
+   tras `reboot`, `root=/dev/mmcblk0p2 rauc.slot=B`, B `good` y `/` de 949 MB (`resize`).
+3. Rechazos desde B: otra CA ("unable to get local issuer certificate") y sin firma ("Signature
+   size is 0"), sin tocar A; el alterado pasa la firma, RAUC marca A `bad` **antes** de escribir y
+   dm-verity corta la copia en el bloque cambiado (`data block 6222 is corrupted`, E/S): queda
+   `BOOT_ORDER=B`, `BOOT_A_LEFT=0`.
+4. Vuelta atrás: reinstalada A sin marcarla buena (`/data/rauc/no-mark-good`), tres arranques en
+   A (`BOOT_A_LEFT` 2, 1, 0) y el cuarto en B (`BOOT_B_LEFT` 2); marcada B a mano, A `bad`.
+
+**Arreglado durante la prueba** (`019164b`): la primera instalación falló con "certificate is not
+yet valid" porque sin RTC, y sin NTP mientras no arrancan las apps, el reloj del W5 empieza en
+2018, antes de la fecha de los certificados. `use-bundle-signing-time=true` en `[keyring]`: los
+certificados se comprueban con la hora de firma del paquete. Consecuencias: las marcas de
+`rauc status` (`installed`, `activated`) salen con la hora falsa, lo que importa para el historial
+de R.159 ([[project-cra-hora]]); y un certificado de firma caducado o revocado sigue valiendo para
+paquetes firmados antes, así que la revocación va por cambio de CA en una actualización.
+
+**Trampas de la prueba**: sin apps no hay red (configurarla a mano: `eth0` y el puerto `lanN`
+arriba, dirección en `lanN`) ni entrada por SSH como root (`-g` de dropbear, hilo 1): o la clave
+de la cuenta `dev` (`ROUTEX_DEV_SSH_KEY`, privada en ningún PC conocido) o añadir una clave a
+`/home/root/.ssh/authorized_keys` por la consola. La SD con una imagen anterior a la fase 1 no
+tiene `fw_setenv`: los contadores, desde u-boot (`setenv …; saveenv`).
 
 **Watchdog (2026-11-12)**: el kernel para el WDT0 que deja u-boot (`rzg2l_wdt` no detecta que
 está en marcha: sin `WDOG_HW_RUNNING`), y en Linux **nadie abre `/dev/watchdog`** (comprobado en
@@ -719,7 +735,6 @@ alimentación principal de la tarjeta**. El reset hardware es un corte de alimen
   (esperar o rechazar).
 
 **Pendiente de la fase 2 y siguientes**:
-- Prueba en placa (arriba).
 - Apps dentro de la imagen (receta `routex-apps` con el tar de la release; toca
   `routex-rz-apps`).
 - Pasar lo persistente a `/data` (`/usr/local/parameters`, `/usr/local/nox`, `/usr/local/files`,
