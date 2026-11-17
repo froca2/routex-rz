@@ -167,7 +167,7 @@ hace hoy con `tar`), sabiendo que se pierde al actualizar.
   consola se mantienen. `fw_setenv` en Linux con `libubootenv` y `/etc/fw_env.config`.
 - **Watchdog** hardware activo desde u-boot y alimentado en Linux: un cuelgue reinicia y
   gasta un intento.
-- **"Sano"** (cuándo `mark-good`): por decidir. Propuesta: arranque completo de `zinit` y
+- **"Sano"** (cuándo `mark-good`): ver la sección 13 (2026-11-17). Propuesta inicial: arranque completo de `zinit` y
   servicios clave en marcha a los N minutos; opcionalmente, alcanzar el servidor de gestión.
 
 ### 3.5 Firma y claves
@@ -645,7 +645,7 @@ que vale el FIP que lleva la placa):
   instalar; `e2fsprogs-resize2fs`).
 - **`rauc-mark-good` propio** (S99 de rc2-rc5): `rauc status mark-good` solo si `root=` es la
   eMMC (desde la SD, `rauc.slot` apunta a la ranura de la SD); con `/data/rauc/no-mark-good` no
-  marca (para probar la vuelta atrás). Criterio de "sano" (decisión 9): por ahora llegar a S99.
+  marca (para probar la vuelta atrás). Criterio de "sano" (decisión 9): sección 13 (ya no S99).
 - **`routex-data`** (rcS S04): monta la partición 3 **del disco de `root=`** en `/data` (`noatime,
   nodev,nosuid`), no por etiqueta, que se repite en la SD y en la eMMC. Todavía no se ha movido
   nada persistente a `/data`.
@@ -744,7 +744,8 @@ alimentación principal de la tarjeta**. El reset hardware es un corte de alimen
 - u-boot: `rauc.external` al arrancar de la SD: hecho (sección 12), probado en placa el
   2026-11-17; PR #6 fusionada por error en `main`, revertida (PR #7) y fusionada
   en `routex-apps` (PR #8, `e041872`; sección 12); FIP a mano con el BL31 de GCC 9.
-- Criterio de "sano" para `mark-good` (decisión 9) y tiempo del watchdog en la serie.
+- Criterio de "sano" para `mark-good` (decisión 9): sección 13, sin probar en placa.
+- Tiempo del watchdog en la serie.
 - Fase 3: `upgradefw` como envoltorio (R.159, R.85); claves de release en token; rootfs de solo
   lectura; por qué falla el BL31 compilado con GCC 13.
 
@@ -953,3 +954,31 @@ antigua) y `BOOT_ORDER` la pone primera; sin SD arranca esa.
 `rauc install` escribió la ranura de la eMMC de instalación más antigua, la puso primera en
 `BOOT_ORDER` y sin SD arrancó esa. `rauc install` sin argumentos no instala nada (pide la ruta
 del bundle): copiar el `.raucb` a `/data` de la SD y pasarlo.
+
+## 13. Criterio de "sano" para `mark-good` (decisión 9; 2026-11-17, sin probar en placa)
+
+Ramas **`mark-good-sano`**: apps `8328051` y meta-noxium `322a7ef` (sale de `routex-apps`
+`e041872`; `routex-apps.bb` apunta de momento a la rama de apps: al fusionar las apps,
+`branch=main` y el SRCREV del merge). Build 20261117160500 (copia en FOX-PC-05 `Downloads\w5-apps`).
+
+**Problema**: `rauc-mark-good` iba en S99, justo después de lanzar `zinit` (S98, en segundo plano):
+una ranura con las apps rotas quedaba marcada buena y no volvía sola a la otra. Ejemplos: `zinit`
+sale si falla `netmng network start` o `parameters init`, o un daemon cae en bucle y `zinit`
+reinicia (6 min con fallos, `TIME_FAIL_CRITIC_SEC`, o 10 rearranques, `MAX_PROC_RESTARTS`).
+
+**Criterio**: **10 min seguidos sin daemons caídos** según la vigilancia de `zinit`
+(`TIME_HEALTHY_SEC`; mira cada 20 s, tras `daems_vigia`). Entonces `zinit` llama una vez por
+arranque a `/etc/init.d/rauc-mark-good start` (que sigue mirando que `root=` sea la eMMC y
+`/data/rauc/no-mark-good`). 10 min es más que los 6 de `TIME_FAIL_CRITIC_SEC`, así que una ranura
+que `zinit` va a reiniciar por fallos no llega a marcarse; si `zinit` no arranca o se cuelga, nadie
+refresca el TPS3851 y la reinicia. Cada reinicio gasta un intento y al tercero u-boot vuelve a la
+otra ranura. `rauc-mark-good` queda sin enlace de arranque (`INITSCRIPT_PARAMS` solo con K20).
+
+**Descartado**: exigir WAN o alcanzar el servidor de gestión. Una ranura sin marcar no vuelve
+atrás por sí sola, pero sí con tres reinicios (cortes de luz, reset desde el NMS) durante una
+caída de cobertura, y volvería en silencio al firmware viejo por un problema que no es suyo.
+
+**Prueba en placa propuesta**: instalar el bundle; tras el reinicio, `fw_printenv` con la ranura
+nueva a 2 intentos; antes de 10 min sigue a 2; a los 10 min el syslog dice `marking A/B slot as
+good` y `BOOT_x_LEFT` vuelve a 3. Vuelta atrás: parar un daemon a propósito no vale (zinit lo
+rearranca); para probarla, dejar `/data/rauc/no-mark-good` y tres reinicios, como en la fase 2.
