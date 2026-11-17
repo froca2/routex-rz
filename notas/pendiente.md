@@ -68,7 +68,7 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
   toca una actualización: apps PR #35, fusionada; `SRCREV` `7a29a46`, meta-noxium `38b20cb`); `externalsrc` en
   `local.conf`. **Probado en placa el 2026-11-17** (build 20261113140925: SD, `rauc install` a
   la eMMC y la configuración se conserva entre ranuras). Abierto: cómo migrar la configuración cuando una release lo exija (propuesta en la
-  nota, §10). **Resto de lo persistente a `/data`** (rama `data-persistente`, `e41aea1`, §11): claves de dropbear, certificado de lighttpd, DUID de dhcpcd, urandom, `/etc/timestamp` y `/usr/local/nox` montados desde `/data` por `routex-data`; lo que sale de la configuración se queda en la ranura. Compila, **falta la prueba en placa**. Watchdog externo TPS3851 (refresca
+  nota, §10). **Resto de lo persistente a `/data`** (rama `data-persistente`, `e41aea1`, §11): claves de dropbear, certificado de lighttpd, DUID de dhcpcd, urandom, `/etc/timestamp` y `/usr/local/nox` montados desde `/data` por `routex-data`; lo que sale de la configuración se queda en la ranura. **Probado en placa el 2026-11-17** (claves de host y certificado iguales tras A → B; falta el DUID con la WAN en DHCP). Watchdog externo TPS3851 (refresca
   `zinit`): falta decidir su tiempo en la serie. Lo de abajo es el estado anterior.
   Hoy `upgradefw` solo actualiza
   las apps (`tar` sobre `/` de un `.nox` con una de las claves AES fijas de `cry_key_get.c`,

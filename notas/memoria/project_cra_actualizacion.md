@@ -739,8 +739,8 @@ alimentación principal de la tarjeta**. El reset hardware es un corte de alimen
 
 **Pendiente de la fase 2 y siguientes**:
 - Apps dentro de la imagen: hecho en la rama `routex-apps` (sección 10), probado en placa el 2026-11-17.
-- Resto de lo persistente a `/data`: hecho en la rama `data-persistente` (sección 11), sin probar
-  en placa.
+- Resto de lo persistente a `/data`: hecho en la rama `data-persistente` (sección 11), probado en
+  placa el 2026-11-17 (falta el DUID de dhcpcd con la WAN en DHCP).
 - u-boot: pasar `rauc.external` al arrancar de la SD (instalar en la eMMC desde la SD); otro FIP
   con el BL31 de GCC 9.
 - Criterio de "sano" para `mark-good` (decisión 9) y tiempo del watchdog en la serie.
@@ -843,7 +843,7 @@ sigue.
 condiciona al W5; la receta solo compila `rzg2ul`. Más adelante se decidirá si se deja de
 fabricar en favor del W5 o se le pasa lo hecho para el W5.
 
-## 11. El resto de lo persistente a `/data` (2026-11-17, sin probar en placa)
+## 11. El resto de lo persistente a `/data` (2026-11-17, probado en placa)
 
 meta-noxium rama **`data-persistente`** (sale de `routex-apps` `38b20cb`), commit `e41aea1`,
 subida, sin PR. Build 20261117122720 (las cuatro: imagen y paquete, dev y producción).
@@ -893,7 +893,7 @@ que la comparación se hace entre ranuras de la eMMC: en B anotar la huella de l
 comparar, y que `/usr/local/nox/log` sigue; `reboot` y comprobar que la hora no retrocede
 (`/etc/timestamp`).
 
-**Hallazgos de la prueba (2026-11-17, en curso)**: desde la SD, u-boot arranca la partición del
+**Hallazgos de la prueba (2026-11-17)**: desde la SD, u-boot arranca la partición del
 primer `BOOT_ORDER` **de la SD** y pasa ese `rauc.slot`; con `BOOT_ORDER=B A` arrancó la p2 de la
 SD como B y `rauc install` escribió la **eMMC A** (no B). Además RAUC guarda el estado en el
 `/data` **del disco arrancado**: instalado desde la SD, el `central.raucs` de la eMMC no se entera
@@ -901,4 +901,7 @@ SD como B y `rauc install` escribió la **eMMC A** (no B). Además RAUC guarda e
 pendiente de `rauc.external` al arrancar de la SD. Mientras, mirar `BOOT_ORDER` antes de instalar
 desde la SD, y `rauc status mark-active rootfs.0|rootfs.1` para elegir ranura sin reinstalar. A
 con 20261117122720: seis binds; huella de host y `lighttpd.pem` anotados; sin `duid` (dhcpcd no
-lo crea hasta que pide dirección).
+lo crea hasta que pide dirección). `rauc install` A → B y arranque de B sin SD: **misma huella
+de host (`uin8nsU9…`) y mismo `lighttpd.pem` que en A**; la hora no retrocede (`/etc/timestamp`
+13:01:30 UTC, `date` 13:01:55 UTC). `/usr/local/nox/log` vacío en las dos (sin nada que
+comparar) y DUID sin probar.
