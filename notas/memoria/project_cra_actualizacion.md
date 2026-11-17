@@ -742,8 +742,8 @@ alimentación principal de la tarjeta**. El reset hardware es un corte de alimen
 - Resto de lo persistente a `/data`: hecho (PR #5 a `routex-apps`, sección 11), probado en
   placa el 2026-11-17 (falta el DUID de dhcpcd con la WAN en DHCP).
 - u-boot: `rauc.external` al arrancar de la SD: hecho (sección 12), probado en placa el
-  2026-11-17 y fusionado en `main` (PR #6, `1405f26`, con todo `routex-apps`); FIP a mano con
-  el BL31 de GCC 9.
+  2026-11-17; PR #6 fusionada por error en `main`, se revierte con `revertir-pr6` y va a
+  `routex-apps` (sección 12); FIP a mano con el BL31 de GCC 9.
 - Criterio de "sano" para `mark-good` (decisión 9) y tiempo del watchdog en la serie.
 - Fase 3: `upgradefw` como envoltorio (R.159, R.85); claves de release en token; rootfs de solo
   lectura; por qué falla el BL31 compilado con GCC 13.
@@ -910,7 +910,7 @@ comparar) y DUID sin probar.
 ## 12. Instalar en la eMMC desde la SD: `rauc.external` (2026-11-17, probado en placa)
 
 meta-noxium rama **`rauc-external`** (sale de `routex-apps` `161a48c`), commit `993831a`. Build
-20261117132834. **2026-11-17: PR #6 (`rauc-external`) fusionada en `main` (`1405f26`)**, con lo que entra en `main` toda la cadena `uboot-propio` → `routex-apps` → `data-persistente` → `rauc-external`, incluida la receta de TF-A que compila el BL31 con GCC 13 (falla): el FIP de la placa se sigue haciendo a mano con el BL31 de GCC 9 hasta resolverlo.
+20261117132834. **2026-11-17: la PR #6 (`rauc-external`) se fusionó por error en `main` (`1405f26`)** en vez de en `routex-apps`, y metió en `main` toda la cadena `uboot-propio` → `routex-apps` → `data-persistente` → `rauc-external` (con el BL31 de GCC 13 que falla). Se deshace con la rama **`revertir-pr6`** (`e1f41c5`, `git revert -m 1 1405f26`; deja `main` idéntica a `40aa69b`), pendiente de PR a `main`; y `rauc-external` va a `routex-apps` con otra PR. **Ojo al fusionar `routex-apps` en `main` más adelante**: git da esos commits por fusionados, así que antes hay que revertir el revert (`git revert e1f41c5`), si no, faltarán.
 
 **Problema** (sección 11, hallazgos): desde la SD, u-boot usaba el `BOOT_ORDER` y los contadores
 de la eMMC para elegir partición **de la SD** (y los descontaba y guardaba), y pasaba `rauc.slot`;

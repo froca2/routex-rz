@@ -81,8 +81,8 @@ identidad `froca` (procedimiento en `notas/pendiente.md` §3).
 
 ## Aplicaciones propias
 
-SDK + `apps/Makefile` (`build`, `pack`, `install`, `backup`). En `main` de meta-noxium
-(desde la PR #6, 2026-11-17) también las compila bitbake, receta `routex-apps`, para meterlas en
+SDK + `apps/Makefile` (`build`, `pack`, `install`, `backup`). En la rama `routex-apps` de
+meta-noxium (sin fusionar en `main`) también las compila bitbake, receta `routex-apps`, para meterlas en
 la imagen (`notas/memoria/project_cra_actualizacion.md` §10); el SDK de la VM queda para
 pruebas rápidas.
 - **Fuente de verdad: GitHub**, repo privado `git@github.com:froca2/routex-rz-apps.git`
