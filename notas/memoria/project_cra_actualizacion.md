@@ -741,8 +741,8 @@ alimentación principal de la tarjeta**. El reset hardware es un corte de alimen
 - Apps dentro de la imagen: hecho en la rama `routex-apps` (sección 10), probado en placa el 2026-11-17.
 - Resto de lo persistente a `/data`: hecho (PR #5 a `routex-apps`, sección 11), probado en
   placa el 2026-11-17 (falta el DUID de dhcpcd con la WAN en DHCP).
-- u-boot: pasar `rauc.external` al arrancar de la SD (instalar en la eMMC desde la SD); otro FIP
-  con el BL31 de GCC 9.
+- u-boot: `rauc.external` al arrancar de la SD: hecho en la rama `rauc-external` (sección 12),
+  sin probar en placa; FIP a mano con el BL31 de GCC 9.
 - Criterio de "sano" para `mark-good` (decisión 9) y tiempo del watchdog en la serie.
 - Fase 3: `upgradefw` como envoltorio (R.159, R.85); claves de release en token; rootfs de solo
   lectura; por qué falla el BL31 compilado con GCC 13.
@@ -905,3 +905,44 @@ lo crea hasta que pide dirección). `rauc install` A → B y arranque de B sin S
 de host (`uin8nsU9…`) y mismo `lighttpd.pem` que en A**; la hora no retrocede (`/etc/timestamp`
 13:01:30 UTC, `date` 13:01:55 UTC). `/usr/local/nox/log` vacío en las dos (sin nada que
 comparar) y DUID sin probar.
+
+## 12. Instalar en la eMMC desde la SD: `rauc.external` (2026-11-17, sin probar en placa)
+
+meta-noxium rama **`rauc-external`** (sale de `routex-apps` `161a48c`), commit `993831a`, subida,
+sin PR. Build 20261117132834.
+
+**Problema** (sección 11, hallazgos): desde la SD, u-boot usaba el `BOOT_ORDER` y los contadores
+de la eMMC para elegir partición **de la SD** (y los descontaba y guardaba), y pasaba `rauc.slot`;
+RAUC escribía la ranura de la eMMC "contraria" a esa, y guardaba su estado en el `/data` de la SD.
+
+**Ahora** (la SD es el medio de instalación y rescate, sin A/B):
+- **u-boot, parche `0003`**: con tarjeta, `slot_sel` arranca siempre la p1 de la SD con
+  `rauc.external` y no toca `BOOT_*` ni hace `saveenv`. Sin tarjeta, `slot_sel_ab` (lo de antes) y
+  `rauc.slot=A|B`.
+- **RAUC con `rauc.external`** (leído en las fuentes de 1.15.2, `context.c` e `install.c`): todas
+  las ranuras inactivas; elige la de estado `failed` o sin fecha de instalación y, si no, **la de
+  instalación más antigua** según su fichero de estado; luego la pone primera en `BOOT_ORDER` con 3
+  intentos. `rauc.external` gana a `rauc.slot`. No hay opción para elegir la ranura; si hace falta
+  otra, `rauc status mark-active rootfs.0|rootfs.1` después.
+- **`routex-data`**: con `rauc.external` monta la `data` de la eMMC (`mmcblk0p3`) en
+  `/mnt/emmc-data` y su `rauc/` sobre `/data/rauc`, para que RAUC decida y apunte con el estado
+  de la eMMC. Si la eMMC no tiene `data` (equipo virgen: la primera vez se graba con `dd` del
+  `.wic`, RAUC no crea particiones), avisa y usa el de la SD.
+- Ojo: desde la SD se sobrescribe la ranura instalada hace más tiempo, que puede ser la que está
+  arrancando (si la otra se instaló después y falló). Para rescate vale.
+
+**FIP**: la receta compila el BL31 con GCC 13, que falla; el FIP para la placa se hace a mano con
+el BL31 de GCC 9 y el u-boot nuevo: `fiptool create --align 16 --soc-fw gcc9-bl31/bl31.bin --nt-fw
+u-boot-routex-w5.bin` (fiptool-native 2.10.4; `fiptool update` dejaba el BL33 sin alinear) y
+`objcopy … --adjust-vma=0x0000 --srec-forceS3`. En luna
+`/home/noxium/w5-bootloader/fip-bl31gcc9-rauc-external.{bin,srec}` y copia en FOX-PC-05
+`Downloads\w5-apps`. **El entorno guardado tiene los guiones viejos** (`slot_sel`, `slot_boot`):
+tras grabar el FIP, `env default -a; saveenv` (deja `BOOT_ORDER=A B` y 3/3). La lista blanca del
+entorno (sección 3) lo evitaría.
+
+**Prueba en placa propuesta**: FIP en `1D200`; sin SD, `env default -a; saveenv; reset` → eMMC A.
+Con la SD grabada con el `.wic` nuevo: `cat /proc/cmdline` (`rauc.external`, `mmcblk1p1`),
+`fw_printenv BOOT_ORDER BOOT_A_LEFT BOOT_B_LEFT` igual antes y después de dos arranques de la SD,
+`grep /data/rauc /proc/mounts` (`mmcblk0p3`), `rauc status` (`Booted from: external`, las
+fechas de la eMMC); `rauc install` desde la SD: el log dice qué ranura (la de instalación más
+antigua) y `BOOT_ORDER` la pone primera; sin SD arranca esa.
