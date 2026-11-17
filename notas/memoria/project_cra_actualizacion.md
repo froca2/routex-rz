@@ -885,8 +885,10 @@ con el A/B, así que no se migra.
 
 **Prueba en placa propuesta** (`Downloads\w5-apps`, build 20261117122720): SD con el `.wic`;
 `grep -E "/data|/etc/dropbear|ssl/private|dhcpcd|urandom|timestamp|local/nox" /proc/mounts` (seis
-binds más `/data` y `/usr/local/parameters`); `ls -l /data`; anotar la huella de la clave de host
-(`dropbearkey -y -f /etc/dropbear/dropbear_rsa_host_key | tail -1`) y `md5sum
-/etc/ssl/private/lighttpd.pem`; `rauc install` a la eMMC B, arrancar B y comparar huella, certificado,
-`/var/lib/dhcpcd/duid` y que `/usr/local/nox/log` sigue; `reboot` y comprobar que la hora no
-retrocede (`/etc/timestamp`).
+binds más `/data` y `/usr/local/parameters`); desde la SD `rauc install` → eMMC B; sin SD (u-boot
+sigue `BOOT_ORDER=B A`), B. **La SD y la eMMC tienen cada una su `/data`** (p3 de cada disco), así
+que la comparación se hace entre ranuras de la eMMC: en B anotar la huella de la clave de host
+(`dropbearkey -y -f /etc/dropbear/dropbear_rsa_host_key | tail -1`), `md5sum
+/etc/ssl/private/lighttpd.pem` y `/var/lib/dhcpcd/duid`; `rauc install` desde B → A, arrancar A y
+comparar, y que `/usr/local/nox/log` sigue; `reboot` y comprobar que la hora no retrocede
+(`/etc/timestamp`).
