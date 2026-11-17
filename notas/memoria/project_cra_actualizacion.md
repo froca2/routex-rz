@@ -739,7 +739,7 @@ alimentación principal de la tarjeta**. El reset hardware es un corte de alimen
 
 **Pendiente de la fase 2 y siguientes**:
 - Apps dentro de la imagen: hecho en la rama `routex-apps` (sección 10), probado en placa el 2026-11-17.
-- Resto de lo persistente a `/data`: hecho en la rama `data-persistente` (sección 11), probado en
+- Resto de lo persistente a `/data`: hecho (PR #5 a `routex-apps`, sección 11), probado en
   placa el 2026-11-17 (falta el DUID de dhcpcd con la WAN en DHCP).
 - u-boot: pasar `rauc.external` al arrancar de la SD (instalar en la eMMC desde la SD); otro FIP
   con el BL31 de GCC 9.
@@ -846,7 +846,7 @@ fabricar en favor del W5 o se le pasa lo hecho para el W5.
 ## 11. El resto de lo persistente a `/data` (2026-11-17, probado en placa)
 
 meta-noxium rama **`data-persistente`** (sale de `routex-apps` `38b20cb`), commit `e41aea1`,
-subida, sin PR. Build 20261117122720 (las cuatro: imagen y paquete, dev y producción).
+**fusionada en `routex-apps`** con la PR #5 (`161a48c`, 2026-11-17; `routex-apps` sigue sin ir a `main`). Build 20261117122720 (las cuatro: imagen y paquete, dev y producción).
 
 **Criterio**: a `/data` solo lo que es de cada equipo y **no se puede regenerar desde la
 configuración**. Lo que las apps reescriben desde la configuración en cada arranque se queda
