@@ -739,9 +739,8 @@ alimentación principal de la tarjeta**. El reset hardware es un corte de alimen
 
 **Pendiente de la fase 2 y siguientes**:
 - Apps dentro de la imagen: hecho en la rama `routex-apps` (sección 10), probado en placa el 2026-11-17.
-- Pasar a `/data` el resto de lo persistente: `/usr/local/nox`, claves de dropbear, lighttpd,
-  strongSwan y `/home/root/.ssh` (`/usr/local/parameters` ya, sección 10; `/usr/local/files`
-  son ficheros fijos de las apps y van en la imagen).
+- Resto de lo persistente a `/data`: hecho en la rama `data-persistente` (sección 11), sin probar
+  en placa.
 - u-boot: pasar `rauc.external` al arrancar de la SD (instalar en la eMMC desde la SD); otro FIP
   con el BL31 de GCC 9.
 - Criterio de "sano" para `mark-good` (decisión 9) y tiempo del watchdog en la serie.
@@ -843,3 +842,51 @@ sigue.
 **i.MX287** (usuario, 2026-11-13): su última release está en luna (`yocto-routex` y `sbox`) y no
 condiciona al W5; la receta solo compila `rzg2ul`. Más adelante se decidirá si se deja de
 fabricar en favor del W5 o se le pasa lo hecho para el W5.
+
+## 11. El resto de lo persistente a `/data` (2026-11-17, sin probar en placa)
+
+meta-noxium rama **`data-persistente`** (sale de `routex-apps` `38b20cb`), commit `e41aea1`,
+subida, sin PR. Build 20261117122720 (las cuatro: imagen y paquete, dev y producción).
+
+**Criterio**: a `/data` solo lo que es de cada equipo y **no se puede regenerar desde la
+configuración**. Lo que las apps reescriben desde la configuración en cada arranque se queda
+en la ranura (se pierde al cambiar de ranura y vuelve a salir igual). Inventario de
+`routex-rz-apps` `main` `7a29a46` y del rootfs de `routex-image-dev`:
+
+| Ruta | Qué es | Decisión |
+|---|---|---|
+| `/etc/dropbear` | claves de host SSH (las genera `/etc/init.d/dropbear` si faltan) | `/data/dropbear` |
+| `/etc/ssl/private` | `lighttpd.pem`, autofirmado, lo genera el init de lighttpd de las apps si falta | `/data/ssl-private` |
+| `/var/lib/dhcpcd` | DUID, secreto y leases de dhcpcd (dueño `dhcpcd`, uid dinámico 999): un DUID nuevo = prefijo delegado nuevo | `/data/dhcpcd` |
+| `/var/lib/urandom` | semilla de urandom (rcS S38, rc0/6 S38) | `/data/urandom` |
+| `/etc/timestamp` | hora al apagar (`save-rtc.sh` rc0/6 S25; `bootmisc.sh` la recupera): sin RTC, sin esto la hora volvía a la de la ranura | `/data/timestamp` |
+| `/usr/local/nox` | log guardado (`sys.log`, `pwfail`), `iccids`, `ft12` (lo crea `zinit`) | `/data/nox` |
+| `/usr/local/parameters` | configuración y `registry` | ya en `/data/parameters` (sección 10) |
+| `/home/root/.ssh` | `authorized_keys` (`init_sshd`, `users.c`) y `remote_privkey` (`remote.c`): salen de la configuración | en la ranura |
+| `/etc/swanctl/x509*`, `private` | certificados y claves de IPsec: `ipsec.c` los escribe desde la configuración | en la ranura |
+| `/etc/rsyslog.d/*.pem` | certificados de syslog TLS: desde la configuración | en la ranura |
+| `/etc/passwd`, `shadow`, `/etc/config`, `/etc/frr`... | cuentas en UCI y ficheros generados | en la ranura |
+| `/var/lib/net-snmp` | `zinit` lo borra al arrancar snmpd | en la ranura |
+| leases de dnsmasq | en `/tmp/dnsmasq.leases` | volátil, como ahora |
+| `/usr/local/files` | ficheros fijos de las apps | en la imagen |
+
+**Cómo**: `routex-data` (rcS S04), después de montar `/data`, monta (bind) cada ruta de su
+lista `PERSIST` desde `/data/<nombre>`. La primera vez copia lo que haya en la ranura (`cp -a`; si
+el equipo viene de una imagen anterior se conservan sus claves; si es la primera instalación,
+las generan los servicios y quedan ya en `/data`). En cada arranque ajusta el propietario al de la
+ranura (`chown -R` si difiere: los uid dinámicos pueden cambiar entre releases). Sin `/data`, todo
+se queda en la ranura con un aviso. `/usr/local/parameters` sigue en `routex-parameters` (S05,
+tiene su semilla). Al apagar, `umountfs` (S40) desmonta después de `save-rtc.sh` (S25) y
+`urandom` (S38).
+
+**Ojo**: la primera actualización desde una imagen sin esto (p. ej. A con el build 20261113140925 →
+B) copia lo de **B**, así que las claves de host de A se pierden esa vez. No hay equipos en campo
+con el A/B, así que no se migra.
+
+**Prueba en placa propuesta** (`Downloads\w5-apps`, build 20261117122720): SD con el `.wic`;
+`grep -E "/data|/etc/dropbear|ssl/private|dhcpcd|urandom|timestamp|local/nox" /proc/mounts` (seis
+binds más `/data` y `/usr/local/parameters`); `ls -l /data`; anotar la huella de la clave de host
+(`dropbearkey -y -f /etc/dropbear/dropbear_rsa_host_key | tail -1`) y `md5sum
+/etc/ssl/private/lighttpd.pem`; `rauc install` a la eMMC B, arrancar B y comparar huella, certificado,
+`/var/lib/dhcpcd/duid` y que `/usr/local/nox/log` sigue; `reboot` y comprobar que la hora no
+retrocede (`/etc/timestamp`).
