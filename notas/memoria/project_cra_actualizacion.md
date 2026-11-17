@@ -744,7 +744,7 @@ alimentación principal de la tarjeta**. El reset hardware es un corte de alimen
 - u-boot: `rauc.external` al arrancar de la SD: hecho (sección 12), probado en placa el
   2026-11-17; PR #6 fusionada por error en `main`, revertida (PR #7) y fusionada
   en `routex-apps` (PR #8, `e041872`; sección 12); FIP a mano con el BL31 de GCC 9.
-- Criterio de "sano" para `mark-good` (decisión 9): sección 13, sin probar en placa.
+- Criterio de "sano" para `mark-good` (decisión 9): sección 13, marcado probado en placa; falta la vuelta atrás.
 - Tiempo del watchdog en la serie.
 - Fase 3: `upgradefw` como envoltorio (R.159, R.85); claves de release en token; rootfs de solo
   lectura; por qué falla el BL31 compilado con GCC 13.
@@ -955,7 +955,7 @@ antigua) y `BOOT_ORDER` la pone primera; sin SD arranca esa.
 `BOOT_ORDER` y sin SD arrancó esa. `rauc install` sin argumentos no instala nada (pide la ruta
 del bundle): copiar el `.raucb` a `/data` de la SD y pasarlo.
 
-## 13. Criterio de "sano" para `mark-good` (decisión 9; 2026-11-17, sin probar en placa)
+## 13. Criterio de "sano" para `mark-good` (decisión 9; 2026-11-17, marcado probado en placa)
 
 Ramas **`mark-good-sano`**: apps `8328051` y meta-noxium `322a7ef` (sale de `routex-apps`
 `e041872`; `routex-apps.bb` apunta de momento a la rama de apps: al fusionar las apps,
@@ -982,3 +982,11 @@ caída de cobertura, y volvería en silencio al firmware viejo por un problema q
 nueva a 2 intentos; antes de 10 min sigue a 2; a los 10 min el syslog dice `marking A/B slot as
 good` y `BOOT_x_LEFT` vuelve a 3. Vuelta atrás: parar un daemon a propósito no vale (zinit lo
 rearranca); para probarla, dejar `/data/rauc/no-mark-good` y tres reinicios, como en la fase 2.
+
+**Prueba en placa (2026-11-17)**: el marcado sale bien (2 intentos antes de 10 min, a los 10 min
+`marking A/B slot as good` y 3 intentos). **Falta la vuelta atrás**, prevista así (opción B, prueba
+el criterio y no solo el mecanismo): reinstalar el bundle desde X; en Y, antes de 10 min,
+`mv /usr/bin/zcrond /usr/bin/zcrond.off; killall zcrond`. `zinit` lo rearranca cada 20 s y a los 10
+rearranques (3-4 min) reinicia sin marcar; Y se reinicia sola en cada arranque hasta agotar los
+intentos y u-boot vuelve a X (`cat /proc/cmdline`, Y a 0, X se marca a los 10 min). Opción A, la de
+`no-mark-good`: borrar el fichero al volver a X antes de 10 min, que `/data` es común.
