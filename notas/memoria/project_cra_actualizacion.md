@@ -742,7 +742,7 @@ alimentación principal de la tarjeta**. El reset hardware es un corte de alimen
 - Resto de lo persistente a `/data`: hecho (PR #5 a `routex-apps`, sección 11), probado en
   placa el 2026-11-17 (falta el DUID de dhcpcd con la WAN en DHCP).
 - u-boot: `rauc.external` al arrancar de la SD: hecho en la rama `rauc-external` (sección 12),
-  sin probar en placa; FIP a mano con el BL31 de GCC 9.
+  probado en placa el 2026-11-17; FIP a mano con el BL31 de GCC 9.
 - Criterio de "sano" para `mark-good` (decisión 9) y tiempo del watchdog en la serie.
 - Fase 3: `upgradefw` como envoltorio (R.159, R.85); claves de release en token; rootfs de solo
   lectura; por qué falla el BL31 compilado con GCC 13.
@@ -906,7 +906,7 @@ de host (`uin8nsU9…`) y mismo `lighttpd.pem` que en A**; la hora no retrocede 
 13:01:30 UTC, `date` 13:01:55 UTC). `/usr/local/nox/log` vacío en las dos (sin nada que
 comparar) y DUID sin probar.
 
-## 12. Instalar en la eMMC desde la SD: `rauc.external` (2026-11-17, sin probar en placa)
+## 12. Instalar en la eMMC desde la SD: `rauc.external` (2026-11-17, probado en placa)
 
 meta-noxium rama **`rauc-external`** (sale de `routex-apps` `161a48c`), commit `993831a`, subida,
 sin PR. Build 20261117132834.
@@ -946,3 +946,9 @@ Con la SD grabada con el `.wic` nuevo: `cat /proc/cmdline` (`rauc.external`, `mm
 `grep /data/rauc /proc/mounts` (`mmcblk0p3`), `rauc status` (`Booted from: external`, las
 fechas de la eMMC); `rauc install` desde la SD: el log dice qué ranura (la de instalación más
 antigua) y `BOOT_ORDER` la pone primera; sin SD arranca esa.
+
+**Prueba en placa (2026-11-17)**: hecha según el plan anterior, todo correcto. Desde la SD,
+`Detected explicit external boot`, contadores de la eMMC sin tocar, estado de RAUC de la eMMC;
+`rauc install` escribió la ranura de la eMMC de instalación más antigua, la puso primera en
+`BOOT_ORDER` y sin SD arrancó esa. `rauc install` sin argumentos no instala nada (pide la ruta
+del bundle): copiar el `.raucb` a `/data` de la SD y pasarlo.
