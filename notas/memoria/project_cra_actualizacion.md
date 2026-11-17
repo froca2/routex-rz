@@ -892,3 +892,13 @@ que la comparación se hace entre ranuras de la eMMC: en B anotar la huella de l
 /etc/ssl/private/lighttpd.pem` y `/var/lib/dhcpcd/duid`; `rauc install` desde B → A, arrancar A y
 comparar, y que `/usr/local/nox/log` sigue; `reboot` y comprobar que la hora no retrocede
 (`/etc/timestamp`).
+
+**Hallazgos de la prueba (2026-11-17, en curso)**: desde la SD, u-boot arranca la partición del
+primer `BOOT_ORDER` **de la SD** y pasa ese `rauc.slot`; con `BOOT_ORDER=B A` arrancó la p2 de la
+SD como B y `rauc install` escribió la **eMMC A** (no B). Además RAUC guarda el estado en el
+`/data` **del disco arrancado**: instalado desde la SD, el `central.raucs` de la eMMC no se entera
+(`rauc status` en la eMMC seguía con el build viejo en A). Las dos cosas se arreglan con el
+pendiente de `rauc.external` al arrancar de la SD. Mientras, mirar `BOOT_ORDER` antes de instalar
+desde la SD, y `rauc status mark-active rootfs.0|rootfs.1` para elegir ranura sin reinstalar. A
+con 20261117122720: seis binds; huella de host y `lighttpd.pem` anotados; sin `duid` (dhcpcd no
+lo crea hasta que pide dirección).
