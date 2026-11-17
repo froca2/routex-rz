@@ -738,7 +738,7 @@ alimentación principal de la tarjeta**. El reset hardware es un corte de alimen
   (esperar o rechazar).
 
 **Pendiente de la fase 2 y siguientes**:
-- Apps dentro de la imagen: hecho en la rama `routex-apps` (sección 10), falta la prueba en placa.
+- Apps dentro de la imagen: hecho en la rama `routex-apps` (sección 10), probado en placa el 2026-11-17.
 - Pasar a `/data` el resto de lo persistente: `/usr/local/nox`, claves de dropbear, lighttpd,
   strongSwan y `/home/root/.ssh` (`/usr/local/parameters` ya, sección 10; `/usr/local/files`
   son ficheros fijos de las apps y van en la imagen).
@@ -748,7 +748,7 @@ alimentación principal de la tarjeta**. El reset hardware es un corte de alimen
 - Fase 3: `upgradefw` como envoltorio (R.159, R.85); claves de release en token; rootfs de solo
   lectura; por qué falla el BL31 compilado con GCC 13.
 
-## 10. Apps dentro de la imagen (2026-11-13, sin probar en placa)
+## 10. Apps dentro de la imagen (2026-11-13, probada en placa el 2026-11-17)
 
 Rama **`routex-apps`** de meta-noxium (sale de `uboot-propio` `019164b`; `d0462ee` y **`d6f198e`**,
 subida, sin PR por el BL31 de GCC 13). El clon de luna queda en esa rama. Compilan
@@ -835,7 +835,7 @@ reescribirlas; `startup.xml` pasa al formato nuevo al guardar; (3) vuelta atrás
 `startup.xml` de versión mayor, copia `startup.xml.<versión>`; una versión que encuentra un
 `startup.xml` más nuevo carga esa copia o, si no hay, la OEM, y lo deja en el log.
 
-**Prueba en placa propuesta**: SD con el `.wic` (zinit, `/data/parameters`, red,
+**Prueba en placa** (build 20261113140925; hecha por el usuario el 2026-11-17, todo correcto): SD con el `.wic` (zinit, `/data/parameters`, red,
 `/etc/routex-version` 0.1.0 y la misma en `status` de la consola, sin corte a los 14 min); desde la SD `rauc install` → eMMC B; sin SD, B con apps y
 `/data/parameters` nuevo; cambiar algo de la configuración, `rauc install` → A y comprobar que
 sigue.
