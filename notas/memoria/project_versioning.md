@@ -24,7 +24,7 @@ meta-noxium): `DISTRO_VERSION` de `meta-routex/conf/distro/routex.conf` = `BUILD
 `xom.mk` = versión del paquete RAUC; la receta `routex-apps` falla si no coinciden. Al subir de
 versión se cambian las dos a la vez ([[project-cra-actualizacion]], sección 10). La versión del
 equipo se lee de `/etc/routex-version` (la instala `config`), **no del `registry`**; sin
-`k-version` ni `BUILD_K_VERSION` (rama `version-imagen` de las apps).
+`k-version` ni `BUILD_K_VERSION` (apps PR #35, fusionada el 2026-11-17).
 
 **Cómo aplicarlo**
 - Mientras sea `0.y.z` (desarrollo inicial), un cambio incompatible (formato UCI,

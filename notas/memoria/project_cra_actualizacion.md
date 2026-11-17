@@ -9,8 +9,8 @@ metadata:
 (fase 2) en la rama `uboot-propio` de meta-noxium (`019164b`), probada en placa el 2026-11-13:
 instalación firmada, rechazos y vuelta atrás (sección 9). Apps dentro de la imagen, compiladas
 por bitbake desde `routex-rz-apps` (rama `routex-apps`, `b8fed5f`, sale de `uboot-propio`; versión
-en `/etc/routex-version`, rama `version-imagen` de las apps, `75fe23f`, sin PR),
-sin probar en placa (sección 10).** Lo que sigue es el análisis del 2026-11-09 y su historia. Hilo 4 de [[project-cra]]:
+en `/etc/routex-version`, apps PR #35 fusionada, `SRCREV` `7a29a46`),
+probado en placa el 2026-11-17 (sección 10).** Lo que sigue es el análisis del 2026-11-09 y su historia. Hilo 4 de [[project-cra]]:
 Anexo I parte I letras **c** (actualizaciones de seguridad, automáticas por defecto y
 desactivables, con aviso) y **f** (integridad del software); requisitos de ENEL **R.85**
 (gestión de versiones desde el NMS) y **R.159** (registrar los cambios de firmware). Deja
@@ -758,12 +758,12 @@ subida, sin PR por el BL31 de GCC 13). El clon de luna queda en esa rama. Compil
 **Receta `routex-apps`: bitbake compila las apps** (decisión del usuario: "nivel 2"; la primera
 versión, `d0462ee`, metía el tar del SDK con su `sha256` y quedó sustituida el mismo día):
 - `SRC_URI = git://git@github.com/froca2/routex-rz-apps.git;protocol=ssh` (con `git@`, si no
-  entra como `noxium`), `SRCREV` fijado (hoy `3a6dea3`); `make build pack` con el Makefile de
+  entra como `noxium`), `SRCREV` fijado (hoy `7a29a46`, `main` con la PR #35); `make build pack` con el Makefile de
   siempre: `PHOME=${WORKDIR}/phome` (enlace `phome/apps` → `S`), `SDK_SUBNAME=rzg2ul`,
   `SDKTARGETSYSROOT=${RECIPE_SYSROOT}`, `PARALLEL_MAKE = ""` (cada app hace `all: build pack`).
   `DEPENDS` = openssl, libpam, libxcrypt, uci, net-snmp; `RDEPENDS` salen solos (+ haserl).
   Sin cambios en `routex-rz-apps`.
-- Paquete `routex-apps 0.1.0+git0+3a6dea3ce9`: el commit queda en el `.manifest` y el SBOM.
+- Paquete `routex-apps 0.1.0+git0+7a29a46654` (compilado sin `externalsrc` el 2026-11-17): el commit queda en el `.manifest` y el SBOM.
 - Comparado con el tar del SDK: mismos ficheros, setuid de `console`/`console_at`, textos
   idénticos, binarios iguales salvo el build-id; ficheros sin escritura de grupo (umask 022).
 - **Desarrollo** (aplicado en `local.conf`, ver abajo):
@@ -809,10 +809,10 @@ leen en `zinit`, consola, `parameters` (export y comprobación de configuracione
 del equipo (fabricante, serie, MAC, `hwid`/`swid`, `provisioned`), que escribe `provision`. **Fuera
 la `k-version`** (usuario: con imagen única no tiene sentido): `BUILD_K_VERSION`, `registry_k_*`;
 el formato `.nox` no cambia y sus campos de kernel se ignoran. Rama `version-imagen` de
-`routex-rz-apps` (`75fe23f`, subida, **sin PR abierta**); meta-noxium `b8fed5f`: `do_install`
-compara `/etc/routex-version` con `DISTRO_VERSION` y `routex-parameters` ya no toca el `registry`.
-**Ojo: hasta fusionar `version-imagen` y subir el `SRCREV`, la receta solo compila con
-`externalsrc`** (con `SRCREV` `3a6dea3` falla por falta de `/etc/routex-version`).
+`routex-rz-apps` (`75fe23f`), **fusionada con la PR #35** (`7a29a46`, 2026-11-17); meta-noxium
+`b8fed5f`: `do_install` compara `/etc/routex-version` con `DISTRO_VERSION` y `routex-parameters`
+ya no toca el `registry`. `SRCREV` subido a `7a29a46`: la receta compila desde GitHub sin
+`externalsrc` (con un `SRCREV` anterior a la PR #35 falla por falta de `/etc/routex-version`).
 
 **`externalsrc` aplicado en `local.conf` de luna** (usuario, 2026-11-13; copia en
 `build/conf/local.conf.antes-externalsrc`): la imagen sale de la rama en que esté

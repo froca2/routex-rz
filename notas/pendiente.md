@@ -65,10 +65,9 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
   mientras la receta compile el BL31 que falla. **Apps dentro de la imagen** (rama
   `routex-apps`, `d6f198e`): bitbake las compila desde `routex-rz-apps`, `/usr/local/parameters`
   en `/data`, una sola versión (`DISTRO_VERSION`, en `/etc/routex-version`; el `registry` no lo
-  toca una actualización: apps rama `version-imagen` `75fe23f`, sin PR); `externalsrc` en
+  toca una actualización: apps PR #35, fusionada; `SRCREV` `7a29a46`, meta-noxium `38b20cb`); `externalsrc` en
   `local.conf`. **Probado en placa el 2026-11-17** (build 20261113140925: SD, `rauc install` a
-  la eMMC y la configuración se conserva entre ranuras). Falta la PR de `version-imagen` y subir el
-  `SRCREV`. Abierto: cómo migrar la configuración cuando una release lo exija (propuesta en la
+  la eMMC y la configuración se conserva entre ranuras). Abierto: cómo migrar la configuración cuando una release lo exija (propuesta en la
   nota, §10). Siguiente: el resto de lo persistente a `/data`. Watchdog externo TPS3851 (refresca
   `zinit`): falta decidir su tiempo en la serie. Lo de abajo es el estado anterior.
   Hoy `upgradefw` solo actualiza
