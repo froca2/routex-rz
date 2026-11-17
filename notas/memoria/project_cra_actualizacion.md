@@ -742,8 +742,8 @@ alimentación principal de la tarjeta**. El reset hardware es un corte de alimen
 - Resto de lo persistente a `/data`: hecho (PR #5 a `routex-apps`, sección 11), probado en
   placa el 2026-11-17 (falta el DUID de dhcpcd con la WAN en DHCP).
 - u-boot: `rauc.external` al arrancar de la SD: hecho (sección 12), probado en placa el
-  2026-11-17; PR #6 fusionada por error en `main`, revertida (PR #7) y va a
-  `routex-apps` (sección 12); FIP a mano con el BL31 de GCC 9.
+  2026-11-17; PR #6 fusionada por error en `main`, revertida (PR #7) y fusionada
+  en `routex-apps` (PR #8, `e041872`; sección 12); FIP a mano con el BL31 de GCC 9.
 - Criterio de "sano" para `mark-good` (decisión 9) y tiempo del watchdog en la serie.
 - Fase 3: `upgradefw` como envoltorio (R.159, R.85); claves de release en token; rootfs de solo
   lectura; por qué falla el BL31 compilado con GCC 13.
@@ -910,7 +910,7 @@ comparar) y DUID sin probar.
 ## 12. Instalar en la eMMC desde la SD: `rauc.external` (2026-11-17, probado en placa)
 
 meta-noxium rama **`rauc-external`** (sale de `routex-apps` `161a48c`), commit `993831a`. Build
-20261117132834. **2026-11-17: la PR #6 (`rauc-external`) se fusionó por error en `main` (`1405f26`)** en vez de en `routex-apps`, y metió en `main` toda la cadena `uboot-propio` → `routex-apps` → `data-persistente` → `rauc-external` (con el BL31 de GCC 13 que falla). Se deshace con la rama **`revertir-pr6`** (`e1f41c5`, `git revert -m 1 1405f26`; deja `main` idéntica a `40aa69b`), fusionada en `main` con la PR #7 (`5663451`); y `rauc-external` va a `routex-apps` con otra PR. **Ojo al fusionar `routex-apps` en `main` más adelante**: git da esos commits por fusionados, así que antes hay que revertir el revert (`git revert e1f41c5`), si no, faltarán.
+20261117132834. **2026-11-17: la PR #6 (`rauc-external`) se fusionó por error en `main` (`1405f26`)** en vez de en `routex-apps`, y metió en `main` toda la cadena `uboot-propio` → `routex-apps` → `data-persistente` → `rauc-external` (con el BL31 de GCC 13 que falla). Se deshace con la rama **`revertir-pr6`** (`e1f41c5`, `git revert -m 1 1405f26`; deja `main` idéntica a `40aa69b`), fusionada en `main` con la PR #7 (`5663451`); y `rauc-external` fusionada en `routex-apps` con la PR #8 (`e041872`). **Ojo al fusionar `routex-apps` en `main` más adelante**: git da esos commits por fusionados, así que antes hay que revertir el revert (`git revert e1f41c5`), si no, faltarán.
 
 **Problema** (sección 11, hallazgos): desde la SD, u-boot usaba el `BOOT_ORDER` y los contadores
 de la eMMC para elegir partición **de la SD** (y los descontaba y guardaba), y pasaba `rauc.slot`;
