@@ -1050,3 +1050,61 @@ Metadatos: `compatible`, rango de versiones, **lista opcional de números de ser
 una vez como root y deja identificador, resultado y salida en el historial de actualizaciones
 (R.159). Toca `/data` (`registry`, configuración, claves), no las ranuras. Por mirar: si RAUC
 1.15.2 admite un bundle solo con hook y sin imagen; si no, formato propio con `openssl cms -verify`.
+
+## 15. Lista blanca del entorno de u-boot (2026-11-18, sin probar en placa)
+
+meta-noxium rama **`uboot-env-lista-blanca`** (sale de `routex-apps` `652edaa`), commit `3eeefcf`,
+subida; PR con base `routex-apps` pendiente de abrir. El clon de luna queda en esa rama.
+
+**Qué hace** (parche `0004-routex-w5-lista-blanca-del-entorno.patch` del `u-boot_2024.07.bbappend`):
+- `CONFIG_ENV_WRITEABLE_LIST=y` en `routex-w5_defconfig` (selecciona `ENV_APPEND`) y
+  `CFG_ENV_FLAGS_LIST_STATIC "BOOT_ORDER:sw,BOOT_A_LEFT:dw,BOOT_B_LEFT:dw"` en
+  `include/configs/routex-w5.h`. Ojo: `ENV_FLAGS_LIST_STATIC` **no es opción de Kconfig**, es un
+  `#define` de la cabecera de la placa (como `iot2050.h`).
+- `BOOT_ORDER=A B`, `BOOT_A_LEFT=3` y `BOOT_B_LEFT=3` pasan al entorno por defecto: con
+  `ENV_APPEND`, `himport_r` nunca vacía la tabla, así que `env default -a` **no borra** las
+  variables que no estén en el entorno por defecto (sin esto, no repondría los contadores).
+- El entorno ya era redundante (`SYS_REDUNDAND_ENVIRONMENT`, `mmcblk0boot1` en 0 y `0x10000`,
+  como `/etc/fw_env.config`).
+
+**Cómo funciona** (leído en las fuentes de 2024.07: `env/env.c`, `env/flags.c`, `lib/hashtable.c`):
+- `env_load` carga primero el entorno por defecto compilado (`H_DEFAULT`, todo vale) y luego el
+  guardado de la eMMC con `H_EXTERNAL`: `env_flags_validate` rechaza cualquier variable sin la
+  marca `w`, exista o no, y se queda la del compilado. Si el guardado tiene CRC malo, queda el
+  por defecto.
+- La marca `w` solo frena lo importado (`H_EXTERNAL`). En tiempo de ejecución `setenv` vale para
+  todo: los `setenv` de `bootdev`, `bootpart`, `bootslot`, `rauc_arg`, `bootargs` y
+  `kernel_comp_size` de `dev_sel`/`slot_sel`/`slot_sel_ab`/`slot_boot` siguen funcionando, y en
+  la variante de desarrollo se puede cambiar `bootargs` a mano en la consola para ese arranque.
+- `saveenv` guarda todas las variables (las auxiliares también); al arrancar se ignoran. Los
+  contadores son decimales (`d`): `setexpr` los escribe en hexadecimal sin `0x`, que con 0-3 es
+  lo mismo; un valor que no sea número se rechaza y queda el 3 por defecto.
+- La lista `.flags` guardada en el entorno no se usa (con la lista blanca solo vale la estática).
+- **Linux**: `libubootenv` no conoce la lista estática (solo `.flags`, que no está), así que
+  `fw_setenv` escribe cualquier variable; u-boot solo hará caso de `BOOT_*`. RAUC (`fw_setenv`
+  de `BOOT_ORDER`/`BOOT_x_LEFT`) sigue igual. `fw_printenv` puede enseñar valores guardados que
+  u-boot ignora.
+- Consecuencia buena: al grabar un FIP nuevo, el entorno guardado ya no arrastra los guiones
+  viejos (`slot_sel`...); `env default -a; saveenv` solo hace falta para reponer contadores.
+
+**Compilado** (`bitbake u-boot`, build del 2026-11-18): en el binario están la lista y los
+valores por defecto (`u-boot-initial-env-routex-w5`). **FIP a mano** con el BL31 de GCC 9 (§12):
+en luna `/home/noxium/w5-bootloader/fip-bl31gcc9-lista-blanca.{bin,srec}` (u-boot en
+`u-boot-routex-w5-lista-blanca.bin`), copia en FOX-PC-05 `Downloads\w5-apps`; sha256 del `.srec`
+`2dafbda4…4224bcd`.
+
+**Prueba en placa propuesta** (consola de desarrollo):
+1. Grabar el `.srec` en `1D200` (`XLS2` → `1D200` → `00000`, o `sf update` desde u-boot).
+   Primer arranque sin SD: debe arrancar con el entorno viejo sin `env default -a` (los guiones
+   salen del compilado). Luego `env default -a; saveenv`.
+2. **Ignora lo no permitido**: en u-boot `setenv bootdelay 10; setenv bootargs console=xxx;
+   setenv bootcmd echo PWNED; setenv BOOT_ORDER "B A"; saveenv; reset`. Tiene que arrancar B
+   (lo de `BOOT_ORDER` sí vale), con `bootdelay` 2 y el `bootcmd` de siempre; en Linux
+   `cat /proc/cmdline` sin `console=xxx`. En u-boot `printenv bootdelay bootcmd` dan el valor
+   compilado aunque `fw_printenv` en Linux enseñe los guardados.
+3. Lo mismo desde Linux: `fw_setenv bootdelay 7; fw_setenv bootargs foo; reboot` → ignorados.
+4. **A/B**: `fw_setenv BOOT_ORDER "A B"; reboot` → A; contador a 2 hasta el `mark-good` (10 min)
+   y luego 3. `fw_setenv BOOT_A_LEFT 0; reboot` → B. `fw_setenv BOOT_A_LEFT xx` → se ignora (3).
+5. **RAUC**: `rauc install` de un bundle → `BOOT_ORDER` con la otra primero, arranca esa y se
+   marca a los 10 min. Desde la SD (`rauc.external`), los contadores de la eMMC sin tocar.
+6. `env default -a; saveenv` repone `BOOT_ORDER=A B` y 3/3.
