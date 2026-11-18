@@ -744,7 +744,7 @@ alimentación principal de la tarjeta**. El reset hardware es un corte de alimen
 - u-boot: `rauc.external` al arrancar de la SD: hecho (sección 12), probado en placa el
   2026-11-17; PR #6 fusionada por error en `main`, revertida (PR #7) y fusionada
   en `routex-apps` (PR #8, `e041872`; sección 12); FIP a mano con el BL31 de GCC 9.
-- Criterio de "sano" para `mark-good` (decisión 9): sección 13, marcado probado en placa; falta la vuelta atrás.
+- Criterio de "sano" para `mark-good` (decisión 9): sección 13, probado en placa (marcado y vuelta atrás); falta la PR.
 - Tiempo del watchdog en la serie.
 - Fase 3: `upgradefw` como envoltorio (R.159, R.85); claves de release en token; rootfs de solo
   lectura; por qué falla el BL31 compilado con GCC 13.
@@ -955,7 +955,7 @@ antigua) y `BOOT_ORDER` la pone primera; sin SD arranca esa.
 `BOOT_ORDER` y sin SD arrancó esa. `rauc install` sin argumentos no instala nada (pide la ruta
 del bundle): copiar el `.raucb` a `/data` de la SD y pasarlo.
 
-## 13. Criterio de "sano" para `mark-good` (decisión 9; 2026-11-17, marcado probado en placa)
+## 13. Criterio de "sano" para `mark-good` (decisión 9; probado en placa el 2026-11-17/18)
 
 Ramas **`mark-good-sano`**: apps `8328051` y meta-noxium `322a7ef` (sale de `routex-apps`
 `e041872`; `routex-apps.bb` apunta de momento a la rama de apps: al fusionar las apps,
@@ -990,3 +990,7 @@ el criterio y no solo el mecanismo): reinstalar el bundle desde X; en Y, antes d
 rearranques (3-4 min) reinicia sin marcar; Y se reinicia sola en cada arranque hasta agotar los
 intentos y u-boot vuelve a X (`cat /proc/cmdline`, Y a 0, X se marca a los 10 min). Opción A, la de
 `no-mark-good`: borrar el fichero al volver a X antes de 10 min, que `/data` es común.
+
+**Vuelta atrás probada (2026-11-18)** con la opción B (X = B, Y = A): A con `zcrond` quitado se
+reinició sola hasta agotar los intentos y u-boot volvió a B: `root=/dev/mmcblk0p2 rauc.slot=B`,
+`BOOT_A_LEFT=0`, `BOOT_B_LEFT=3` (B marcada por `zinit`), `rauc status`: B `good`, A `bad`.
