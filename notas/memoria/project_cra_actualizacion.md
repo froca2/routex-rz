@@ -1026,8 +1026,8 @@ El `post-install` de RAUC queda para lo que esté fuera de `parameters` (cambios
 conversiones) **fusionada en `main` con la PR #37 (`d4a95b5`)**; meta-noxium rama `srcrev-migracion`
 (`b35f197`, SRCREV a `d4a95b5`) fusionada en `routex-apps` (PR #10, `6c243f4`). Además, apps PR #38
 (`30f1e69`): `parameters oem`, `factory` y `manufacturer` hacían `&&` entre copiar a `startup` y a
-`running` y la segunda no se ejecutaba nunca; ahora `||` (probado en placa). SRCREV en la rama
-`srcrev-oem-factory` de meta-noxium (`0b96cd9`, compila), PR pendiente.
+`running` y la segunda no se ejecutaba nunca; ahora `||` (probado en placa). SRCREV en `routex-apps` de
+meta-noxium con la rama `srcrev-oem-factory` (`0b96cd9`, fusionada).
 `parameters/source/migrate.c`: `xml_fw_version`, tabla `mig_steps` (versión, package, tipo de
 sección o cualquiera, option, nombre nuevo, función de conversión; vacía), `mig_begin`/
 `mig_option`/`mig_end` llamados desde `xml_import`, `startup_backup` (en `dst_src_cmd` cuando el
