@@ -826,8 +826,8 @@ por defecto (el de la etiqueta) y poco más. En producción se entrega así (cli
 OEM; pulso extra largo (por definir) la factory. Se copian a `/data` una sola vez y la actualización
 no las toca.
 
-**Abierto: cambios de configuración que exija una release** (añadir, quitar o cambiar `option`,
-`config` o `package`). Propuesta (sin decidir): (1) por defecto, apps tolerantes (lo que falta toma
+**Cambios de configuración que exija una release** (añadir, quitar o cambiar `option`,
+`config` o `package`): **decidido el 2026-11-18, sección 14**. Propuesta inicial: (1) por defecto, apps tolerantes (lo que falta toma
 el valor por defecto del código, lo que sobra se ignora), así añadir y quitar no necesitan migración;
 (2) para renombrados o cambios de formato, migraciones en `parameters` **al cargar** un XML de una
 versión anterior (el XML ya lleva la versión que lo generó, `ops.c`), en memoria: valen para
@@ -994,3 +994,40 @@ intentos y u-boot vuelve a X (`cat /proc/cmdline`, Y a 0, X se marca a los 10 mi
 **Vuelta atrás probada (2026-11-18)** con la opción B (X = B, Y = A): A con `zcrond` quitado se
 reinició sola hasta agotar los intentos y u-boot volvió a B: `root=/dev/mmcblk0p2 rauc.slot=B`,
 `BOOT_A_LEFT=0`, `BOOT_B_LEFT=3` (B marcada por `zinit`), `rauc status`: B `good`, A `bad`.
+
+## 14. Migración de la configuración y scripts de corrección (decidido 2026-11-18)
+
+**Cómo es hoy** (`parameters`): en cada arranque `parameters init` importa `startup.xml` a
+`/etc/config` (si falla, `oem.xml` y luego `factory.xml`); lo que persiste es `startup.xml` en
+`/data`. Todo XML exportado lleva `xml_file_info` → `device_fw_version` (nadie lo lee). Un `.nox`
+de configuración (fichero o remoto) se cifra con `version_min = version_max = fw` y `meta_cb` exige
+`major.minor.patch` igual: **una copia de 0.1.0 no se restaura en 0.1.1**.
+
+**Migración (decidido)**, todo en `parameters` (apps):
+1. **Apps tolerantes por norma**: lo que falta toma el valor por defecto del código y lo que sobra
+   se ignora; añadir o quitar opciones no necesita migración. No reutilizar un nombre con otro
+   significado.
+2. **Renombrados y cambios de formato: migraciones al cargar**. `xml_import` lee
+   `device_fw_version` y aplica una tabla de pasos por versión (renombrar, quitar o convertir con
+   una función) al escribir cada paquete, con aviso en el log. Vale para `startup.xml`, OEM/factory
+   del pulsador e importaciones; `startup.xml` no se reescribe (pasa al formato nuevo al guardar).
+   Mejor que el `post-install` de RAUC, que solo arreglaría `startup.xml` y reescribiéndolo.
+3. **Copias `.nox` de releases anteriores**: se aceptan si su versión es ≤ la del firmware (y pasan
+   por las migraciones); una más nueva se rechaza.
+4. **Vuelta atrás A/B**: antes de guardar `startup.xml` con una versión mayor que la del que hay, se
+   copia el antiguo a `startup.xml.<versión>`. Una release que encuentra un `startup.xml` más nuevo
+   carga la copia más reciente con versión ≤ la suya; si no hay, carga el nuevo con aviso (la OEM
+   podría dejar el equipo sin acceso remoto). La vuelta atrás automática pasa en los 10 primeros
+   minutos, casi siempre sin haber guardado.
+
+El `post-install` de RAUC queda para lo que esté fuera de `parameters` (cambios en `/data`).
+
+**Scripts de corrección (decidido, para la fase 3 con `upgradefw`)**: el equivalente seguro de los
+`script_pre/post.sh` del `.nox` (caso real: un lote con el número de serie mal). Paquete con script y
+metadatos **firmado** con la misma CA que las releases pero con su propio certificado de firma
+(revocable aparte), comprobado en el equipo contra `/etc/rauc/ca.cert.pem`; sin la clave AES común.
+Metadatos: `compatible`, rango de versiones, **lista opcional de números de serie** e identificador
+único (se apunta en `/data` y no se repite). Entra por `upgradefw` (web, consola, SNMP, NMS), corre
+una vez como root y deja identificador, resultado y salida en el historial de actualizaciones
+(R.159). Toca `/data` (`registry`, configuración, claves), no las ranuras. Por mirar: si RAUC
+1.15.2 admite un bundle solo con hook y sin imagen; si no, formato propio con `openssl cms -verify`.
