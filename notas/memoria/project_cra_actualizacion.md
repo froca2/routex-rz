@@ -744,7 +744,7 @@ alimentación principal de la tarjeta**. El reset hardware es un corte de alimen
 - u-boot: `rauc.external` al arrancar de la SD: hecho (sección 12), probado en placa el
   2026-11-17; PR #6 fusionada por error en `main`, revertida (PR #7) y fusionada
   en `routex-apps` (PR #8, `e041872`; sección 12); FIP a mano con el BL31 de GCC 9.
-- Criterio de "sano" para `mark-good` (decisión 9): sección 13, probado en placa (marcado y vuelta atrás); falta la PR.
+- Criterio de "sano" para `mark-good` (decisión 9): sección 13, probado en placa (marcado y vuelta atrás); apps PR #36 fusionada, falta la PR de meta-noxium.
 - Tiempo del watchdog en la serie.
 - Fase 3: `upgradefw` como envoltorio (R.159, R.85); claves de release en token; rootfs de solo
   lectura; por qué falla el BL31 compilado con GCC 13.
@@ -957,9 +957,9 @@ del bundle): copiar el `.raucb` a `/data` de la SD y pasarlo.
 
 ## 13. Criterio de "sano" para `mark-good` (decisión 9; probado en placa el 2026-11-17/18)
 
-Ramas **`mark-good-sano`**: apps `8328051` y meta-noxium `322a7ef` (sale de `routex-apps`
-`e041872`; `routex-apps.bb` apunta de momento a la rama de apps: al fusionar las apps,
-`branch=main` y el SRCREV del merge). Build 20261117160500 (copia en FOX-PC-05 `Downloads\w5-apps`).
+Apps: rama `mark-good-sano` (`8328051`) **fusionada en `main` con la PR #36 (`9cd97f0`)**.
+meta-noxium: rama **`mark-good-sano`** (sale de `routex-apps` `e041872`): `322a7ef` y `5d9f87b`
+(SRCREV de las apps a `9cd97f0`, `branch=main`), subida, PR a `routex-apps` pendiente. Build 20261117160500 (copia en FOX-PC-05 `Downloads\w5-apps`).
 
 **Problema**: `rauc-mark-good` iba en S99, justo después de lanzar `zinit` (S98, en segundo plano):
 una ranura con las apps rotas quedaba marcada buena y no volvía sola a la otra. Ejemplos: `zinit`
