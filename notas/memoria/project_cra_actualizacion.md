@@ -1022,6 +1022,16 @@ de configuración (fichero o remoto) se cifra con `version_min = version_max = f
 
 El `post-install` de RAUC queda para lo que esté fuera de `parameters` (cambios en `/data`).
 
+**Implementación** (2026-11-18): apps rama **`migracion-config`** (`e129006`, subida, sin PR).
+`parameters/source/migrate.c`: `xml_fw_version`, tabla `mig_steps` (versión, package, tipo de
+sección o cualquiera, option, nombre nuevo, función de conversión; vacía), `mig_begin`/
+`mig_option`/`mig_end` llamados desde `xml_import`, `startup_backup` (en `dst_src_cmd` cuando el
+destino es `startup`) y `startup_for_fw` (en `parameters init`). `meta_cb` acepta `.nox` con
+`version_max` ≤ firmware. Compila en la VM (había que recompilar `zlib`, vieja desde la PR #35).
+Prueba: `parameters-test` (con tres pasos de prueba para un package `xml_test`, no en la rama) y
+`prueba-migracion.sh` en FOX-PC-05 `Downloads\w5-apps`; deja `startup.xml` como estaba. Sin
+probar: restaurar un `.nox` de una release anterior (no hay ninguna).
+
 **Scripts de corrección (decidido, para la fase 3 con `upgradefw`)**: el equivalente seguro de los
 `script_pre/post.sh` del `.nox` (caso real: un lote con el número de serie mal). Paquete con script y
 metadatos **firmado** con la misma CA que las releases pero con su propio certificado de firma
