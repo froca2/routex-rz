@@ -1054,7 +1054,7 @@ una vez como root y deja identificador, resultado y salida en el historial de ac
 ## 15. Lista blanca del entorno de u-boot (2026-11-18, probada en placa el 2026-11-19)
 
 meta-noxium rama **`uboot-env-lista-blanca`** (sale de `routex-apps` `652edaa`), commit `3eeefcf`,
-subida; PR con base `routex-apps` abierta por el usuario (sin fusionar). El clon de luna queda en esa rama.
+**fusionada en `routex-apps` con la PR #12 (`0a6785f`)**. El clon de luna vuelve a `routex-apps`.
 
 **Qué hace** (parche `0004-routex-w5-lista-blanca-del-entorno.patch` del `u-boot_2024.07.bbappend`):
 - `CONFIG_ENV_WRITEABLE_LIST=y` en `routex-w5_defconfig` (selecciona `ENV_APPEND`) y
@@ -1112,4 +1112,4 @@ en luna `/home/noxium/w5-bootloader/fip-bl31gcc9-lista-blanca.{bin,srec}` (u-boo
 **Prueba en placa (2026-11-19)**: hecha según el plan anterior, todo correcto. `fw_setenv BOOT_A_LEFT
 xx` deja `xx` en `fw_printenv` (libubootenv no filtra); al reiniciar, u-boot lo rechaza (tipo `d`), usa el
 3 por defecto, arranca A y guarda 2. `rauc install` y la vuelta a `A B`/3/3 con `env default -a; saveenv`
-también bien. Falta fusionar la PR en `routex-apps`.
+también bien.
