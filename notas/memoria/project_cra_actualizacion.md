@@ -745,7 +745,7 @@ alimentación principal de la tarjeta**. El reset hardware es un corte de alimen
   2026-11-17; PR #6 fusionada por error en `main`, revertida (PR #7) y fusionada
   en `routex-apps` (PR #8, `e041872`; sección 12); FIP a mano con el BL31 de GCC 9.
 - Criterio de "sano" para `mark-good` (decisión 9): sección 13, probado en placa (marcado y vuelta atrás); fusionado (apps PR #36, meta-noxium PR #9 a `routex-apps`).
-- Tiempo del watchdog en la serie.
+- Tiempo del watchdog en la serie: propuesta de 1 µF y `wdit = 60` (§16), aparcado hasta hablar con HW.
 - Fase 3: `upgradefw` como envoltorio (R.159, R.85); claves de release en token; rootfs de solo
   lectura; por qué falla el BL31 compilado con GCC 13.
 
@@ -1113,3 +1113,55 @@ en luna `/home/noxium/w5-bootloader/fip-bl31gcc9-lista-blanca.{bin,srec}` (u-boo
 xx` deja `xx` en `fw_printenv` (libubootenv no filtra); al reiniciar, u-boot lo rechaza (tipo `d`), usa el
 3 por defecto, arranca A y guarda 2. `rauc install` y la vuelta a `A B`/3/3 con `env default -a; saveenv`
 también bien.
+
+## 16. Tiempo del watchdog externo TPS3851 en la serie (2026-11-19, aparcado)
+
+R.85, R.159. **Aparcado hasta que el usuario hable con desarrollo HW** (revisión de la placa para
+la serie pendiente). Borrador de la sesión en la carpeta de notas compartidas
+(`watchdog-tps3851.md`).
+
+**Hoja de datos (TI SBVS300B, jun. 2025)**:
+- `TPS3851G30E`: G = umbral -4 %, 30 = 3,0 V, **E = temporización extendida**. No hay SET0: solo
+  **SET1** (a GND deshabilita el watchdog; se puede cambiar en marcha) y **CWD**.
+- CWD sin conectar: 1,6 s; 10 kΩ a VDD: 200 ms; con condensador (E):
+  **tWD = 77,4 ms/nF · C + 55 ms, ±9,5 %**. TI lo prueba de 100 pF a **1 µF (unos 77 s)**.
+- **No hay tiempo de arranque distinto**: el watchdog cuenta desde que se suelta `RESET` (200 ms
+  tras VDD bueno). Todo el arranque hasta el primer refresco tiene que caber en un tWD.
+- WDI por **flanco de bajada** (zinit cambia cada 2 s: una bajada cada 4 s). WDO baja 200 ms.
+  WDI no debe quedar al aire (sube el consumo).
+
+**Prototipos (usuario)**: CWD = **14,1 µF** → 18,2 min por fórmula; **14 min medidos** (C real
+~-23 %). Con tolerancias, entre unos 13 y 24 min: una ranura rota puede tardar más de una hora en
+volver (3 intentos). SET1 a pull-up. Fuera del rango garantizado por TI.
+
+**Apps (`main` `30f1e69`)**:
+- W5 = `SYSI_HWID_4S_0C_0`, `.wdit = 510` (8,5 min) aunque el prototipo es de 14 min: seguro (el
+  `halt` llega antes que el corte) pero desajustado. Regla: **`wdit` ≤ tWD mínimo real**.
+- El primer flanco en WDI sale al **final de `z_init`** (bucle `z_pro`), tras `parameters init`
+  (con la migración del §14 tras una actualización), `netmng auth/network/routing` y el arranque
+  de daemons, que solo en esperas fijas suma 25 s (`snmpd` 10 s, `zmibs` 15 s). El pin ya está
+  configurado antes (`zinit_gpio_init`, antes de `parameters init`).
+- `TIME_NOWDI_HALT_SEC` (30) está en `zinit.c` y no se usa (`sys_reset` lleva el 30 a mano).
+
+**Propuesta (preferencia del usuario: un solo tiempo, que cubre también cuelgues de u-boot y del
+kernel)**:
+- **1 µF** en CWD (X7R; no hay C0G de ese valor): 77 s típicos, **unos 55-105 s** con
+  tolerancias y temperatura. Una ranura rota vuelve en unos 5-6 min.
+- **`wdit = 60`** para el W5: `sys_reset` hace el `halt` en el acto y el corte llega 55-105 s
+  después.
+- **Refresco temprano en `zinit`** (apps, rama y PR): cambiar WDI cada 2 s desde
+  `zinit_gpio_init`, durante `z_init`, con un tope (p. ej. 5 min) para que un `zinit` colgado en
+  `z_init` no lo alimente siempre. Así los 60 s solo cubren u-boot + kernel + rcS. Sin esto, un
+  arranque que pase de ~55 s se reinicia siempre y acaba en la otra ranura sin motivo.
+- **Hardware de la serie**: puente (regleta) en SET1 para deshabilitarlo (ya pedido a HW;
+  necesario en fábrica, consola de u-boot y desarrollo) y resistencia en WDI a GND o VDD. En la
+  misma revisión puede ir el GPIO al `MR` del TPS3840 (reset hardware ordenado, sin decidir).
+- `parameters init` fallido: hoy espera 5 min y reinicia; con el refresco temprano y su tope,
+  igual.
+- Descartada por el usuario (alternativa B): tiempo corto con `gpio-wdt` (`always-running`,
+  `watchdog.open_timeout`) en el kernel, `wdt-gpio` en u-boot y `zinit` por `/dev/watchdog`.
+
+**Falta medir en placa** (encendido → primer flanco en WDI; mejor con osciloscopio en WDI): primer
+arranque tras grabar, primer arranque tras `rauc install` y desde la SD. Por software:
+`dmesg | grep -m1 "Run /sbin/init"` y el arranque de `zinit`/`zmibs` con
+`awk '{print $22/100}' /proc/$(pidof zmibs)/stat`, más u-boot cronometrado hasta `Starting kernel`.
