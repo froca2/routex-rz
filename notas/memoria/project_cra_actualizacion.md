@@ -1051,10 +1051,10 @@ una vez como root y deja identificador, resultado y salida en el historial de ac
 (R.159). Toca `/data` (`registry`, configuración, claves), no las ranuras. Por mirar: si RAUC
 1.15.2 admite un bundle solo con hook y sin imagen; si no, formato propio con `openssl cms -verify`.
 
-## 15. Lista blanca del entorno de u-boot (2026-11-18, sin probar en placa)
+## 15. Lista blanca del entorno de u-boot (2026-11-18, probada en placa el 2026-11-19)
 
 meta-noxium rama **`uboot-env-lista-blanca`** (sale de `routex-apps` `652edaa`), commit `3eeefcf`,
-subida; PR con base `routex-apps` pendiente de abrir. El clon de luna queda en esa rama.
+subida; PR con base `routex-apps` abierta por el usuario (sin fusionar). El clon de luna queda en esa rama.
 
 **Qué hace** (parche `0004-routex-w5-lista-blanca-del-entorno.patch` del `u-boot_2024.07.bbappend`):
 - `CONFIG_ENV_WRITEABLE_LIST=y` en `routex-w5_defconfig` (selecciona `ENV_APPEND`) y
@@ -1108,3 +1108,8 @@ en luna `/home/noxium/w5-bootloader/fip-bl31gcc9-lista-blanca.{bin,srec}` (u-boo
 5. **RAUC**: `rauc install` de un bundle → `BOOT_ORDER` con la otra primero, arranca esa y se
    marca a los 10 min. Desde la SD (`rauc.external`), los contadores de la eMMC sin tocar.
 6. `env default -a; saveenv` repone `BOOT_ORDER=A B` y 3/3.
+
+**Prueba en placa (2026-11-19)**: hecha según el plan anterior, todo correcto. `fw_setenv BOOT_A_LEFT
+xx` deja `xx` en `fw_printenv` (libubootenv no filtra); al reiniciar, u-boot lo rechaza (tipo `d`), usa el
+3 por defecto, arranca A y guarda 2. `rauc install` y la vuelta a `A B`/3/3 con `env default -a; saveenv`
+también bien. Falta fusionar la PR en `routex-apps`.
