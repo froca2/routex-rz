@@ -1221,7 +1221,10 @@ luna en `e751e5f`), sin avisos en `do_compile`. La imagen lleva `openssh-ssh`, `
   ranura e historial `install` → `boot` → `complete`.
 - **Paso 2 (SFTP con huella) a medias**: se empezó a montar el servidor SFTP. El plan usa luna
   (`10.133.7.77`, huella ED25519 `SHA256:lDrwXWp/2JNW5B6ACS42TlCzvPcIfSTF3OHQmPSpRkk`); en luna no
-  hay todavía usuario propio para SFTP (2026-11-26).
+  hay todavía usuario propio para SFTP (2026-11-26). **Decidido (usuario, 2026-11-26)**: el servidor será una VM Ubuntu 24.04 en FOX-PC-05
+  (adaptador puente a la red de la placa), usuario `rtxsftp` enjaulado en `/srv/sftp-routex` con
+  `internal-sftp` (`/etc/ssh/sshd_config.d/91-rtxsftp.conf`), bundle en `/fase3/`; la huella será
+  la de la VM, no la de luna. FileZilla Server descartado para SFTP (solo FTP/FTPS).
 - Pasos 3 a 6 (rechazos, correcciones, SNMP, vuelta atrás) sin hacer.
 
 **Revisión del 2026-11-26** (sin fallos graves; detalles):
