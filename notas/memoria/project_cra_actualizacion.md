@@ -1211,9 +1211,18 @@ reconstruido el 2026-11-26 desde los commits (no se apuntó en su día).
 luna en `e751e5f`), sin avisos en `do_compile`. La imagen lleva `openssh-ssh`, `-sftp`, `-scp` y
 `-sftp-server` 9.6p1, sin `sshd` ni `ssh-keygen`; CVE de openssh en `project_cra_sbom.md`.
 
-**En placa**: el 2026-11-20 se probó al menos la instalación desde la web (de ahí el arreglo del
-`PATH`); **no hay resultados apuntados** ni consta la prueba tras `e751e5f`. Pendiente de
-confirmar con el usuario qué se probó.
+**En placa** (plan completo, pasos 0 a 6, en las notas compartidas de FOX-PC-05:
+`side-session-notes/local_30bee77a-…/fase3-prueba-en-placa.md`; bundles de prueba en luna
+`/home/noxium/rauc-pruebas/fase3`, certificado de correcciones de desarrollo
+`/home/noxium/rauc-claves-dev/dev-corr-1.*`), con el build `20261120140601`:
+- **Paso 0 OK** (2026-11-20): eMMC con la imagen dev nueva, `/data/upgrade` y `/data/upgrade/in`
+  en 0700, `ssh` de OpenSSH, historial vacío.
+- **Paso 1 OK** (2026-11-20, tras `e751e5f`): release por la web, reinicio, arranque de la otra
+  ranura e historial `install` → `boot` → `complete`.
+- **Paso 2 (SFTP con huella) a medias**: se empezó a montar el servidor SFTP. El plan usa luna
+  (`10.133.7.77`, huella ED25519 `SHA256:lDrwXWp/2JNW5B6ACS42TlCzvPcIfSTF3OHQmPSpRkk`); en luna no
+  hay todavía usuario propio para SFTP (2026-11-26).
+- Pasos 3 a 6 (rechazos, correcciones, SNMP, vuelta atrás) sin hacer.
 
 **Revisión del 2026-11-26** (sin fallos graves; detalles):
 - El certificado de correcciones se reconoce por `corrections` en **cualquier parte del Subject**
