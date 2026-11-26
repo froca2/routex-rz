@@ -169,7 +169,9 @@ Hechos en los que se apoya (rootfs extraído y apps `8d30d12`):
 | glibc | 5450 (scanf `%mc`), 5928 (ungetwc) | backport de `release/2.41/master` (`1a74f82eed`, `8941538b92`) sin los tests |
 | | 2010-4756 (glob) | upstream-wontfix |
 | busybox | 2022-48174 | quitado el `SRC_URI:remove` del parche de poky (venía del primer commit sin motivo) |
-| openssh | 106553, -555, -582 a -587 | not-applicable-config: sin sshd, ssh ni ssh-keygen |
+| openssh | 106553, -555, -584, -586, -587 | not-applicable-config: sin sshd ni ssh-keygen (el cliente `ssh` sí va desde la fase 3 del hilo 4, por `remote`) |
+| | 106582, -585 (compresión) | not-applicable-config: sin sshd y el cliente sin compresión (`Compression=no` por defecto, sin `-C`) |
+| | 106583 (`$`/`\` en el usuario) | ignored: el único usuario es el de `remote`, validado a `[A-Za-z0-9._-]` (apps `98b8691`) |
 | | 106552 (sftp recursivo) | ignored: `remote` no usa `-r` |
 | libpcre2 | 89160 | backport de `4889caf3` (10.48) rehecho para 10.43 |
 | | 89156, 89161 (JIT) / 89157, 89158 (32 bits) | not-applicable-config / not-applicable-platform |

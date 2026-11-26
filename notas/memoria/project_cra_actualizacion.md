@@ -1165,3 +1165,72 @@ kernel)**:
 arranque tras grabar, primer arranque tras `rauc install` y desde la SD. Por software:
 `dmesg | grep -m1 "Run /sbin/init"` y el arranque de `zinit`/`zmibs` con
 `awk '{print $22/100}' /proc/$(pidof zmibs)/stat`, más u-boot cronometrado hasta `Starting kernel`.
+
+## 17. Fase 3: `upgradefw` como envoltorio de RAUC (2026-11-19/20, ramas `upgradefw-rauc`)
+
+R.85, R.159; Anexo I parte I c y f. **Sin PR todavía** en ninguno de los dos repos. Estado
+reconstruido el 2026-11-26 desde los commits (no se apuntó en su día).
+
+**Ramas**:
+- apps `upgradefw-rauc` (sale de `main` `30f1e69`): `5f27b8d` (envoltorio, historial,
+  correcciones), `18b189c` (`mkfix` sin claves vacías en `[meta.routex]`), `98b8691` (usuario de
+  `remote` validado, CVE-2026-106583), `7b23531` (`remote` sin shell), `e751e5f` (`PATH` propio:
+  desde la web `rauc` no encontraba `resize2fs`). PR contra `main`.
+- meta-noxium `upgradefw-rauc` (sale de `routex-apps` `0a6785f`): `7e7780f` (`kind=release` en
+  `[meta.routex]` del bundle y `openssh-ssh` en `packagegroup-nox-apps`) y `92de707` (estado de
+  los CVE del cliente ssh). PR contra **`routex-apps`**, no `main`. Tras fusionar la de apps,
+  subir el `SRCREV` de `routex-apps` (sigue en `30f1e69`; hoy la imagen sale de `externalsrc`).
+
+**Qué hace `upgradefw`** (`upgradefw/source/main.c`, reescrito):
+- Solo bundles `.raucb` firmados (`.nox` rechazado con mensaje). `rauc info` (firma, compatible,
+  metadatos) y después `rauc install` de una copia en `/data/upgrade/bundle.raucb` (root, 0600).
+  Cerrojo `flock` en `/run/upgradefw.lock`. Opciones `-o` origen, `-u` usuario, `-x` solo
+  correcciones.
+- **Release** (con imágenes, `kind=release` o sin `kind`): instala en la otra ranura, apunta
+  `/data/upgrade/pending` y reinicia a los 5 s.
+- **Corrección** (sin imágenes, `kind=fix`, `[handler]` con `fix.sh`): `id` único (se apunta en
+  `fixes.done` **antes** de ejecutar: no se repite aunque falle), `fw-min`/`fw-max`, `serials`,
+  `reboot`. Salida en `/data/upgrade/fix-<id>.log`. Firmada con un certificado con
+  `corrections` en el Subject, hijo de la misma CA; ese certificado no vale para releases ni el
+  de releases para correcciones. Se fabrican con `fotas/fix/mkfix.sh` (ejemplo `fix-ejemplo.sh`).
+- **Historial (R.159)** en syslog y `/data/upgrade/history` (64 KiB, rota a la mitad): install,
+  fix, download, `boot` (primer arranque de la nueva o `rollback`) y `complete` (marcada buena).
+  `zinit` llama a `upgradefw boot` en `z_init` y a `upgradefw marked` tras `rauc-mark-good`.
+  `upgradefw history`; marca "(time not synced)" sin NTP ni hora de red.
+- **Orígenes**: consola `upgrade remote [<fichero>]`, `upgrade zmodem` (solo correcciones, `-x`) y
+  `upgrade history`; web (subida hasta 128 MiB a `/data/upgrade/in`, `.raucb`, historial al pie);
+  SNMP (la orden ya no bloquea al agente: `proc_delayed_work`).
+- **`remote`**: sftp con el cliente de OpenSSH (`/usr/bin/ssh.openssh`; el `ssh` de dropbear
+  ignora `-o`), `StrictHostKeyChecking=yes` y la clave de host comprobada por su huella SHA256
+  (`remote.hostkey`, obligatoria para sftp; `KnownHostsCommand` con
+  `/usr/libexec/routex/remote-knownhost`). Todo sin shell (`execv`), contraseña de sftp por
+  `SSHPASS`. Usuario de hasta 63 caracteres `[A-Za-z0-9._-]` sin `-` delante (consola, web y
+  configuración).
+
+**Compilado**: build del 2026-11-20 15:06 (`20261120140601`, con `externalsrc` sobre el clon de
+luna en `e751e5f`), sin avisos en `do_compile`. La imagen lleva `openssh-ssh`, `-sftp`, `-scp` y
+`-sftp-server` 9.6p1, sin `sshd` ni `ssh-keygen`; CVE de openssh en `project_cra_sbom.md`.
+
+**En placa**: el 2026-11-20 se probó al menos la instalación desde la web (de ahí el arreglo del
+`PATH`); **no hay resultados apuntados** ni consta la prueba tras `e751e5f`. Pendiente de
+confirmar con el usuario qué se probó.
+
+**Revisión del 2026-11-26** (sin fallos graves; detalles):
+- El certificado de correcciones se reconoce por `corrections` en **cualquier parte del Subject**
+  (`strcasestr`; `mkfix.sh` igual con `grep -qi`): mejor exigirlo en el CN.
+- `ftpget`/`ftpput` siguen con la contraseña en la línea de órdenes (se ve en `ps`); FTP va en
+  claro de todos modos.
+- La web instala dentro del CGI: minutos sin respuesta y la salida al final. Comprobar en placa
+  que lighttpd no corta y que el navegador recibe el resultado.
+- Sin anti-rollback: cualquier release firmada, también más vieja, se instala (fase 5).
+- Los equipos con firmware anterior a RAUC no pueden pasar a una release con `upgradefw`: la
+  primera vez, por la SD.
+
+**Prueba en placa propuesta**:
+1. Release por web, por consola (`upgrade remote`, sftp con `hostkey` correcta, incorrecta y
+   vacía) y por SNMP; historial `install` → `boot` → `complete` a los 10 min.
+2. Vuelta atrás (ranura nueva rota o `BOOT_x_LEFT` a 0): `rollback` en el historial.
+3. Corrección por zmodem y por web: se aplica una vez; segunda vez "already applied"; fuera de
+   rango, otra serie, firmada con el certificado de release y release firmada con el de
+   correcciones: rechazadas. Release por zmodem: rechazada (`-x`).
+4. `remote` con contraseña y usuario con caracteres raros (rechazado), ftp y tftp.
