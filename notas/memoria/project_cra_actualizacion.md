@@ -1242,9 +1242,15 @@ luna en `e751e5f`), sin avisos en `do_compile`. La imagen lleva `openssh-ssh`, `
     `remote_download_do` reintenta 2 veces aunque el fallo sea de la clave de host (inútil).
   - Huella vacía: `remote server host key fingerprint not configured (remote hostkey)` y
     `ERROR`. **OK.**
-  - Falta: contraseña con `'`, `"`, `;` y `$`, `export` con nombre
-    con espacios y comillas, usuario `a;b`/`-x` rechazado (consola y web), usuario de más de
-    15 caracteres, la web exigiendo la huella con sftp, y FTP/TFTP si hay servidor.
+  - Contraseña `a'b"c;d$e` (la del servidor): baja el bundle. **OK.**
+  - Consola: `username -x`, `username a;b` y `username "a;b"` rechazados ("Incorrect
+    parameter(s)"). **OK.**
+  - Web System > Remote con sftp y sin huella: "Settings not saved" y "Remote Host key
+    fingerprint: mandatory for sftp". **OK.**
+  - `save running remote` con nombre con espacios (`/fase3/pruena con espacios.nox`): `put`
+    entre comillas y fichero subido con ese nombre. **OK.**
+  - Sin probar (menores): contraseña equivocada con esos caracteres, usuario raro en la web,
+    nombre con comillas, usuario de más de 15 caracteres y FTP/TFTP.
 - Pasos 3 a 6 (rechazos, correcciones, SNMP, vuelta atrás) sin hacer.
 
 **Revisión del 2026-11-26** (sin fallos graves; detalles):
