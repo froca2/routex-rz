@@ -1225,6 +1225,26 @@ luna en `e751e5f`), sin avisos en `do_compile`. La imagen lleva `openssh-ssh`, `
   (adaptador puente a la red de la placa), usuario `rtxsftp` enjaulado en `/srv/sftp-routex` con
   `internal-sftp` (`/etc/ssh/sshd_config.d/91-rtxsftp.conf`), bundle en `/fase3/`; la huella será
   la de la VM, no la de luna. FileZilla Server descartado para SFTP (solo FTP/FTPS).
+  **Red (2026-11-27)**: con el adaptador en puente, el W5 contestaba a la VM pero las tramas
+  unicast hacia la MAC de la VM no llegaban a la Intel I219-LM del PC (la difusión sí; capturas
+  en el PC y `tcpdump -eni lan3` en el W5): la tarjeta no entra en promiscuo
+  (`PromiscuousMode: False`, controlador 12.19.2.56). No es cosa del W5. Solución: VM
+  `boxserver` en **NAT** con `192.168.3.33:2222 → 22` (regla `sftp`; ya tenía `ntp-server` y
+  `ssh` 22223) y DHCP en la Ubuntu. Huella ED25519 de la VM
+  `SHA256:ngGLMWmXGVjjxp0nsAKgxgadWEN+Q3bsYsUB/ZpPiRM`. En `remote`: `address 192.168.3.33`,
+  `port 2222`, `username rtxsftp`, `filename /fase3/routex-bundle-dev-routex-w5.raucb`.
+- **Paso 2, resultados (2026-11-27)**:
+  - `upgrade remote` con huella correcta y **contraseña** (`Accepted password` en `auth.log`
+    de la VM, aunque `info` enseñe `Key ****`: sin fichero `remote_privkey`): descarga,
+    `rauc install` B → A, reinicio; historial `install OK origin=console user=froca slot=A` y
+    `boot OK`, con `(time not synced)`. **OK.**
+  - Huella cambiada en un carácter: `Host key verification failed` y `ERROR`. **OK.** Detalle:
+    `remote_download_do` reintenta 2 veces aunque el fallo sea de la clave de host (inútil).
+  - Huella vacía: `remote server host key fingerprint not configured (remote hostkey)` y
+    `ERROR`. **OK.**
+  - Falta: `complete OK` a los 10 min, contraseña con `'`, `"`, `;` y `$`, `export` con nombre
+    con espacios y comillas, usuario `a;b`/`-x` rechazado (consola y web), usuario de más de
+    15 caracteres, la web exigiendo la huella con sftp, y FTP/TFTP si hay servidor.
 - Pasos 3 a 6 (rechazos, correcciones, SNMP, vuelta atrás) sin hacer.
 
 **Revisión del 2026-11-26** (sin fallos graves; detalles):
