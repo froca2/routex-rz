@@ -1237,12 +1237,12 @@ luna en `e751e5f`), sin avisos en `do_compile`. La imagen lleva `openssh-ssh`, `
   - `upgrade remote` con huella correcta y **contraseña** (`Accepted password` en `auth.log`
     de la VM, aunque `info` enseñe `Key ****`: sin fichero `remote_privkey`): descarga,
     `rauc install` B → A, reinicio; historial `install OK origin=console user=froca slot=A` y
-    `boot OK`, con `(time not synced)`. **OK.**
+    `boot OK` y, a los 10 min, `complete OK`, con `(time not synced)`. **OK.**
   - Huella cambiada en un carácter: `Host key verification failed` y `ERROR`. **OK.** Detalle:
     `remote_download_do` reintenta 2 veces aunque el fallo sea de la clave de host (inútil).
   - Huella vacía: `remote server host key fingerprint not configured (remote hostkey)` y
     `ERROR`. **OK.**
-  - Falta: `complete OK` a los 10 min, contraseña con `'`, `"`, `;` y `$`, `export` con nombre
+  - Falta: contraseña con `'`, `"`, `;` y `$`, `export` con nombre
     con espacios y comillas, usuario `a;b`/`-x` rechazado (consola y web), usuario de más de
     15 caracteres, la web exigiendo la huella con sftp, y FTP/TFTP si hay servidor.
 - Pasos 3 a 6 (rechazos, correcciones, SNMP, vuelta atrás) sin hacer.
