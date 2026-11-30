@@ -1320,6 +1320,7 @@ luna en `e751e5f`), sin avisos en `do_compile`. La imagen lleva `openssh-ssh`, `
   cuando el origen sea una URL y dejarla para ficheros locales. Precio aceptado: un bloque malo o un
   corte de red a mitad deja la ranura inactiva `bad` (la que está en marcha no se toca; la siguiente
   instalación buena la recupera). Nada que cambiar antes de las PR.
+- **PR abiertas (2026-11-30)**: apps #39 contra `main`, meta-noxium #13 contra `routex-apps`.
 - **Prueba en placa de la fase 3 completa.** Sin probar: nombre de fichero con comillas en
   `remote`, FTP y TFTP.
 
