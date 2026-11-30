@@ -1311,6 +1311,14 @@ luna en `e751e5f`), sin avisos en `do_compile`. La imagen lleva `openssh-ssh`, `
     a A (`rauc.slot=A`, `BOOT_B_LEFT=0`, `BOOT_A_LEFT=2` hasta que `zinit` marca A). `rauc status`:
     B `bad`, A `good`. Historial: `rollback FAILED origin=boot ... release 0.1.0 in slot B did not
     become good; running slot A with release 0.1.0`.
+- **Lectura previa y adaptive update (decidido 2026-11-30)**: hoy no influye, porque todos los
+  orígenes dejan el `.raucb` entero en `/data/upgrade/in` antes de instalar y la lectura previa
+  (`bundle_read_all`) es local (unos 18 s de eMMC); el adaptive (`block-hash-index`, §6) ahorra
+  descarga, no escritura. **Con streaming** (`rauc install https://...`, NBD, peticiones por
+  rangos) la lectura previa bajaría el bundle entero y anularía el adaptive: entonces, saltarla
+  cuando el origen sea una URL y dejarla para ficheros locales. Precio aceptado: un bloque malo o un
+  corte de red a mitad deja la ranura inactiva `bad` (la que está en marcha no se toca; la siguiente
+  instalación buena la recupera). Nada que cambiar antes de las PR.
 - **Prueba en placa de la fase 3 completa.** Sin probar: nombre de fichero con comillas en
   `remote`, FTP y TFTP.
 
