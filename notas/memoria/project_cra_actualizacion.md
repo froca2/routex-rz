@@ -1406,6 +1406,37 @@ otro firmante, serial menor, caducado con hora), aviso en consola/web, objetos y
 de `rauc status --detailed` (no comprobado que salga así). Ayuda de la web (`help/system-upgrade.md`)
 sin hacer.
 
+**Prueba en placa (2026-11-30, a medias)**. Plan e índices en las notas compartidas
+(`side-session-notes/local_7032bf6a-…/fase4-prueba-en-placa.md`); índices y bundle en luna
+`/home/noxium/rauc-pruebas/fase4` y en FOX-PC-05 `Downloads\w5-appsase4`, subidos a la VM SFTP en
+`/fase4/`. Bundle de prueba `20261130153153`: meta-noxium rama `upgrade-check` (`782fa5a`, solo en
+luna; apunta a la rama `prueba-fase4` de apps = `upgrade-check` + `ntp-sin-wan`, `1d2c0cc`; **antes de
+la PR, `branch=main` y el SRCREV del merge**). Resultados:
+- OK: comprobación automática de `zcrond` tras arrancar (falló sin historial, índice por defecto
+  ausente); `upgrade check` con el índice 1 ("update available: 0.1.1 (security)", historial `check`
+  con CVE, sin "time not synced"); `upgrade status` con la versión y estado de la otra ranura
+  (`RAUC_SLOT_STATUS_BUNDLE_VERSION` sí sale); aviso al entrar en la consola y en la web.
+- OK, rechazos: firmado con el certificado de release, alterado, serial menor ("update check failing
+  (3 attempts)" en el historial, una vez), caducado (con NTP); lo disponible no se pierde.
+- OK: índice 6, `upgrade install` → "downloaded bundle does not match the index" sin llegar a rauc;
+  índice 7, `upgrade install` → lectura entera, instalación en A, reinicio, "Other slot B, release
+  0.1.0, good". El aviso sigue (0.1.3 anunciada, corre 0.1.0): correcto.
+- Visto de paso: `remote` reintenta también con "File not found" (detalle del §17); con `exec` sin
+  guardar, al reiniciar vuelve el índice guardado (normal en la consola).
+- **Falta (tanda 4 y 5)**: `snmpwalk .1.3.6.1.4.1.27937.50.10`; web (valores de los campos, Save
+  settings + Apply, Check now con el índice 8 → "up to date" y sin aviso); `snmpset ...50.30.3.0 i 2`;
+  índice 9 con `auto_install security` y ventana ahora (instalación sola por zcrond) y el trap
+  `routexTrapFirmwareAvailable` en el MIB browser del usuario.
+
+**NTP sin WAN** (visto en la prueba): `zcrond` solo hacía NTP con alguna WAN con IP válida (`sfp0`
+tenía IP pero sin enlace) y sin autenticación el fallo no dejaba rastro. Rama `ntp-sin-wan` de apps
+(`763b03b`, desde `main`, PR por abrir): NTP siempre que haya servidores (busybox `ntpd -q` se rinde a
+los 10 s) y "NTP sync failed" una vez; probado en placa ("NTP sync" con solo `lan3`). Servidor NTP de
+pruebas: W32Time del PC (192.168.3.33) con `NtpServer\Enabled=1`, `AnnounceFlags=5`,
+`LocalClockDispersion=0` (con 10 s busybox lo descarta) y regla de cortafuegos "NTP Routex W5
+(pruebas)"; **deshacer al acabar**. La regla NAT `ntp-server` de `boxserver` no funciona nunca (W32Time
+tiene el 123 en exclusiva).
+
 **Encaje con la fase 5**: tercera clave en el token (índice, además de release y correcciones);
 `openssl cms` firma con PKCS#11 como `rauc bundle`; pasar las correcciones al EKU propio en vez de
 `corrections` en el Subject.
