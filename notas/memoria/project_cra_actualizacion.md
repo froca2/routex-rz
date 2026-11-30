@@ -277,7 +277,7 @@ SD). No hace falta un `.nox` de transición. El i.MX287 queda fuera ([[project-c
    máquina sin red; quién firma.
 5. **Cifrado** del paquete: sin cifrar (recomendado) o `crypt` con certificado por equipo.
 6. **Instalación automática por defecto** o solo aviso por defecto (con justificación en el
-   análisis de riesgos); ventana de mantenimiento.
+   análisis de riesgos); ventana de mantenimiento. **Decidido (usuario, 2026-11-30): solo aviso (`auto_install off`)**, §18.
 7. **TF-A/u-boot** fuera de las actualizaciones de campo, o con procedimiento aparte.
 8. **rootfs** rw en esta fase y ro después, o ro desde ya.
 9. **Criterio de "sano"** para `mark-good`.
@@ -1343,3 +1343,69 @@ luna en `e751e5f`), sin avisos en `do_compile`. La imagen lleva `openssh-ssh`, `
    rango, otra serie, firmada con el certificado de release y release firmada con el de
    correcciones: rechazadas. Release por zmodem: rechazada (`-x`).
 4. `remote` con contraseña y usuario con caracteres raros (rechazado), ftp y tftp.
+
+## 18. Fase 4: comprobación automática y aviso (2026-11-30, rama `upgrade-check`)
+
+Anexo I parte I c; R.85 (versiones y estado por SNMP), R.159 (comprobaciones en el historial).
+Propuesta en las notas compartidas (`side-session-notes/local_7032bf6a-…/fase4-propuesta.md`).
+
+**Decisiones (usuario, 2026-11-30)**: `auto_install` **off por defecto** (solo aviso; decisión 6
+del §5). Justificación para el análisis de riesgos (hilo 8): router industrial de
+infraestructura crítica gestionado por NMS; un reinicio corta el servicio y el cliente aplica
+control de cambios; se avisa por web, consola, trap y objetos SNMP, y `security`/`all` siguen
+disponibles. Tomadas por defecto al implementar (a confirmar): servidor = el de `remote`
+(sin servidor propio) y la hora del navegador (`webSYNCed`) **no** cuenta para `expires`.
+
+**Índice firmado**: texto clave=valor (`[index]`: `format=1`, `compatible`, `serial`, `issued`,
+`expires`; `[release]`: `version`, `file` relativo a la ruta del índice, `size`, `sha256`,
+`security`, `cves`, `min-version`), firmado en CMS con el contenido dentro
+(`openssl cms -sign -nodetach -binary -outform DER`). Certificado hijo de la misma CA de RAUC con
+**extendedKeyUsage propio `1.3.6.1.4.1.27937.50.100.1`** (sin `codeSigning`): `upgradefw` lo exige
+al índice, y RAUC (`check-purpose=codesign`) rechaza bundles firmados con él ("unsuitable
+certificate purpose", comprobado con rauc-native). Sin RTC, `serial` creciente guardado en
+`/data/upgrade/check` (no se acepta uno menor); `expires` solo con hora fiable. `min-version` solo
+avisa (marca la actualización como de seguridad); el suelo de anti-rollback (fase 5) lo subirá un
+bundle firmado, nunca el índice. Herramienta: `fotas/index/mkindex.sh` (`-n` serial, `-e` días,
+defecto 45: se vuelve a firmar en la revisión mensual de CVE). Certificado de desarrollo en luna
+`/home/noxium/rauc-claves-dev/dev-index-1.*` (ECDSA P-256, 10 años; `ext-index.cnf`, LEEME).
+
+**Apps, rama `upgrade-check`** (`26b272c`, sale de `main` `ea91ac4`, compilada sin avisos con el
+SDK en la VM; **sin probar en placa**, PR por abrir:
+https://github.com/froca2/routex-rz-apps/pull/new/upgrade-check):
+- `upgradefw check | install-available | auto | status` (`upgradefw/source/check.c`: verificación
+  CMS con libcrypto, parser, sha256 y estado). Estado en `/data/upgrade/check` (root) y copia
+  pública `/run/upgradefw/check` (0644, con versiones de las ranuras y última línea del historial)
+  que leen zcrond, consola, web y SNMP (`file_kv_get` nuevo en zlib). `upgradefw boot` y `marked`
+  la rehacen y olvidan lo disponible que ya no es más nuevo. Historial: `check` una vez por versión
+  ("release X available (security) CVE…"), al tercer fallo seguido y al recuperarse.
+  `install-available` comprueba tamaño y `sha256` del bundle frente al índice antes de `rauc info`.
+- `zcrond` (`sched_task_upgrade.c`): primera comprobación 5-60 min tras arrancar (el reinicio
+  diario por defecto no la deja sin hacer), luego cada 24 h ± 30 min; 1 h tras un fallo y 6 h tras
+  tres; en segundo plano (`proc_delayed_work`). Con `auto_install` ≠ off lanza `upgradefw auto`
+  cada 10 min (ventana local, hora fiable, `defer` en comprobaciones, salvo las de seguridad).
+- UCI: sección `check` del package `remote`: `auto_check` (on), `index` (`routex-w5.index.p7`),
+  `auto_install` (off/security/all, off), `window` (02:00-05:00), `defer` (0-30, 0). Sin cambiar
+  los XML (tolerancia del §14).
+- Consola: aviso al entrar; `upgrade check|status|install` y las opciones con `upgrade <opción>`.
+- Web: aviso en todas las páginas (`header()` de `webif.sh`) y bloque "Automatic Update Check" en
+  System > Upgrade (estado, opciones, "Check now", "Install update").
+- SNMP: `routexFirmware` `{ routex 10 }` (1 versión, 2 ranura, 3-4 versión y estado de la otra,
+  5-6 disponible y seguridad, 7-8 última comprobación y resultado, 9 última línea del historial);
+  `routexCmdFota` 2 = comprobar, 3 = instalar la disponible; trap `routexTrapFirmwareAvailable`
+  `{ routexTrap 4 }` (opción `firmware` de la sección `trap` de snmp, activa salvo `off`). MIB
+  actualizado (sin validar con smilint: no hay herramientas MIB en luna ni en la VM).
+
+**Probado fuera de placa**: verificación del índice en luna (x86) con un arnés: bueno OK; firmado
+con el certificado de release ("not signed with an index certificate"), de otra CA y alterado
+("bad signature"), `file=../…` y no-CMS: rechazados; índice sin `[release]` válido.
+
+**Falta**: PR de apps; meta-noxium (solo `SRCREV` en `routex-apps` tras fusionar; DEPENDS ya tiene
+net-snmp); prueba en placa: índice en la VM SFTP (`boxserver`), `upgrade check` (bueno, alterado,
+otro firmante, serial menor, caducado con hora), aviso en consola/web, objetos y trap SNMP,
+`install-available` (y con `sha256` cambiado), `auto` con ventana, y `RAUC_SLOT_STATUS_BUNDLE_VERSION`
+de `rauc status --detailed` (no comprobado que salga así). Ayuda de la web (`help/system-upgrade.md`)
+sin hacer.
+
+**Encaje con la fase 5**: tercera clave en el token (índice, además de release y correcciones);
+`openssl cms` firma con PKCS#11 como `rauc bundle`; pasar las correcciones al EKU propio en vez de
+`corrections` en el Subject.
