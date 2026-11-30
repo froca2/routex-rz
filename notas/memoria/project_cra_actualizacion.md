@@ -1259,8 +1259,9 @@ luna en `e751e5f`), sin avisos en `do_compile`. La imagen lleva `openssh-ssh`, `
   - `otra-firma.raucb`, `sin-firma.raucb` y `viejo.nox` (por remote): "invalid bundle: bad
     signature, format or compatible". **OK.**
   - `.nox` por la web: el mismo mensaje, no "Legacy .nox packages are not supported": la subida
-    de haserl llega con nombre temporal sin extensión. Detalle: la web podría mirar el nombre
-    original (`FORM_kimo_name`).
+    de haserl llega con nombre temporal sin extensión. La web podría mirar el nombre original
+    (`FORM_kimo_name`), pero **se deja así** (decidido 2026-11-30): el mensaje genérico es correcto
+    y el rechazo funciona.
   - **`alterado.raucb`** (fase 2, release 1.0 con la carga útil modificada): la firma y el
     manifiesto pasan (el bundle es `format=verity`: la firma cubre el hash raíz, no los datos), RAUC
     marca la otra ranura (A) como `bad` y empieza a escribirla; dm-verity da `Input/output error`
