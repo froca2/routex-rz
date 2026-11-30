@@ -1267,9 +1267,13 @@ luna en `e751e5f`), sin avisos en `do_compile`. La imagen lleva `openssh-ssh`, `
     al leer la parte alterada (62 %) y la instalación falla. Lo alterado **no se instala** y la
     ranura arrancada no se toca, pero la otra queda a medio escribir y `bad`: **sin ranura de vuelta
     atrás** hasta la siguiente instalación buena. Es como funciona RAUC con verity (se comprueba al
-    leer). Sin decidir: aceptarlo (y reinstalar) o que `upgradefw` lea el bundle entero antes de
-    instalar (`rauc mount` y leer la imagen a `/dev/null`; unos 20 s más). En el historial sale
-    como `install FAILED`, no como `rejected bundle`.
+    leer). **Decidido (usuario, 2026-11-30): leerlo entero antes de
+    instalar.** Apps `739ec65` (rama `upgradefw-rauc`): tras `rauc info`, `bundle_read_all` monta
+    el bundle con `rauc mount` (salida "Mounted bundle at <mp>. Use 'umount <mp>'..."), lee todos
+    los ficheros con `nftw` a través de dm-verity y lo desmonta (`umount2`); si algo falla,
+    "invalid bundle: corrupted contents" e historial `rejected bundle`, sin tocar ranuras.
+    Compilado sin avisos con bitbake; falta probarlo en placa con `alterado.raucb` y un bundle
+    bueno (cuánto tarda la lectura).
 - Pasos 3 a 6 (rechazos, correcciones, SNMP, vuelta atrás) sin hacer.
 
 **Revisión del 2026-11-26** (sin fallos graves; detalles):
