@@ -1272,8 +1272,10 @@ luna en `e751e5f`), sin avisos en `do_compile`. La imagen lleva `openssh-ssh`, `
     el bundle con `rauc mount` (salida "Mounted bundle at <mp>. Use 'umount <mp>'..."), lee todos
     los ficheros con `nftw` a través de dm-verity y lo desmonta (`umount2`); si algo falla,
     "invalid bundle: corrupted contents" e historial `rejected bundle`, sin tocar ranuras.
-    Compilado sin avisos con bitbake; falta probarlo en placa con `alterado.raucb` y un bundle
-    bueno (cuánto tarda la lectura).
+    Compilado sin avisos con bitbake (bundle dev `20261130094613`). **Probado en placa
+    (2026-11-30, desde B)**: `alterado.raucb` → "checking the whole bundle..." y "invalid bundle:
+    corrupted contents", `ERROR`, sin empezar `rauc install`; el bundle bueno pasa la comprobación
+    en **18 s** e instala en A. **OK.**
 - Pasos 3 a 6 (rechazos, correcciones, SNMP, vuelta atrás) sin hacer.
 
 **Revisión del 2026-11-26** (sin fallos graves; detalles):
