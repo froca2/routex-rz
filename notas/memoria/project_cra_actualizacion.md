@@ -1249,8 +1249,27 @@ luna en `e751e5f`), sin avisos en `do_compile`. La imagen lleva `openssh-ssh`, `
     fingerprint: mandatory for sftp". **OK.**
   - `save running remote` con nombre con espacios (`/fase3/pruena con espacios.nox`): `put`
     entre comillas y fichero subido con ese nombre. **OK.**
-  - Sin probar (menores): contraseña equivocada con esos caracteres, usuario raro en la web,
-    nombre con comillas, usuario de más de 15 caracteres y FTP/TFTP.
+  - Contraseña equivocada con esos caracteres: "Permission denied" (3 intentos) y `ERROR`, nada
+    en `/tmp`. Usuario raro en la web: "Remote User: only letters, digits...". Usuario de más de
+    15 caracteres: se admite. **OK** (2026-11-30).
+  - Sin probar (menores): nombre de fichero con comillas y FTP/TFTP.
+- **Paso 3, rechazos (2026-11-30)**, con `upgrade remote /fase3/<bundle>` desde la VM:
+  - `release-firma-corr.raucb`: "release bundle signed with a corrections certificate". **OK.**
+  - `fix-firma-release.raucb`: "correction bundle not signed with a corrections certificate". **OK.**
+  - `otra-firma.raucb`, `sin-firma.raucb` y `viejo.nox` (por remote): "invalid bundle: bad
+    signature, format or compatible". **OK.**
+  - `.nox` por la web: el mismo mensaje, no "Legacy .nox packages are not supported": la subida
+    de haserl llega con nombre temporal sin extensión. Detalle: la web podría mirar el nombre
+    original (`FORM_kimo_name`).
+  - **`alterado.raucb`** (fase 2, release 1.0 con la carga útil modificada): la firma y el
+    manifiesto pasan (el bundle es `format=verity`: la firma cubre el hash raíz, no los datos), RAUC
+    marca la otra ranura (A) como `bad` y empieza a escribirla; dm-verity da `Input/output error`
+    al leer la parte alterada (62 %) y la instalación falla. Lo alterado **no se instala** y la
+    ranura arrancada no se toca, pero la otra queda a medio escribir y `bad`: **sin ranura de vuelta
+    atrás** hasta la siguiente instalación buena. Es como funciona RAUC con verity (se comprueba al
+    leer). Sin decidir: aceptarlo (y reinstalar) o que `upgradefw` lea el bundle entero antes de
+    instalar (`rauc mount` y leer la imagen a `/dev/null`; unos 20 s más). En el historial sale
+    como `install FAILED`, no como `rejected bundle`.
 - Pasos 3 a 6 (rechazos, correcciones, SNMP, vuelta atrás) sin hacer.
 
 **Revisión del 2026-11-26** (sin fallos graves; detalles):
