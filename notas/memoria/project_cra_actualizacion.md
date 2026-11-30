@@ -1408,7 +1408,7 @@ sin hacer.
 
 **Prueba en placa (2026-11-30, a medias)**. Plan e índices en las notas compartidas
 (`side-session-notes/local_7032bf6a-…/fase4-prueba-en-placa.md`); índices y bundle en luna
-`/home/noxium/rauc-pruebas/fase4` y en FOX-PC-05 `Downloads\w5-appsase4`, subidos a la VM SFTP en
+`/home/noxium/rauc-pruebas/fase4` y en FOX-PC-05 `Downloads\w5-apps\fase4`, subidos a la VM SFTP en
 `/fase4/`. Bundle de prueba `20261130153153`: meta-noxium rama `upgrade-check` (`782fa5a`, solo en
 luna; apunta a la rama `prueba-fase4` de apps = `upgrade-check` + `ntp-sin-wan`, `1d2c0cc`; **antes de
 la PR, `branch=main` y el SRCREV del merge**). Resultados:
