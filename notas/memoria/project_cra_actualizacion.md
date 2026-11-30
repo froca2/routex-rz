@@ -1320,7 +1320,7 @@ luna en `e751e5f`), sin avisos en `do_compile`. La imagen lleva `openssh-ssh`, `
   cuando el origen sea una URL y dejarla para ficheros locales. Precio aceptado: un bloque malo o un
   corte de red a mitad deja la ranura inactiva `bad` (la que está en marcha no se toca; la siguiente
   instalación buena la recupera). Nada que cambiar antes de las PR.
-- **PR abiertas (2026-11-30)**: apps #39 contra `main`, meta-noxium #13 contra `routex-apps`. Apps #39 fusionada (`ea91ac4`, árbol idéntico a `f26e144`); `SRCREV` subido en la rama de la #13 (`f915d75`). meta-noxium #13 fusionada en `routex-apps` (`7799324`): **fase 3 cerrada**.
+- **PR abiertas (2026-11-30)**: apps #39 contra `main`, meta-noxium #13 contra `routex-apps`. Apps #39 fusionada (`ea91ac4`, árbol idéntico a `f26e144`); `SRCREV` subido en la rama de la #13 (`f915d75`). meta-noxium #13 fusionada en `routex-apps` (`7799324`): **fase 3 cerrada**. `local.conf` de luna con `externalsrc` comentado (2026-11-30, copia en `/home/noxium/local.conf.antes-externalsrc`): `routex-apps` sale del `SRCREV` (`ea91ac4`), compilado OK. Para probar una rama de las apps sin fusionar, descomentar las dos líneas.
 - **Prueba en placa de la fase 3 completa.** Sin probar: nombre de fichero con comillas en
   `remote`, FTP y TFTP.
 
