@@ -1286,18 +1286,20 @@ luna en `e751e5f`), sin avisos en `do_compile`. La imagen lleva `openssh-ssh`, `
   - Ranuras sin tocar (`rauc status` igual; `BOOT_A_LEFT=2` solo por el reinicio de `fix-reboot`,
     vuelve a 3 al marcar buena).
   - `upgradefw -oconsole -x` con una release (lo que usa zmodem) → `only correction bundles can be
-    loaded here`. **OK.** Detalle: lo dice después de leer el bundle entero (18 s); mejor mirar
-    `-x` antes de `bundle_read_all`.
+    loaded here`. **OK.** Lo decía después de leer el bundle entero (18 s): ahora `-x` se mira antes
+    de `bundle_read_all` (apps `f26e144`).
   - **zmodem fallaba**: con Tera Term el fichero se enviaba sin errores, pero `upgradefw` no se
     lanzaba y la consola no decía nada (nada en el historial). Causa: `upgrade zmodem` no llamaba a
     `zmod_zmodem_tmp_dir_prepare` (los demás módulos con zmodem sí), así que `rz` dejaba el fichero
     en el directorio actual y el callback no lo encontraba en `/tmp/zmodem`. Arreglado en apps
-    `2711bdb` (rama `upgradefw-rauc`), compilado; falta probarlo en placa. Detalle aparte: `zmodem_do`
+    `2711bdb` (rama `upgradefw-rauc`). Bundle dev con `2711bdb` y `f26e144`:
+    `20261130105351`; falta probarlo en placa. Detalle aparte: `zmodem_do`
     (`z_mod.c`) falla en silencio en todos los módulos. Bundle nuevo
     `fix-zmodem.raucb` (id `prueba-zmodem-1`, hecho con `mkfix.sh`) en luna `fase3/` y en
     FOX-PC-05 `Downloads\w5-apps`.
-  - Detalles: en los rechazos de correcciones la consola solo dice `ERROR` (el motivo va al
-    historial y a syslog con `LOG_SYS`); el historial sigue con "(time not synced)" aunque la hora
+  - En los rechazos de correcciones la consola solo decía `ERROR` (el motivo iba al historial y a
+    syslog con `LOG_SYS`): ahora también sale en la salida (apps `f26e144`: "correction <id> already
+    applied", "... not for firmware ...", "... not for this serial number"). Detalle: el historial sigue con "(time not synced)" aunque la hora
     del equipo es buena: `time_reliable` solo cuenta `ntpSYNCed`/`netSYNCed`, no `webSYNCed` (hora
     del navegador), que es probablemente de donde la sacó.
 - Pasos 3 a 6 (rechazos, correcciones, SNMP, vuelta atrás) sin hacer.
