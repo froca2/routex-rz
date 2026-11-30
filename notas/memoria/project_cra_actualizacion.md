@@ -1293,16 +1293,17 @@ luna en `e751e5f`), sin avisos en `do_compile`. La imagen lleva `openssh-ssh`, `
     `zmod_zmodem_tmp_dir_prepare` (los demás módulos con zmodem sí), así que `rz` dejaba el fichero
     en el directorio actual y el callback no lo encontraba en `/tmp/zmodem`. Arreglado en apps
     `2711bdb` (rama `upgradefw-rauc`). Bundle dev con `2711bdb` y `f26e144`:
-    `20261130105351`; falta probarlo en placa. Detalle aparte: `zmodem_do`
+    `20261130105351`, **probado en placa el 2026-11-30: `fix-zmodem.raucb` desde Tera Term → `OK`,
+    `fix OK id=prueba-zmodem-1`.** Detalle aparte: `zmodem_do`
     (`z_mod.c`) falla en silencio en todos los módulos. Bundle nuevo
     `fix-zmodem.raucb` (id `prueba-zmodem-1`, hecho con `mkfix.sh`) en luna `fase3/` y en
     FOX-PC-05 `Downloads\w5-apps`.
   - En los rechazos de correcciones la consola solo decía `ERROR` (el motivo iba al historial y a
     syslog con `LOG_SYS`): ahora también sale en la salida (apps `f26e144`: "correction <id> already
-    applied", "... not for firmware ...", "... not for this serial number"). Detalle: el historial sigue con "(time not synced)" aunque la hora
+    applied", "... not for firmware ...", "... not for this serial number"); probado en placa el 2026-11-30. Detalle: el historial sigue con "(time not synced)" aunque la hora
     del equipo es buena: `time_reliable` solo cuenta `ntpSYNCed`/`netSYNCed`, no `webSYNCed` (hora
     del navegador), que es probablemente de donde la sacó.
-- Pasos 3 a 6 (rechazos, correcciones, SNMP, vuelta atrás) sin hacer.
+- Pasos 3 y 4 OK. Pasos 5 (SNMP) y 6 (vuelta atrás) sin hacer.
 
 **Revisión del 2026-11-26** (sin fallos graves; detalles):
 - El certificado de correcciones se reconoce por `corrections` en **cualquier parte del Subject**
