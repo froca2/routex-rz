@@ -1276,6 +1276,25 @@ luna en `e751e5f`), sin avisos en `do_compile`. La imagen lleva `openssh-ssh`, `
     (2026-11-30, desde B)**: `alterado.raucb` → "checking the whole bundle..." y "invalid bundle:
     corrupted contents", `ERROR`, sin empezar `rauc install`; el bundle bueno pasa la comprobación
     en **18 s** e instala en A. **OK.**
+- **Paso 4, correcciones (2026-11-30)**, por `upgrade remote` desde la VM (bundles de luna
+  `fase3/fix-*.raucb`, firmados por "Routex W5 corrections DESARROLLO 1"):
+  - `fix-ok` → ejecuta `fix.sh` (handler de RAUC), `OK`, `fix OK id=prueba-ok-1`, marca y log
+    `fix-prueba-ok-1.log`; otra vez → `already applied`. **OK.**
+  - `fix-serie-no` → `serial number not in the list`; `fix-rango-no` (`fw-max=0.0.9`) → `firmware
+    0.1.0 out of range [-, 0.0.9]`; `fix-falla` (exit 3) → `fix FAILED` con el log y, otra vez,
+    `already applied`; `fix-reboot` → `OK` y reinicio. `fixes.done` = ok, falla y reboot. **OK.**
+  - Ranuras sin tocar (`rauc status` igual; `BOOT_A_LEFT=2` solo por el reinicio de `fix-reboot`,
+    vuelve a 3 al marcar buena).
+  - `upgradefw -oconsole -x` con una release (lo que usa zmodem) → `only correction bundles can be
+    loaded here`. **OK.** Detalle: lo dice después de leer el bundle entero (18 s); mejor mirar
+    `-x` antes de `bundle_read_all`.
+  - **zmodem sin probar**: la consola iba por `ssh` de PowerShell, no por Tera Term. Bundle nuevo
+    `fix-zmodem.raucb` (id `prueba-zmodem-1`, hecho con `mkfix.sh`) en luna `fase3/` y en
+    FOX-PC-05 `Downloads\w5-apps`.
+  - Detalles: en los rechazos de correcciones la consola solo dice `ERROR` (el motivo va al
+    historial y a syslog con `LOG_SYS`); el historial sigue con "(time not synced)" aunque la hora
+    del equipo es buena: `time_reliable` solo cuenta `ntpSYNCed`/`netSYNCed`, no `webSYNCed` (hora
+    del navegador), que es probablemente de donde la sacó.
 - Pasos 3 a 6 (rechazos, correcciones, SNMP, vuelta atrás) sin hacer.
 
 **Revisión del 2026-11-26** (sin fallos graves; detalles):
