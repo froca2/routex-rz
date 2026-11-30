@@ -1288,7 +1288,12 @@ luna en `e751e5f`), sin avisos en `do_compile`. La imagen lleva `openssh-ssh`, `
   - `upgradefw -oconsole -x` con una release (lo que usa zmodem) → `only correction bundles can be
     loaded here`. **OK.** Detalle: lo dice después de leer el bundle entero (18 s); mejor mirar
     `-x` antes de `bundle_read_all`.
-  - **zmodem sin probar**: la consola iba por `ssh` de PowerShell, no por Tera Term. Bundle nuevo
+  - **zmodem fallaba**: con Tera Term el fichero se enviaba sin errores, pero `upgradefw` no se
+    lanzaba y la consola no decía nada (nada en el historial). Causa: `upgrade zmodem` no llamaba a
+    `zmod_zmodem_tmp_dir_prepare` (los demás módulos con zmodem sí), así que `rz` dejaba el fichero
+    en el directorio actual y el callback no lo encontraba en `/tmp/zmodem`. Arreglado en apps
+    `2711bdb` (rama `upgradefw-rauc`), compilado; falta probarlo en placa. Detalle aparte: `zmodem_do`
+    (`z_mod.c`) falla en silencio en todos los módulos. Bundle nuevo
     `fix-zmodem.raucb` (id `prueba-zmodem-1`, hecho con `mkfix.sh`) en luna `fase3/` y en
     FOX-PC-05 `Downloads\w5-apps`.
   - Detalles: en los rechazos de correcciones la consola solo dice `ERROR` (el motivo va al
