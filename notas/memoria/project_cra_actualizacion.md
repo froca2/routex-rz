@@ -1303,7 +1303,16 @@ luna en `e751e5f`), sin avisos en `do_compile`. La imagen lleva `openssh-ssh`, `
     applied", "... not for firmware ...", "... not for this serial number"); probado en placa el 2026-11-30. Detalle: el historial sigue con "(time not synced)" aunque la hora
     del equipo es buena: `time_reliable` solo cuenta `ntpSYNCed`/`netSYNCed`, no `webSYNCed` (hora
     del navegador), que es probablemente de donde la sacó.
-- Pasos 3 y 4 OK. Pasos 5 (SNMP) y 6 (vuelta atrás) sin hacer.
+- Pasos 3 y 4 OK.
+- **Pasos 5 y 6, 2026-11-30, OK** (juntos: el SET de SNMP reinstala la release en la otra ranura):
+  - `snmpset ... .1.3.6.1.4.1.27937.50.30.3.0 i 1` (`routexCmdFota`) vuelve en el acto; historial
+    `install OK origin=snmp ... slot=B` y `boot OK ... slot B ... waiting to be marked good`.
+  - En B, `zcrond` quitado (`mv` + `killall`): reinicios hasta agotar los intentos y u-boot vuelve
+    a A (`rauc.slot=A`, `BOOT_B_LEFT=0`, `BOOT_A_LEFT=2` hasta que `zinit` marca A). `rauc status`:
+    B `bad`, A `good`. Historial: `rollback FAILED origin=boot ... release 0.1.0 in slot B did not
+    become good; running slot A with release 0.1.0`.
+- **Prueba en placa de la fase 3 completa.** Sin probar: nombre de fichero con comillas en
+  `remote`, FTP y TFTP.
 
 **Revisión del 2026-11-26** (sin fallos graves; detalles):
 - El certificado de correcciones se reconoce por `corrections` en **cualquier parte del Subject**
