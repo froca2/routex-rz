@@ -1,6 +1,6 @@
 ---
 name: project-ipsec
-description: IPsec (R.67-71, R.82) — swanctl sin stroke; netmng/ipsec.c con interfaces XFRM ipsecN y rutas en staticd (PR #8); túnel PSK sube en placa, resto lo verifica Nacho; webif nueva fusionada (PR #9), DPD renombrado
+description: IPsec (R.67-71, R.82) — swanctl sin stroke; netmng/ipsec.c con interfaces XFRM ipsecN y rutas en staticd (PR #8); PSK, RSA, DPD y CA probados entre dos Routex (CA el 2026-12-01); robustez y negativas en curso; webif nueva fusionada (PR #9), DPD renombrado
 metadata:
   type: project
 ---
@@ -83,6 +83,27 @@ también en el SAN (IP y DNS); en cada Routex solo la CA y lo suyo, **sin el cer
 otro extremo** (ese día estaba cargado como certificado de confianza: con él el túnel podría
 subir sin que la CA intervenga). Si la web en modo CA obliga a cargar el certificado del otro
 extremo, es un fallo nuestro: mirar el `tunnelN.conf` generado.
+
+**CA probada entre dos Routex (Nacho, 2026-12-01; informe en
+`notas/tests-nacho/INFORME_PRUEBA_IPSEC_CA.md`)**: imagen con kernel CIP 6.12, `sfp0` a
+`sfp0` (192.168.50.1 ↔ .2), LAN 192.168.10.0/24 ↔ 192.168.20.0/24, CA de prueba propia
+(`CN=Noxium Test CA`) e IDs `routera.test`/`routerb.test` en el certificado, configurado
+**solo desde la web**. IKE_SA y CHILD_SA con autenticación mutua por certificado
+(`using trusted ca certificate`), ping LAN↔LAN en los dos sentidos con la IP real, solo
+ESP por el SFP, web remota por el túnel y recuperación tras desconectar el SFP (unos 14 s
+tras volver el enlace; en el peor caso, unos 75 s por el ciclo de reintentos de IKE). Sin
+tocar el cortafuegos. Fragmentación IKE con RSA bien (1520 bytes en 2 fragmentos). Quedan
+validados en equipo los cambios de la librería `pem` (clave en PKCS#8 con `0600`, CA
+referenciada en modo CA). Sin revocación (la CA de prueba no publica CRL ni OCSP).
+**Siguen en curso**: MTU y rendimiento, robustez (SFP en caliente, reinicios,
+persistencia) y negativas (ID incorrecto, otra CA, cifrados distintos). Detalles vistos:
+- El túnel se inicia dos veces a la vez y strongSwan descarta el duplicado
+  (`not establishing CHILD_SA ... due to existing duplicate`): sobra uno de los inicios
+  (el `swanctl -i` o el `start_action`); revisar en `netmng/ipsec.c`.
+- wanvisor da `sfp0 is up` sin enlace físico: mira el estado administrativo y la IP, no el
+  link.
+- Al arrancar, FRR no puede instalar la ruta por `ipsec1` porque aún no existe; luego la
+  instala. Sin impacto.
 
 **Pendiente de verificar en placa — lo hace Nacho**: `swanctl --list-sas` con una sola
 CHILD_SA y `if_id` (si hay dos, quitar el `swanctl -i`); `ip -d link show ipsec1`

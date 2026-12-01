@@ -36,8 +36,8 @@ Lo hecho está en `trabajo-hecho.md` y, por tema, en `memoria/` (ver `memoria/IN
   parchear** (también u-boot y TF-A): 26 parcheados y el resto con `CVE_STATUS` en
   `meta-upgrades-scarthgap/recipes-cve/`, más el parche de busybox CVE-2022-48174 de vuelta.
   meta-noxium `9bca309`. En placa (2026-10-29) DHCP, `busybox ash` e IPsec (PSK, RSA,
-  DPD; validación x509 por la CA en el lado del Routex) bien; **falta** la prueba de CA
-  completa (cuando vuelva Nacho de viaje, a finales de la semana del 2026-11-09) y u-boot, que se probará con el arranque desde eMMC (en desarrollo se
+  DPD y, el 2026-12-01, CA completa: `memoria/project_ipsec.md`) bien; **falta**
+  u-boot, que se probará con el arranque desde eMMC (en desarrollo se
   usa el u-boot de Aries de la SPI). Paso 5 (2026-10-29): `make sbom` genera el SPDX de las
   apps y fuera `apps/gpio` (PR #28, fusionado). Paso 6 (2026-10-29): procedimiento de CVE
   por release decidido (`memoria/project_cra_cve_procedimiento.md`): archivo en

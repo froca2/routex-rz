@@ -1,6 +1,6 @@
 ---
 name: project-cra-sbom
-description: CRA hilo 2, SBOM y CVE (letra a; R.182, R.188) — punto de partida del 2026-10-27 (cve-check sin activar, 2839 CVE sin parchear, 2742 del kernel por falta de exclusiones; SPDX 2.2 ya en cada imagen, apps fuera del SBOM) y plan en 6 pasos; paso 1 (cve-check en cada build) hecho en meta-noxium c3c7fe9; paso 2 medido: el kernel tiene 1917 CVE reales sin parchear (412 con CVSS ≥ 7), unos 415 tras subir a CIP 6.12.112-cip33; paso 3 hecho (capas en scarthgap-2026-10): fuera del kernel de 76 a 40 sin parchear (openssl, libxml2 y rsyslog a 0); paso 4 (triaje) hecho: fuera del kernel 0 sin parchear, con parches y CVE_STATUS en meta-upgrades-scarthgap/recipes-cve (9bca309), probado en placa con IPsec (PSK, RSA, DPD) salvo la prueba de CA completa y u-boot
+description: CRA hilo 2, SBOM y CVE (letra a; R.182, R.188) — punto de partida del 2026-10-27 (cve-check sin activar, 2839 CVE sin parchear, 2742 del kernel por falta de exclusiones; SPDX 2.2 ya en cada imagen, apps fuera del SBOM) y plan en 6 pasos; paso 1 (cve-check en cada build) hecho en meta-noxium c3c7fe9; paso 2 medido: el kernel tiene 1917 CVE reales sin parchear (412 con CVSS ≥ 7), unos 415 tras subir a CIP 6.12.112-cip33; paso 3 hecho (capas en scarthgap-2026-10): fuera del kernel de 76 a 40 sin parchear (openssl, libxml2 y rsyslog a 0); paso 4 (triaje) hecho: fuera del kernel 0 sin parchear, con parches y CVE_STATUS en meta-upgrades-scarthgap/recipes-cve (9bca309), probado en placa con IPsec (PSK, RSA, DPD y, el 2026-12-01, CA) salvo u-boot
 metadata:
   type: project
 ---
@@ -12,7 +12,7 @@ paso 3 hecho (capas en `scarthgap-2026-10`, fuera del kernel de 76 a 40); paso 4
 hecho (`make sbom`, PR #28 fusionado); paso 6 decidido (2026-10-29, ver
 [[project-cra-cve-procedimiento]]), con `cve-report.py` (meta-noxium PR #1) y `fotas` (apps PR #29) fusionados. meta-noxium
 `f92274c` (`routex.conf`, paso 2) y `4110de9`/`260c267` (pseudo, paso 3); imagen probada
-en placa, IPsec incluido (2026-10-29; falta la prueba de CA completa y u-boot).** Hilo 2
+en placa, IPsec incluido (2026-10-29; CA el 2026-12-01; falta u-boot).** Hilo 2
 de [[project-cra]] (letra a del Anexo I: sin vulnerabilidades explotables conocidas).
 Requisitos: R.182 (procedimientos de endurecimiento entregables) y R.188 (nada obsoleto al
 suministrar).
@@ -190,7 +190,9 @@ Hechos en los que se apoya (rootfs extraído y apps `8d30d12`):
   escenario y se repetirá cuando vuelva Nacho, pero en ese intento el Routex respondedor
   sí validó la cadena del otro extremo (`using trusted ca certificate`, `reached self-signed
   root ca`, `authentication … successful`): el código parcheado de x509 se ejercitó sin
-  problemas. Falta la prueba de CA completa. **u-boot sin probar**: en desarrollo se arranca de SD
+  problemas. **CA completa probada el 2026-12-01** (Nacho, ya con el kernel CIP 6.12):
+  autenticación mutua por certificados de una CA de prueba, tráfico LAN↔LAN y recuperación
+  tras cortar el SFP; ver [[project-ipsec]]. **u-boot sin probar**: en desarrollo se arranca de SD
   con el u-boot que Aries dejó grabado en la SPI, no con el nuestro; se probará con el
   arranque seguro desde eMMC ([[project-cra-arranque]]).
 

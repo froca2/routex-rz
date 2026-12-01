@@ -119,7 +119,7 @@ FRR 9.1.3 sustituye a Quagga (estáticas en `staticd`, texto nativo en base64, `
 generado: `vtysh write memory` no sirve); falta la parte modelada de OSPF/BGP y VRF (R.60).
 IPsec (`memoria/project_ipsec.md`): swanctl, interfaces XFRM `ipsecN` y rutas de GRE e IPsec
 en staticd, fusionado (PR #7 y #8); entre dos Routex probados PSK, RSA y DPD
-(2026-10-29), CA aplazada hasta que vuelva Nacho; página web fusionada (PR #9). `vpnvisor` descartado; el monitor de
+(2026-10-29) y CA (2026-12-01, solo desde la web; robustez y negativas en curso); página web fusionada (PR #9). `vpnvisor` descartado; el monitor de
 caminos (R.74) es `pathvisor` (`memoria/project_pathvisor.md`): fase 1 + webif
 fusionada (PR #10) y **probada en placa** (cambio de camino e IPsec); rutas de túneles
 IPsec/GRE con `monitor` y `distance` (PR #11) y fase 2, RTT y pérdida con estado DEGRADED
