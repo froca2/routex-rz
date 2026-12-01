@@ -1344,7 +1344,7 @@ luna en `e751e5f`), sin avisos en `do_compile`. La imagen lleva `openssh-ssh`, `
    correcciones: rechazadas. Release por zmodem: rechazada (`-x`).
 4. `remote` con contraseña y usuario con caracteres raros (rechazado), ftp y tftp.
 
-## 18. Fase 4: comprobación automática y aviso (2026-11-30/12-01, rama `upgrade-check`, probada en placa)
+## 18. Fase 4: comprobación automática y aviso (2026-11-30/12-01, CERRADA)
 
 Anexo I parte I c; R.85 (versiones y estado por SNMP), R.159 (comprobaciones en el historial).
 Propuesta en las notas compartidas (`side-session-notes/local_7032bf6a-…/fase4-propuesta.md`).
@@ -1457,8 +1457,8 @@ tiene el 123 en exclusiva).
 **PR (2026-12-01)**: apps #40 (`upgrade-check`) y #41 (`ntp-sin-wan`) fusionadas en `main`
 (`d4bfd96`, árbol idéntico al de `prueba-fase4`, el probado en placa; `prueba-fase4` ya borrada).
 meta-noxium: rama `upgrade-check` rehecha sobre `routex-apps` con solo el `SRCREV` a `d4bfd96`
-(`0f51eed`, `branch=main`), compilada sin avisos (bundle dev `20261201123905`) y subida; **PR contra
-`routex-apps` abierta** (2026-12-01), pendiente de fusionar. PC restaurado a los valores de antes de las
+(`0f51eed`, `branch=main`), compilada sin avisos (bundle dev `20261201123905`) y subida; PR #14 fusionada en
+`routex-apps` (`812ebd6`, 2026-12-01): **fase 4 cerrada**. PC restaurado a los valores de antes de las
 pruebas (W32Time, cortafuegos).
 
 **Encaje con la fase 5**: tercera clave en el token (índice, además de release y correcciones);
