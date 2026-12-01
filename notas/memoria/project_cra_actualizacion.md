@@ -1454,6 +1454,13 @@ pruebas: W32Time del PC (192.168.3.33) con `NtpServer\Enabled=1`, `AnnounceFlags
 (pruebas)"; **deshacer al acabar**. La regla NAT `ntp-server` de `boxserver` no funciona nunca (W32Time
 tiene el 123 en exclusiva).
 
+**PR (2026-12-01)**: apps #40 (`upgrade-check`) y #41 (`ntp-sin-wan`) fusionadas en `main`
+(`d4bfd96`, árbol idéntico al de `prueba-fase4`, el probado en placa; `prueba-fase4` ya borrada).
+meta-noxium: rama `upgrade-check` rehecha sobre `routex-apps` con solo el `SRCREV` a `d4bfd96`
+(`0f51eed`, `branch=main`), compilada sin avisos (bundle dev `20261201123905`) y subida; PR contra
+**`routex-apps`** por abrir. Queda deshacer en el PC la configuración de pruebas (W32Time como servidor
+NTP, `LocalClockDispersion`, reglas de cortafuegos de NTP y traps).
+
 **Encaje con la fase 5**: tercera clave en el token (índice, además de release y correcciones);
 `openssl cms` firma con PKCS#11 como `rauc bundle`; pasar las correcciones al EKU propio en vez de
 `corrections` en el Subject.
