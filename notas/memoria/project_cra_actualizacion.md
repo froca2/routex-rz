@@ -1344,7 +1344,7 @@ luna en `e751e5f`), sin avisos en `do_compile`. La imagen lleva `openssh-ssh`, `
    correcciones: rechazadas. Release por zmodem: rechazada (`-x`).
 4. `remote` con contraseña y usuario con caracteres raros (rechazado), ftp y tftp.
 
-## 18. Fase 4: comprobación automática y aviso (2026-11-30, rama `upgrade-check`)
+## 18. Fase 4: comprobación automática y aviso (2026-11-30/12-01, rama `upgrade-check`, probada en placa)
 
 Anexo I parte I c; R.85 (versiones y estado por SNMP), R.159 (comprobaciones en el historial).
 Propuesta en las notas compartidas (`side-session-notes/local_7032bf6a-…/fase4-propuesta.md`).
@@ -1423,10 +1423,27 @@ la PR, `branch=main` y el SRCREV del merge**). Resultados:
   0.1.0, good". El aviso sigue (0.1.3 anunciada, corre 0.1.0): correcto.
 - Visto de paso: `remote` reintenta también con "File not found" (detalle del §17); con `exec` sin
   guardar, al reiniciar vuelve el índice guardado (normal en la consola).
-- **Falta (tanda 4 y 5)**: `snmpwalk .1.3.6.1.4.1.27937.50.10`; web (valores de los campos, Save
-  settings + Apply, Check now con el índice 8 → "up to date" y sin aviso); `snmpset ...50.30.3.0 i 2`;
-  índice 9 con `auto_install security` y ventana ahora (instalación sola por zcrond) y el trap
-  `routexTrapFirmwareAvailable` en el MIB browser del usuario.
+- OK (2026-12-01, tanda 4): `snmpwalk` de `routexFirmware` (los 9 objetos); web con los valores en
+  los campos, Save settings + Apply y Check now con el índice 8 → "up to date (0.1.0)" y sin aviso en
+  web ni consola; `snmpset ...50.30.3.0 i 2` → comprobación (`routexFirmwareLastCheck` nueva).
+- **Arreglo antes de la tanda 5** (apps `5f49f49`): con `auto_install`, si tras instalar la release
+  anunciada seguía siendo más nueva (índice mal hecho, vuelta atrás), zcrond la reinstalaba y reiniciaba
+  en cada vuelta de la ventana: ahora `auto_tried` y una sola vez por versión. Y `stdout` por líneas (en
+  la web la salida salía desordenada). Bundle de prueba `20261201101152` (prueba-fase4 `012cc78`,
+  meta-noxium `3c5ab0c`).
+- OK (2026-12-01, tanda 5): índice 9 (0.1.4, seguridad) → trap `routexTrapFirmwareAvailable` en el
+  MIB browser; `zcrond` lanzó `auto` 3 min después: descarga, lectura entera, `install OK origin=auto`,
+  reinicio, `boot`, `complete`; más de 20 min en la ventana sin reinstalar. Comprobación automática de
+  zcrond 20 min tras arrancar. Prueba manual del receptor con `snmptrap` desde la placa (la imagen dev
+  lleva `net-snmp-client`).
+- MIB validado en la placa con `snmptranslate -M +/tmp -m +NOXIUM-ROUTEX-MIB` (resuelve
+  `routexTrapFirmwareAvailable` y `routexFirmwareLastCheck`).
+- **Prueba en placa de la fase 4 completa.** Detalles: las líneas `boot` llevan "(time not synced)"
+  (aún sin NTP al arrancar); `remote` reintenta con "File not found".
+- **Para cerrar**: PR de apps `upgrade-check` (→ `main`) y `ntp-sin-wan` (→ `main`); tras fusionar,
+  meta-noxium: la rama local `upgrade-check` (solo en luna, `3c5ab0c`) se rehace con `branch=main` y el
+  SRCREV del merge, y PR contra `routex-apps`; borrar la rama `prueba-fase4` de apps; deshacer en el PC
+  el servidor NTP de W32Time y las reglas de cortafuegos de NTP y traps.
 
 **NTP sin WAN** (visto en la prueba): `zcrond` solo hacía NTP con alguna WAN con IP válida (`sfp0`
 tenía IP pero sin enlace) y sin autenticación el fallo no dejaba rastro. Rama `ntp-sin-wan` de apps
