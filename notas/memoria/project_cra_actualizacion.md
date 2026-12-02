@@ -1464,3 +1464,78 @@ pruebas (W32Time, cortafuegos).
 **Encaje con la fase 5**: tercera clave en el token (índice, además de release y correcciones);
 `openssl cms` firma con PKCS#11 como `rauc bundle`; pasar las correcciones al EKU propio en vez de
 `corrections` en el Subject.
+
+## 19. Fase 5: anti-rollback, EKU de release y correcciones, firma con token (2026-12-02)
+
+Anexo I parte I c y f; R.192 (gestión de claves, firmas, hora fiable en lo firmado), R.193
+(certificados con protocolos estándar). Propuesta y plan de prueba en las notas compartidas
+(`side-session-notes/local_1cb4ad34-…/fase5-propuesta.md`, `fase5-prueba-en-placa.md`).
+
+**Decisiones (usuario, 2026-12-02)**:
+1. Número de seguridad (**svn**) entero por release, aparte de la versión SemVer; solo sube cuando
+   no se debe poder volver a la anterior (KEV, o CVSS ≥ 7 explotable en el W5: procedimiento de CVE).
+2. Suelo en `mmcblk0boot1` más copia en `/data`; vale el máximo.
+3. El suelo sube cuando la ranura se marca buena (`upgradefw marked`, a los 10 min sano), no al instalar.
+4. La ranura vieja por debajo del suelo se deja arrancar como **último recurso, con aviso** (la
+   vuelta atrás automática sigue funcionando).
+5. YubiKey **sin decidir** (recomendada la 5 FIPS, o la 5 NFC si ENEL no pide certificación); se
+   implementó y probó con SoftHSM2.
+6. EKU positivos (release `.2`, corrección `.3`, además de `codeSigning`) en lugar de la marca en el
+   CN; el keyring de `routex-image` solo lleva la(s) CA de release.
+7. **Dos CA raíz** (principal y reserva) en el keyring, cada una como PEM cifrado en una memoria USB
+   con PIN más copia en papel, en sitios distintos y con la frase aparte; solo para ceremonias. Si se
+   pierden las YubiKey, se emiten claves nuevas con la CA y los equipos siguen actualizando; si se
+   pierde la CA principal, la de reserva.
+
+**Suelo**: registro de 4 KiB en los últimos 8 KiB de `mmcblk0boot1` (2 MiB; copias en `0x1fe000` y
+`0x1ff000`, alternas): magic `RXFL`, versión 1, `seq`, `svn`, `index_serial` (u64), CRC32; se
+escribe con `force_ro` a 0 y vuelta a 1. Copia en `/data/upgrade/floor` (`svn=`, `index_serial=`).
+Al arrancar (`upgradefw boot`, `floor_sync`) se igualan los dos al máximo: sobrevive a una vuelta
+a fábrica (borrado de `/data`) y a borrar boot1. `svn` de cada ranura en `/data/upgrade/svn-<A|B>`.
+
+**Apps** (PR #43, fusionada: `main` `52316d4`; commits `d9bcbd5`, `ca9d49e`, `5e77080`, `8ecfb4a`):
+- `upgradefw/source/floor.[ch]` nuevos; `bundle_signer_info()` en `check.c` lee la firma CMS del
+  final del bundle (Subject y EKU `.2`/`.3`).
+- `upgradefw`: rechaza una release con svn por debajo del suelo; mismo svn y versión menor =
+  "(downgrade)" permitido; `marked` sube el suelo ("floor ... raised from X to Y" en el historial);
+  `boot` con la ranura por debajo: `boot FAILED ... below the security floor`. Motivo de cada rechazo
+  también en el historial (`install FAILED ... rejected bundle: <motivo>`). Modos nuevos `pre-install`
+  (manejador de RAUC: también `rauc install` a mano o desde la SD) y `floor-reset` (solo si existe
+  `/usr/libexec/routex/floor-reset-allowed`, que pone `routex-image-dev`).
+- Índice: clave `svn=`; una release anunciada por debajo del suelo se ignora; es de seguridad si
+  `security=yes`, versión propia < `min-version`, equipo bajo el suelo o svn anunciado > propio. El
+  serial también va en el registro de boot1 (no se pierde con `/data`).
+- `upgrade status`: "Security level N (floor M)" y "Other slot level"; aviso en consola (WARNING) y
+  en la web (rojo) si el equipo va bajo el suelo; SNMP `routexFirmware` .10 nivel, .11 suelo, .12
+  bajo el suelo, .13 nivel de la otra ranura (MIB REVISION 202612021200Z).
+- `fotas/release/mkrelease.sh` (nuevo): `rauc resign` con la clave del token, comprobación contra el
+  keyring de producción y el EKU `.2`, índice con `mkindex.sh` y todo en
+  `/nox/releases/routex-w5/<versión>/` con `SHA256SUMS`. `mkfix.sh` exige el EKU `.3`; `mkfix.sh` y
+  `mkindex.sh` admiten `pkcs11:` (engine pkcs11 de libp11, módulo en `RAUC_PKCS11_MODULE`, PIN en
+  `RAUC_PKCS11_PIN` por `-passin env:`). `fotas/pki/`: `mkcert.sh` (ca/release/fix/index),
+  extensiones y `LEEME` (jerarquía, ceremonia, `ykman piv` en los slots 9c/82/83, SoftHSM2).
+
+**meta-noxium** (rama `anti-rollback`, base `routex-apps`): `ROUTEX_SVN = "0"` en `routex.conf`;
+`RAUC_META_routex[svn]` y firma de desarrollo con `dev-firma-2` en `routex-bundle.inc`;
+`/etc/routex-svn` en `routex-apps.bb`; `[handlers] pre-install` en `system.conf`;
+`routex-image-dev` con `floor-reset-allowed` y la CA de desarrollo añadida al keyring
+(`rauc/files/ca-dev.cert.pem`). SRCREV a `52316d4` (`1585167`).
+
+**Claves de desarrollo** (luna `/home/noxium/rauc-claves-dev`): `dev-firma-2` (release) y
+`dev-corr-2` (correcciones) nuevas; `dev-firma-1`/`dev-corr-1` ya no valen. Token SoftHSM2 de
+pruebas `routex-dev` en `/home/noxium/rauc-pruebas/fase5/softhsm/` (PIN en `softhsm.pin`).
+Bundles de prueba en `/home/noxium/rauc-pruebas/fase5/` (`mkvariant.sh` cambia versión y svn en el
+manifiesto y en `/etc/routex-svn`; no toca `os-release`, por eso el historial dice 0.1.0 al arrancar).
+
+**Probado en placa (2026-12-02)**, pasos 0-10: suelo 0 → 1 → 2 al marcar buena (registro alterno
+en boot1); `b0` rechazado por `upgradefw` y por el `pre-install` de `rauc install` (ranuras
+intactas); downgrade con igual svn; suelo recuperado sin `/data/upgrade/floor` y con boot1 a ceros;
+SNMP .10-.13; ranura forzada bajo el suelo (aviso en consola, web, historial y SNMP); índice con
+release de seguridad y con release bajo el suelo (ignorada, `index_serial` guardado); los cuatro
+rechazos por EKU con su motivo y una corrección buena; `floor-reset`; release e índice firmados por
+PKCS#11 (SoftHSM2) con `mkrelease.sh` e instalados.
+
+**Falta**: PR de meta-noxium (`anti-rollback` → `routex-apps`); comprobar en `routex-image` que
+`floor-reset` contesta "Not available in this image"; decidir y comprar las YubiKey y hacer la
+ceremonia real (CA principal y de reserva, claves de release, correcciones e índice); ayuda de la
+web (`help/system-upgrade.md`) con el nivel de seguridad.
