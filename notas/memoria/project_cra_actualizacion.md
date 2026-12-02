@@ -1465,7 +1465,7 @@ pruebas (W32Time, cortafuegos).
 `openssl cms` firma con PKCS#11 como `rauc bundle`; pasar las correcciones al EKU propio en vez de
 `corrections` en el Subject.
 
-## 19. Fase 5: anti-rollback, EKU de release y correcciones, firma con token (2026-12-02)
+## 19. Fase 5: anti-rollback, EKU de release y correcciones, firma con token (2026-12-02, CERRADA)
 
 Anexo I parte I c y f; R.192 (gestión de claves, firmas, hora fiable en lo firmado), R.193
 (certificados con protocolos estándar). Propuesta y plan de prueba en las notas compartidas
@@ -1519,7 +1519,7 @@ a fábrica (borrado de `/data`) y a borrar boot1. `svn` de cada ranura en `/data
 `RAUC_META_routex[svn]` y firma de desarrollo con `dev-firma-2` en `routex-bundle.inc`;
 `/etc/routex-svn` en `routex-apps.bb`; `[handlers] pre-install` en `system.conf`;
 `routex-image-dev` con `floor-reset-allowed` y la CA de desarrollo añadida al keyring
-(`rauc/files/ca-dev.cert.pem`). SRCREV a `52316d4` (`1585167`).
+(`rauc/files/ca-dev.cert.pem`). SRCREV a `52316d4` (`1585167`). PR #16 fusionada en `routex-apps` (`c4d4763`).
 
 **Claves de desarrollo** (luna `/home/noxium/rauc-claves-dev`): `dev-firma-2` (release) y
 `dev-corr-2` (correcciones) nuevas; `dev-firma-1`/`dev-corr-1` ya no valen. Token SoftHSM2 de
@@ -1535,7 +1535,7 @@ release de seguridad y con release bajo el suelo (ignorada, `index_serial` guard
 rechazos por EKU con su motivo y una corrección buena; `floor-reset`; release e índice firmados por
 PKCS#11 (SoftHSM2) con `mkrelease.sh` e instalados.
 
-**Falta**: PR de meta-noxium (`anti-rollback` → `routex-apps`); comprobar en `routex-image` que
+**Falta**: comprobar en `routex-image` que
 `floor-reset` contesta "Not available in this image"; decidir y comprar las YubiKey y hacer la
 ceremonia real (CA principal y de reserva, claves de release, correcciones e índice); ayuda de la
 web (`help/system-upgrade.md`) con el nivel de seguridad.
