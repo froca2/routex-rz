@@ -1,13 +1,94 @@
 ---
 name: project-cra-servicios
-description: CRA hilo 6, endurecimiento de servicios — entradas que salen del hilo 1: web con sesiones (R.158), autenticación mutua (R.190), clave SFTP por equipo para remote, limpieza de los XML 0.1.0, clave por equipo de cry, aprovisionamiento automático (R.83-84) y NETCONF (R.87); sin empezar
+description: CRA hilo 6, endurecimiento de servicios (d, h, e) — propuesta en 6 fases aprobada el 2026-12-03 (D1-D12); fase 1 (dropbear, TLS y cabeceras, SNMP, hashlimit, idle SSH) probada en placa y fusionada (apps #44); siguiente fase 2, web con sesiones y CSRF
 metadata:
   type: project
 ---
 
-**Estado (2026-10-26): sin empezar; solo entradas.** Hilo 6 de [[project-cra]] (letras d, h,
-e). Requisitos: R.83-84, R.87, R.158, R.184, R.188-195. Lo de cuentas y roles está en
-[[project-cra-roles]]; la hora, en [[project-cra-hora]].
+Hilo 6 de [[project-cra]] (letras d, h, e). Requisitos: R.77, R.83-84, R.87, R.157-160,
+R.184, R.188-195. Cuentas y roles en [[project-cra-roles]]; la hora en [[project-cra-hora]].
+
+## Estado (2026-12-03)
+
+Propuesta aprobada el 2026-12-03 (con D9 cambiada y `MAX_AUTH_TRIES 6`). **Fase 1 hecha**:
+probada en placa y fusionada en apps (#44, `main` `1caeb57`); meta-noxium rama
+`endurecer-fase1` (SRCREV `22cd335`) con PR a `routex-apps` pendiente de fusionar.
+**Siguiente: fase 2.**
+
+## Fases (una rama y una PR por fase)
+
+1. **Ajustes de configuración** (h, d; R.188, R.158, R.70): hecha, ver abajo.
+2. **Web con sesiones y CSRF** (d; R.158, R.157, R.159-160): login por formulario con helper
+   en C (`websess`) que autentica por PAM `web`; id de 256 bits con su hash en `/run/websess/`;
+   cookie `__Host-sid; Secure; HttpOnly; SameSite=Strict`; comprobación en el punto común de
+   los CGI (sale Basic de lighttpd); token CSRF + `Origin`; inactividad y tope absoluto,
+   logout, borrar sesiones al cambiar la cuenta; eventos de login en syslog; `pam_faillock`.
+3. **Certificados y mTLS** (e; R.189-190, R.193-195): certificado ECDSA P-256 por equipo,
+   CSR e importación desde consola y web, mTLS opcional en la web (certificado + contraseña),
+   huellas visibles y recogidas por `repair`. EST cuando haya PKI y U15.
+4. **Control de los canales de gestión** (R.77, R.184): `web.enable` real, guarda contra
+   apagar el último canal, interfaces y orígenes por canal (cadena `MGMT`), gestión cerrada
+   en la WAN de fábrica (D7), `console_at` y ZMODEM desactivables.
+5. **Clave SFTP por equipo y XML 0.1.0 sin secretos** (b, e; R.189, R.192): ver abajo.
+6. **`cry` con clave por equipo** (e; R.192): plan propio antes de tocar código.
+
+Fuera: NETCONF/RESTCONF y aprovisionamiento automático (hilo propio, tras el hilo 5);
+separar privilegios de lighttpd y los CGI (análisis de riesgos, hilo 8).
+
+## Decisiones (usuario, 2026-12-03)
+
+- D1: **dropbear** (la clave por cuenta ya es autenticación mutua); OpenSSH solo si un cliente
+  exige certificados SSH.
+- D2: la sesión web se comprueba en los CGI. D3: inactividad 15 min (1-60) y tope de 8 h.
+- D4: mTLS web = certificado + contraseña, desactivado de fábrica. D5: ECDSA P-256.
+- D6: `pam_faillock` en la fase 2 (SSH y web a la vez).
+- D7: gestión **cerrada en la WAN** de fábrica; el `oem.xml` abre los orígenes del NMS.
+- D8: clixon fuera de `routex-image` hasta R.87.
+- D9: `openssh-sftp-server`, `openssh-scp` y `sshpass` **se quedan** (no escuchan; solo los usa
+  `repair` sin aprovisionar; justificarlo en el análisis de riesgos). FileZilla sigue sirviendo
+  en desarrollo con la cuenta `dev`.
+- D10: SNMP v1/v2c solo de lectura y con aviso; escritura solo v3 `authPriv`.
+- D11: SNMPv3 sin MD5 ni DES; SHA-1 con aviso. D12: orden 1 → 6 (la 4 antes si urge la WAN).
+
+## Fase 1: ajustes de configuración (hecha, 2026-12-03)
+
+Apps #44 (`endurecer-fase1`, merge `1caeb57`); meta-noxium `endurecer-fase1` → `routex-apps`.
+- **dropbear** (`localoptions.h` de meta-noxium): sin `hmac-sha1`, `group14-sha1` ni firmas
+  `ssh-rsa`; `MAX_AUTH_TRIES 6` (FileZilla con Pageant prueba varias claves),
+  `MAX_UNAUTH_PER_IP 5`, `MAX_UNAUTH_CLIENTS 30`, `AUTH_TIMEOUT 120`. **Ese fichero nunca se
+  había aplicado**: la receta de poky reescribe `${B}/localoptions.h` en `do_configure`; el
+  `.bbappend` ahora lo añade detrás (`do_configure:append`). Comprobar con `strings` o nmap.
+- **Inactividad SSH** (R.158): `users policy idle <min>` (1-60, 15 por defecto; consola y web,
+  Access > Users) → dropbear `-I`. La consola relanza dropbear al guardar.
+- **lighttpd**: TLS 1.2/1.3 solo ECDHE + AES-GCM/ChaCha20 (`ssl.openssl.ssl-conf-cmd`);
+  cabeceras CSP `frame-ancestors 'none'`, `X-Frame-Options DENY`, `nosniff`,
+  `Referrer-Policy same-origin`; sin listado de directorios; `max-connections 64`, petición
+  hasta 128 MB (bundles), tiempos de lectura/escritura. `zinit` escribe ahora el fichero que
+  `lighttpd.conf` incluye de verdad (antes el puerto configurado se ignoraba).
+  **Con `nosniff`, todo CGI tiene que mandar `Content-Type`** (si no, el navegador enseña el
+  HTML como texto): `content_type()` en `webif.sh`, llamada desde `header()`; los CGI que no
+  usan `header()` lo mandan a mano. Tenerlo en cuenta en CGI nuevos.
+- **SNMP** (D10, D11): comunidades `rw` heredadas servidas `ro` con aviso en el log; usuarios
+  MD5 no se crean; `rw` sin `authPriv` pasa a `ro` con aviso; aviso para SHA-1; consola y web
+  lo rechazan al configurar; `snmpd.conf` 0600; **SMUX (TCP 199) solo en 127.0.0.1** (antes
+  en 0.0.0.0). En la consola el cifrado 3 es AES192 (2 = AES).
+- **Cortafuegos** (h): `hashlimit` 60 conexiones nuevas/min por IP de origen a los puertos de
+  gestión, antes del ACCEPT.
+- **Imagen**: fuera `cligen` y `clixon` (D8).
+- **Fallos anteriores encontrados en la prueba**:
+  - `zinit` relanzaba un daemon caído con `/etc/init.d/<x> restart`; el de dropbear (poky)
+    lleva `set -e` y sale en el stop si no hay nada que parar → 10 fallos → reinicio del
+    equipo. Ahora stop (sin mirar el resultado) + start.
+  - Una instalación lanzada por SSH se cortaba al cerrarse la sesión (inactividad o red):
+    `upgradefw` ignora SIGHUP y SIGPIPE.
+- Probado en placa (W5, 2026-12-03, bundle dev 0.1.7 svn 2): nmap antes/después, 6 intentos,
+  idle, FileZilla/Tera Term, puerto web 8443, subida de bundle, SNMP v2c/v3 (`snmpset` v3
+  authPriv OK), ráfaga cortada hacia la 60.ª, clixon fuera. Plan y resultados en las notas
+  compartidas de la sesión (`fase1-prueba-en-placa.md`).
+- Para probar en placa: **`routex-bundle-dev`** (el de producción deja root sin consola serie)
+  con variante svn = suelo (`mkvariant.sh` de `/home/noxium/rauc-pruebas/fase5/`).
+
+## Entradas de 2026-10 (origen de las fases)
 
 ## Web con sesiones (R.158, letra d)
 
