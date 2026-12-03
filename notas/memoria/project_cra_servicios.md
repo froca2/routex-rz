@@ -13,7 +13,34 @@ R.184, R.188-195. Cuentas y roles en [[project-cra-roles]]; la hora en [[project
 Propuesta aprobada el 2026-12-03 (con D9 cambiada y `MAX_AUTH_TRIES 6`). **Fase 1 hecha**:
 probada en placa y fusionada en apps (#44, `main` `1caeb57`); meta-noxium rama
 `endurecer-fase1` (SRCREV `22cd335`) con PR a `routex-apps` pendiente de fusionar.
-**Siguiente: fase 2.**
+**Fase 2 en prueba en placa** (2026-12-03): apps `endurecer-fase2` (`a87c514` + `1e1b6d7`),
+meta-noxium `endurecer-fase2` en luna (`f7834c9`, sobre `endurecer-fase1`, sin subir); bundle
+dev 0.1.9 instalado. Pasos 1-4 OK; faltan el 5 (bloqueo por SSH, sin concluir), el arreglo de
+zinit y el 6. Diseño y plan en las notas compartidas de la sesión (`fase2-diseno.md`,
+`fase2-prueba-en-placa.md`).
+
+## Fase 2: sesiones web, CSRF y faillock (en prueba)
+
+- Librería `zlib/websess` (independiente de haserl, para la web nueva en C): sesión en
+  `/run/websess` con el SHA-256 del id, `CLOCK_BOOTTIME`, cookie `__Host-sid`
+  (Secure/HttpOnly/SameSite=Strict), inactividad = `users policy idle`, tope de 8 h, atada a
+  la IP de origen (P3), 16 como máximo; CSRF con token + `Origin`; login por PAM `web` con
+  registro en syslog. Cada CGI nuevo tiene que llamar a `websess_cgi_guard()` antes de leer
+  stdin. Revisar cuando se rehaga la web: comprobación en lighttpd (`mod_magnet`) frente a
+  la llamada en cada CGI.
+- `websess` es además intérprete de los CGI de haserl (`#!/usr/bin/websess`, P1): comprueba
+  la sesión antes de que haserl lea el cuerpo (si no, una subida sin sesión llegaba a
+  `/data/upgrade/in`). `login.cgi` y `logout.cgi`; lighttpd sin Basic.
+- La exportación de configuración ya no se escribe en `/www` (sería un estático público).
+- `pam_faillock` (5 fallos/15 min, 10 min) en las pilas locales de `web` y `sshd`, no en
+  `login` ni con AAA (P2, P4; con AAA tampoco las locales en respaldo). `users user <n>
+  unlock` borra `/var/run/faillock/<n>`. Las claves SSH no pasan por faillock.
+- `netmng users` cierra las sesiones web de las cuentas borradas, deshabilitadas o con
+  contraseña nueva (salvo la propia en uso).
+- **Fallo encontrado** (de la fase 1): `netmng <servicio> restart` solo para el daemon y
+  zinit lo contaba como caída: 10 cambios de configuración en una hora reiniciaban el equipo
+  (cada `exec` de `users` relanza dropbear). Ahora netmng deja `/run/zinit-restart/<daemon>`
+  y zinit no lo cuenta (`restarting X (requested)`).
 
 ## Fases (una rama y una PR por fase)
 
