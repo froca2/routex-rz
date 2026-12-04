@@ -1,6 +1,6 @@
 ---
 name: project-cra-servicios
-description: CRA hilo 6, endurecimiento de servicios (d, h, e) — propuesta en 6 fases aprobada el 2026-12-03 (D1-D12); fase 1 (dropbear, TLS y cabeceras, SNMP, hashlimit, idle SSH) probada en placa y fusionada (apps #44); siguiente fase 2, web con sesiones y CSRF
+description: CRA hilo 6, endurecimiento de servicios (d, h, e) — propuesta en 6 fases aprobada el 2026-12-03 (D1-D12); fase 1 (dropbear, TLS y cabeceras, SNMP, hashlimit, idle SSH) y fase 2 (sesiones web, CSRF, faillock) probadas en placa y fusionadas en apps (#44, #45); siguiente fase 3, certificados y mTLS
 metadata:
   type: project
 ---
@@ -13,13 +13,11 @@ R.184, R.188-195. Cuentas y roles en [[project-cra-roles]]; la hora en [[project
 Propuesta aprobada el 2026-12-03 (con D9 cambiada y `MAX_AUTH_TRIES 6`). **Fase 1 hecha**:
 probada en placa y fusionada en apps (#44, `main` `1caeb57`); meta-noxium rama
 `endurecer-fase1` (SRCREV `22cd335`) con PR a `routex-apps` pendiente de fusionar.
-**Fase 2 en prueba en placa** (2026-12-03): apps `endurecer-fase2` (`a87c514` + `1e1b6d7`),
-meta-noxium `endurecer-fase2` en luna (`f7834c9`, sobre `endurecer-fase1`, sin subir); bundle
-dev 0.1.9 instalado. Pasos 1-4 OK; faltan el 5 (bloqueo por SSH, sin concluir), el arreglo de
-zinit y el 6. Diseño y plan en las notas compartidas de la sesión (`fase2-diseno.md`,
-`fase2-prueba-en-placa.md`).
+**Fase 2 hecha** (2026-12-04): probada en placa y fusionada en apps (#45, `main`
+`2884be5`); meta-noxium rama `endurecer-fase2` (SRCREV `932f5dc`, lleva también la fase 1)
+con PR a `routex-apps` pendiente. **Siguiente: fase 3** (certificados y mTLS).
 
-## Fase 2: sesiones web, CSRF y faillock (en prueba)
+## Fase 2: sesiones web, CSRF y faillock (hecha, 2026-12-04)
 
 - Librería `zlib/websess` (independiente de haserl, para la web nueva en C): sesión en
   `/run/websess` con el SHA-256 del id, `CLOCK_BOOTTIME`, cookie `__Host-sid`
@@ -41,6 +39,14 @@ zinit y el 6. Diseño y plan en las notas compartidas de la sesión (`fase2-dise
   zinit lo contaba como caída: 10 cambios de configuración en una hora reiniciaban el equipo
   (cada `exec` de `users` relanza dropbear). Ahora netmng deja `/run/zinit-restart/<daemon>`
   y zinit no lo cuenta (`restarting X (requested)`).
+- **Fallo encontrado** (anterior al hilo): el dropbear de poky usa el servicio PAM
+  **`dropbear`** (`0005-dropbear-enable-pam.patch`), no `sshd`: `/etc/pam.d/sshd` no lo leía
+  nadie y SSH iba por `common-auth`, así que **el AAA configurado para SSH nunca se aplicó** en
+  el W5. Ahora netmng escribe `/etc/pam.d/dropbear`. Un equipo con `auth ssh radius/tacacsp`
+  autenticará SSH contra el servidor tras actualizar: sin probar con AAA real.
+- Probado en placa (W5, 2026-12-03/04, bundle dev 0.1.10): login, cookie, inactividad,
+  logout, CGI sin sesión, subida sin sesión rechazada sin escribir, CSRF y origen, cierre de
+  sesiones por cuenta, bloqueo web y SSH y `unlock`, relanzamientos pedidos, subida de bundle.
 
 ## Fases (una rama y una PR por fase)
 
