@@ -1536,6 +1536,8 @@ rechazos por EKU con su motivo y una corrección buena; `floor-reset`; release e
 PKCS#11 (SoftHSM2) con `mkrelease.sh` e instalados.
 
 **Falta**: comprobar en `routex-image` que
-`floor-reset` contesta "Not available in this image"; decidir y comprar las YubiKey y hacer la
-ceremonia real (CA principal y de reserva, claves de release, correcciones e índice); ayuda de la
+`floor-reset` contesta "Not available in this image"; decidir el modelo de las YubiKey de
+producción y hacer la ceremonia real (CA principal y de reserva, claves de release, correcciones
+e índice; la YubiKey de desarrollo, 5C NFC, ya firma por PKCS#11: [[project-yubikey-dev]],
+2026-12-09); ayuda de la
 web (`help/system-upgrade.md`) con el nivel de seguridad.
