@@ -1,6 +1,6 @@
 ---
 name: project-yubikey-dev
-description: YubiKey 5C NFC de desarrollo (serie 40761513) con las claves de release, correcciones e índice de la CA dev; firma por PKCS#11 en la VM sbox-rz probada el 2026-12-09; pendiente la prueba en placa y la segunda llave
+description: YubiKey 5C NFC de desarrollo (serie 40761513) con las claves de release, correcciones e índice de la CA dev; firma por PKCS#11 en la VM sbox-rz y release e índice probados en placa el 2026-12-09; ojo: el keyring de routex-image es la CA dev hasta la ceremonia; pendiente la segunda llave
 metadata:
   type: project
 ---
@@ -55,8 +55,8 @@ en meta-noxium: `routex-image-dev` ya confía en la CA de desarrollo y bitbake s
   aunque esté `RAUC_PKCS11_PIN`: hay que escribirlo y tocar la llave. **Si no se toca en unos 15 s,
   `ykcs11` devuelve "User not logged in"**: parece un problema de PIN y no lo es. El "expecting an
   rsa key" de OpenSSL es ruido.
-- Script `firmar.sh` (en `/home/noxium/yk-prueba/` de la VM y copia en luna): lee el PIN con
-  `read -s` y llama a `mkrelease.sh` con `-K dev-ca.cert.pem` y `-d` a una carpeta de prueba.
+- Script `firmar.sh [bundle] [serial] [directorio]` (en `/home/noxium/yk-prueba/` de la VM y copia
+  en luna): lee el PIN con `read -s` y llama a `mkrelease.sh` con `-K dev-ca.cert.pem`.
 - Ojo al escribir el PIN: si una pregunta no lee (OpenSC a veces no lo necesita), lo tecleado sale
   en pantalla y acaba en el shell.
 
@@ -67,14 +67,33 @@ en meta-noxium: `routex-image-dev` ya confía en la CA de desarrollo y bitbake s
 CA dev) e índice `routex-w5.index.p7` (serial 2026120901, firmante `index DESARROLLO yk40761513`,
 EKU `.1`, CMS verificado); `SHA256SUMS` correcto. En luna `/home/noxium/rauc-pruebas/yk40761513/release/`.
 
+**En placa (2026-12-09, usuario), OK** (equipo con suelo 2 de las pruebas de la fase 5):
+- La 0.1.0 anterior (svn 0) rechazada por la web: "below the security floor 2"; el historial ya
+  apunta el firmante (`signer="... yk40761513"`) también en los rechazos.
+- Variante con `mkvariant.sh` de la fase 5 (0.1.1, svn 2, mismo build `20261209132748`; en luna
+  `.../yk40761513/bundle-svn2.raucb`) refirmada con la llave (`release-svn2/`, índice serial
+  2026120902): instalada por la web en la ranura B, arranque y marcada buena a los 10 min
+  (`complete OK`); "Security level 2 (floor 2)".
+- Índice firmado con el slot 83 en el SFTP de `boxserver`: `upgrade check` lo acepta ("update
+  available: 0.1.1"; sale porque `mkvariant.sh` no toca `os-release` y el equipo dice 0.1.0, como
+  en la fase 5).
+- El rechazo con `routex-image` no se puede probar aún: su keyring es la CA de desarrollo (abajo).
+
+## Keyring de producción = CA de desarrollo (bloquea la primera release)
+
+`meta-noxium/meta-routex/recipes-core/rauc/files/ca.cert.pem` (keyring de `routex-image`) es hoy el
+mismo certificado que `ca-dev.cert.pem` y `rauc-claves-dev/dev-ca.cert.pem` (`Routex W5 RAUC CA
+DESARROLLO`, SHA-256 `4C468DFD…C19BBB`; comprobado el 2026-12-09): es el marcador hasta la ceremonia.
+Mientras tanto `routex-image` acepta cualquier bundle firmado con claves de desarrollo (de fichero o
+de esta llave). Antes de la primera release hay que sustituirlo por las dos CA raíz de la ceremonia
+(principal y reserva) y comprobar en placa que `routex-image` rechaza un bundle dev.
+
 ## Falta
 
-- Prueba en placa: `routex-image-dev` acepta el bundle firmado con la llave; `routex-image` lo
-  rechaza (solo CA de producción).
 - Cambiar el PIN de PIV (pudo quedar a la vista en una salida del diagnóstico).
 - LEEME de `fotas/pki` actualizado con todo lo anterior en la rama `leeme-yubikey` de apps
-  (`287182a`, 2026-12-09; worktree en la VM `/home/noxium/sbox/apps-leeme`): falta abrir la PR
-  y fusionarla.
+  (`287182a`, 2026-12-09; worktree en la VM `/home/noxium/sbox/apps-leeme`): PR abierta, falta
+  fusionarla (y después `git worktree remove`).
 - Segunda llave: igual con su número de serie en el CN. Decidir si es de desarrollo o de
   producción.
 - Producción: decidir el modelo (5 FIPS o 5 NFC), la estación de firma y la ceremonia real con dos CA.

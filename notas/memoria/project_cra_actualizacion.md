@@ -1538,6 +1538,7 @@ PKCS#11 (SoftHSM2) con `mkrelease.sh` e instalados.
 **Falta**: comprobar en `routex-image` que
 `floor-reset` contesta "Not available in this image"; decidir el modelo de las YubiKey de
 producción y hacer la ceremonia real (CA principal y de reserva, claves de release, correcciones
-e índice; la YubiKey de desarrollo, 5C NFC, ya firma por PKCS#11: [[project-yubikey-dev]],
-2026-12-09); ayuda de la
+e índice; la YubiKey de desarrollo, 5C NFC, ya firma por PKCS#11 y probada en placa:
+[[project-yubikey-dev]], 2026-12-09); **antes de la primera release, `ca.cert.pem` (keyring de
+`routex-image`) por las dos CA de la ceremonia: hoy es la CA de desarrollo**; ayuda de la
 web (`help/system-upgrade.md`) con el nivel de seguridad.
