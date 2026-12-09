@@ -1,6 +1,6 @@
 ---
 name: project-cra-servicios
-description: CRA hilo 6, endurecimiento de servicios (d, h, e) — propuesta en 6 fases aprobada el 2026-12-03 (D1-D12); fase 1 (dropbear, TLS y cabeceras, SNMP, hashlimit, idle SSH) y fase 2 (sesiones web, CSRF, faillock) probadas en placa y fusionadas en apps (#44, #45); siguiente fase 3, certificados y mTLS
+description: CRA hilo 6, endurecimiento de servicios (d, h, e) — propuesta en 6 fases aprobada el 2026-12-03 (D1-D12); fase 1 (dropbear, TLS y cabeceras, SNMP, hashlimit, idle SSH) y fase 2 (sesiones web, CSRF, faillock) y fase 3 (certificado por equipo, huellas, mTLS) probadas en placa y fusionadas en apps (#44, #45, #46); siguiente fase 4, canales de gestión
 metadata:
   type: project
 ---
@@ -8,14 +8,68 @@ metadata:
 Hilo 6 de [[project-cra]] (letras d, h, e). Requisitos: R.77, R.83-84, R.87, R.157-160,
 R.184, R.188-195. Cuentas y roles en [[project-cra-roles]]; la hora en [[project-cra-hora]].
 
-## Estado (2026-12-03)
+## Estado (2026-12-09)
 
 Propuesta aprobada el 2026-12-03 (con D9 cambiada y `MAX_AUTH_TRIES 6`). **Fase 1 hecha**:
 probada en placa y fusionada en apps (#44, `main` `1caeb57`); meta-noxium rama
 `endurecer-fase1` (SRCREV `22cd335`) con PR a `routex-apps` pendiente de fusionar.
 **Fase 2 hecha** (2026-12-04): probada en placa y fusionada en apps (#45, `main`
 `2884be5`); meta-noxium rama `endurecer-fase2` (SRCREV `932f5dc`, lleva también la fase 1)
-con PR a `routex-apps` pendiente. **Siguiente: fase 3** (certificados y mTLS).
+con PR a `routex-apps` pendiente. **Fase 3 hecha** (2026-12-09): probada en placa y
+fusionada en apps (#46, `main` `a3d7ccd`); meta-noxium rama `endurecer-fase3` (SRCREV
+`a3d7ccd`, `1b30188`) con PR a `routex-apps` pendiente. **Siguiente: fase 4** (canales de
+gestión).
+
+## Fase 3: certificado por equipo y mTLS (hecha, 2026-12-09)
+
+Diseño aprobado el 2026-12-04 (P1-P8 con las recomendaciones; P5 con el guardado de la hora).
+- **`webcert`** (`misc`): clave ECDSA P-256 por equipo y autofirmado de 10 años, CN = número
+  de serie (el hostname si es `LB2-XXX`), SAN = hostname, en `/etc/ssl/private` (bind de
+  `/data/ssl-private`: sobrevive a actualizaciones y a la vuelta a fábrica, no va en UCI ni
+  en el `.nox`). Sustituye al `lighttpd.pem` RSA común (se borra al actualizar). `init
+  [reissue]` (lo llama el init de lighttpd; `provision done` con `reissue` rehace el
+  autofirmado con la serie), `status`, `csr [dns|ip]...` (hasta 4), `import` (clave del
+  equipo, cadena en orden, v3, uso de servidor), `selfsigned`, `rekey`, `fingerprints
+  [web|ssh]` (SHA-256; SSH con `/usr/sbin/dropbearkey -y`), `ca-check`, `crl-check`,
+  `mtls-check` (guarda de la web), `b64-encode/decode`.
+- **Huellas** (R.189): consola `web info`/`fingerprints`, `ssh info`; web System >
+  Certificates y Access > SSH; `provision status`/`done` las sacan **detrás de la línea de
+  siempre (B4J tiene que tolerarlo)**.
+- **mTLS** (R.190, D4): UCI `uhttpd.main.mtls`, `mtls_identity` (`cn` o `upn`, la parte
+  antes de `@` del UPN de Microsoft), `client_ca` y `client_crl` (PEM en base64, máx. 8 KB
+  por la línea del XML). zinit los escribe en `/etc/lighttpd` y activa
+  `ssl.verifyclient` con `enforce disable` (el login decide). Con CA cargada el navegador
+  pide certificado aunque mTLS esté off. Login: certificado válido + contraseña; el usuario
+  sale del certificado (campo fijo); un certificado de otra cuenta se rechaza antes de PAM
+  (no cuenta para faillock); la sesión guarda la huella del certificado y cae si llega con
+  otro o sin él (también las abiertas antes de activar). Guarda: solo se activa desde una
+  conexión con un certificado válido de la cuenta en uso. Vuelta atrás: consola/SSH `web` →
+  `mtls off`.
+- **CRL: una por cada CA** de `client_ca` (raíz e intermedias) en el mismo PEM: lighttpd
+  1.4.74 usa `X509_V_FLAG_CRL_CHECK | CRL_CHECK_ALL` y sin la CRL de una CA **rechaza todos
+  los certificados** (la web queda cerrada). `webcert` lo exige, rechaza las caducadas y la
+  vuelve a comprobar si cambia la CA (web y consola).
+- **Hora** (P5): `time_save_timestamp()` escribe `/etc/timestamp` en cada sincronización
+  (siempre) y en el powerfail (solo hacia delante si la hora no es fiable). Sin RTC y sin
+  NTP, el equipo arranca con la hora guardada, así que un certificado emitido después de la
+  última sincronización falla: mantener NTP.
+- Consola `web`: `mtls`, `mtls-identity`, `zmodem ca|crl`, `del ca|crl`, `show ca|crl|cert`,
+  `cert csr|import|selfsigned|rekey`, `fingerprints`. Web System > Certificates con ayuda.
+- **Fallos de la prueba** (ya en #46): el autofirmado salía como importado
+  (`X509_check_issued` exige keyCertSign; rompía P3 y `init reissue`); sin huellas SSH
+  (`dropbearkey` en `/usr/sbin`); zinit avisaba de CA no válida sin CA (`malloc` sin
+  inicializar); la página guardaba siempre `mtls off` (`load_configuration` pisaba el
+  formulario); motivo ilegible de lighttpd con otra CA (`reason(21)` → texto X.509); CRL por
+  CA (arriba); `zmodem crl` borraba el fichero recibido (`zmod_zmodem_tmp_dir_prepare()`
+  vacía el directorio de ZMODEM: los temporales de la consola van en `/tmp/.console-web`).
+- Probado en placa (W5, 2026-12-04/09, bundle dev 0.1.12): pasos 1-8 (certificado y
+  reinicio, huellas, CSR firmada por una PKI de prueba e importada, rechazos, mTLS completo,
+  CRL, UPN, vuelta atrás, persistencia en `startup.xml` sin clave privada, corte de
+  alimentación sin NTP, `init reissue`). Sin probar: `zmodem crl` con terminal ZMODEM y
+  `provision done` completo (la placa de prueba no tiene las MAC del registry válidas).
+- Recordatorios: la configuración aplicada en la web o por UCI no persiste sin `save running
+  startup`; zcrond lee la configuración de NTP al arrancar. Pendiente del diseño (P4): aviso
+  cuando la CRL esté cerca de caducar (hoy solo se ve `Next update`). EST cuando haya PKI.
 
 ## Fase 2: sesiones web, CSRF y faillock (hecha, 2026-12-04)
 
@@ -56,7 +110,7 @@ con PR a `routex-apps` pendiente. **Siguiente: fase 3** (certificados y mTLS).
    cookie `__Host-sid; Secure; HttpOnly; SameSite=Strict`; comprobación en el punto común de
    los CGI (sale Basic de lighttpd); token CSRF + `Origin`; inactividad y tope absoluto,
    logout, borrar sesiones al cambiar la cuenta; eventos de login en syslog; `pam_faillock`.
-3. **Certificados y mTLS** (e; R.189-190, R.193-195): certificado ECDSA P-256 por equipo,
+3. **Certificados y mTLS** (e; R.189-190, R.193-195): hecha, ver arriba. Certificado ECDSA P-256 por equipo,
    CSR e importación desde consola y web, mTLS opcional en la web (certificado + contraseña),
    huellas visibles y recogidas por `repair`. EST cuando haya PKI y U15.
 4. **Control de los canales de gestión** (R.77, R.184): `web.enable` real, guarda contra
