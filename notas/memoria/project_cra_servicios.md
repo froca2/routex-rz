@@ -16,8 +16,8 @@ probada en placa y fusionada en apps (#44, `main` `1caeb57`); meta-noxium rama
 **Fase 2 hecha** (2026-12-04): probada en placa y fusionada en apps (#45, `main`
 `2884be5`); meta-noxium rama `endurecer-fase2` (SRCREV `932f5dc`, lleva también la fase 1)
 con PR a `routex-apps` pendiente. **Fase 3 hecha** (2026-12-09): probada en placa y
-fusionada en apps (#46, `main` `a3d7ccd`); meta-noxium rama `endurecer-fase3` (SRCREV
-`a3d7ccd`, `1b30188`) con PR a `routex-apps` pendiente. **Siguiente: fase 4** (canales de
+fusionada en apps (#46, `main` `a3d7ccd`) y en meta-noxium (#18, SRCREV `a3d7ccd`,
+`routex-apps` `f001bf8`): **cerrada**. **Siguiente: fase 4** (canales de
 gestión).
 
 ## Fase 3: certificado por equipo y mTLS (hecha, 2026-12-09)
