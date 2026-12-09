@@ -72,8 +72,9 @@ EKU `.1`, CMS verificado); `SHA256SUMS` correcto. En luna `/home/noxium/rauc-pru
 - Prueba en placa: `routex-image-dev` acepta el bundle firmado con la llave; `routex-image` lo
   rechaza (solo CA de producción).
 - Cambiar el PIN de PIV (pudo quedar a la vista en una salida del diagnóstico).
-- LEEME de `fotas/pki` (rama de apps): "User not logged in" = sin toque; regla de polkit si se firma
-  por `ssh`; subject de `ykman` en RFC 4514; paquete `Yubico.YubiKeyManagerCLI` en Windows.
+- LEEME de `fotas/pki` actualizado con todo lo anterior en la rama `leeme-yubikey` de apps
+  (`287182a`, 2026-12-09; worktree en la VM `/home/noxium/sbox/apps-leeme`): falta abrir la PR
+  y fusionarla.
 - Segunda llave: igual con su número de serie en el CN. Decidir si es de desarrollo o de
   producción.
 - Producción: decidir el modelo (5 FIPS o 5 NFC), la estación de firma y la ceremonia real con dos CA.
