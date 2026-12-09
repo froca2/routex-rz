@@ -58,7 +58,9 @@ en meta-noxium: `routex-image-dev` ya confía en la CA de desarrollo y bitbake s
 - Script `firmar.sh [bundle] [serial] [directorio]` (en `/home/noxium/yk-prueba/` de la VM y copia
   en luna): lee el PIN con `read -s` y llama a `mkrelease.sh` con `-K dev-ca.cert.pem`.
 - Ojo al escribir el PIN: si una pregunta no lee (OpenSC a veces no lo necesita), lo tecleado sale
-  en pantalla y acaba en el shell.
+  en pantalla y acaba en el shell. Pasó el 2026-12-09 con el PIN de PIV: cambiado ese mismo día.
+- LEEME de `fotas/pki` con todo esto (preparación, subject RFC 4514, polkit, VM, PIN y toque, ids
+  de los slots): apps PR #47 (`leeme-yubikey`, `287182a`), fusionada el 2026-12-09.
 
 ## Probado (2026-12-09)
 
@@ -90,10 +92,6 @@ de esta llave). Antes de la primera release hay que sustituirlo por las dos CA r
 
 ## Falta
 
-- Cambiar el PIN de PIV (pudo quedar a la vista en una salida del diagnóstico).
-- LEEME de `fotas/pki` actualizado con todo lo anterior en la rama `leeme-yubikey` de apps
-  (`287182a`, 2026-12-09; worktree en la VM `/home/noxium/sbox/apps-leeme`): PR abierta, falta
-  fusionarla (y después `git worktree remove`).
 - Segunda llave: igual con su número de serie en el CN. Decidir si es de desarrollo o de
   producción.
 - Producción: decidir el modelo (5 FIPS o 5 NFC), la estación de firma y la ceremonia real con dos CA.
