@@ -1,6 +1,6 @@
 ---
 name: project-cra-servicios
-description: CRA hilo 6, endurecimiento de servicios (d, h, e) — propuesta en 6 fases aprobada el 2026-12-03 (D1-D12); fase 1 (dropbear, TLS y cabeceras, SNMP, hashlimit, idle SSH) y fase 2 (sesiones web, CSRF, faillock) y fase 3 (certificado por equipo, huellas, mTLS) probadas en placa y fusionadas en apps (#44, #45, #46); siguiente fase 4, canales de gestión
+description: CRA hilo 6, endurecimiento de servicios (d, h, e) — propuesta en 6 fases aprobada el 2026-12-03 (D1-D12); fase 1 (dropbear, TLS y cabeceras, SNMP, hashlimit, idle SSH) y fase 2 (sesiones web, CSRF, faillock) y fase 3 (certificado por equipo, huellas, mTLS) y fase 4 (canales de gestión: paquete mgmt, cadena MGMT, guarda, WAN cerrada de fábrica, SMS sin puerta trasera) probadas en placa y fusionadas en apps (#44, #45, #46, #48); siguiente fase 5
 metadata:
   type: project
 ---
@@ -8,7 +8,7 @@ metadata:
 Hilo 6 de [[project-cra]] (letras d, h, e). Requisitos: R.77, R.83-84, R.87, R.157-160,
 R.184, R.188-195. Cuentas y roles en [[project-cra-roles]]; la hora en [[project-cra-hora]].
 
-## Estado (2026-12-09)
+## Estado (2026-12-11)
 
 Propuesta aprobada el 2026-12-03 (con D9 cambiada y `MAX_AUTH_TRIES 6`). **Fase 1 hecha**:
 probada en placa y fusionada en apps (#44, `main` `1caeb57`); meta-noxium rama
@@ -17,8 +17,51 @@ probada en placa y fusionada en apps (#44, `main` `1caeb57`); meta-noxium rama
 `2884be5`); meta-noxium rama `endurecer-fase2` (SRCREV `932f5dc`, lleva también la fase 1)
 con PR a `routex-apps` pendiente. **Fase 3 hecha** (2026-12-09): probada en placa y
 fusionada en apps (#46, `main` `a3d7ccd`) y en meta-noxium (#18, SRCREV `a3d7ccd`,
-`routex-apps` `f001bf8`): **cerrada**. **Siguiente: fase 4** (canales de
-gestión).
+`routex-apps` `f001bf8`): **cerrada**. **Fase 4 hecha** (2026-12-11): probada en placa
+y fusionada en apps (#48, `main` `7366b97`); meta-noxium rama `endurecer-fase4` (SRCREV
+`7366b97`, `branch=main`, `136285d`) con PR a `routex-apps` **por fusionar**. **Siguiente:
+fase 5** (clave SFTP por equipo y XML 0.1.0 sin secretos).
+
+## Fase 4: canales de gestión (hecha, 2026-12-11)
+
+R.77, R.184, D7. Diseño aprobado el 2026-12-09 (P1-P9 con las recomendaciones).
+- **Paquete UCI `mgmt`**: `channel` `ssh`, `web` y `snmp` con `lan`, `wan`, `tunnel` (on/off)
+  y `src` (hasta 8 orígenes v4/v6 en CIDR, solo para WAN y túneles; la LAN la filtra la ACL);
+  `console` con `zmodem`, `at` y `sms`. Fábrica (D7): `lan on`, `wan off`, `tunnel on`,
+  `src` vacío; `zmodem on`, `at on`, `sms off`. El `oem.xml` del cliente abre `wan` con su
+  NMS. Equipos sin paquete `mgmt` quedan con la WAN cerrada (avisar en la release).
+- **Cortafuegos** (netmng `firewall.c`): cadena `MGMT` tras `ACL_WAN`/`ACL_LAN` (se suman),
+  con el `hashlimit` de la fase 1 y `LOG` "MGMT drop: " a 6/min. Un `src` no válido en UCI
+  **cierra** WAN y túneles (no abre a cualquiera) y `netmng mgmt status` dice "INVALID".
+  Cambiar `mgmt`, `ssh`, `uhttpd` o `snmp` relanza el cortafuegos.
+- **Guarda**: tiene que quedar web o SSH con alguna interfaz (SNMP no cuenta; la consola serie
+  es el último recurso, R.78). Consola y web lo rechazan y avisan si se corta el canal propio;
+  netmng, para lo importado o `uci` a mano, abre SSH en la LAN y lo registra.
+- `uhttpd.main.enable` real (consola `web enable`, System > Settings); SSH `enable` y `port`
+  reales (antes `ssh@ssh[0]` sin punto: dropbear siempre en el 22 y `password_disable` nunca
+  aplicado; **nota de release: ahora se aplica**). `ssh password_disable` en la consola;
+  consola y web lo rechazan sin ninguna clave de usuario.
+- **ZMODEM** y **`console_at`** desactivables. **SMS**: fuera `AT*secret` (shell de root con la
+  clave común de `cry`) y los teléfonos fijos de Noxium; con `sms on`, lista de teléfonos
+  obligatoria; remitente validado (inyección en `proc_shell`); por SMS solo lecturas y
+  `AT*ZSIM`, sin órdenes encadenadas.
+- Consola: módulo `mgmt`; web: **Access > Management** con ayuda.
+- De paso: syslog con `imklog` (kernel warning o peor; antes los `LOG` del cortafuegos solo
+  salían en `dmesg`); consola con tope de `MOD_MAX_ARGS` de 32 (cada módulo fija el suyo) y
+  aviso de demasiados argumentos o comillas sin cerrar (antes la línea se perdía en
+  silencio); wanvisor crea `/etc/qmi` y `/etc/ppp/chatscripts` (la receta `routex-apps`
+  borra los directorios vacíos y la WAN móvil no arrancaba con la imagen de bitbake);
+  `AT*ZSIM=` no funcionaba nunca (`argc == 5` con 7 campos).
+- **Prueba en placa** (2026-12-10/11, pasos 0-10 y comprobación final con el bundle de
+  `0d6db5b`): todo bien. WAN por SFP a otro W5 (con NAT) y por el módem con SIM.
+- **Pendiente aparte** (ajeno a la fase): syslog `peers` admite solo 3 (`MOD_MAX_ARGS 4`,
+  `argc < 6`; la ayuda dice 5); QoS podría dejar las listas entre comillas con el tope de 32;
+  SMS: `mdm_send_sms()` y `mdm_send_sms_segment_quectel()` esperan 10 s tras el Ctrl+Z
+  (Quectel hasta 120 s), por qué quedaban SMS sin borrar, y órdenes por SMS con Fibocom
+  (`mdm_send_sms_segment` solo sabe Quectel); zserial (TCP 40000/50000) sin filtro de origen
+  (R.77); sin comprobar la vuelta a `/etc/network/iptables.up.run`; `system-settings.sh`
+  vacía `ssh.authorizedKeys`. El ACL de laboratorio (`10.37.44.0/24`) sigue en el XML de
+  fábrica: lo quita la fase 5.
 
 ## Fase 3: certificado por equipo y mTLS (hecha, 2026-12-09)
 
@@ -113,7 +156,7 @@ Diseño aprobado el 2026-12-04 (P1-P8 con las recomendaciones; P5 con el guardad
 3. **Certificados y mTLS** (e; R.189-190, R.193-195): hecha, ver arriba. Certificado ECDSA P-256 por equipo,
    CSR e importación desde consola y web, mTLS opcional en la web (certificado + contraseña),
    huellas visibles y recogidas por `repair`. EST cuando haya PKI y U15.
-4. **Control de los canales de gestión** (R.77, R.184): `web.enable` real, guarda contra
+4. **Control de los canales de gestión** (R.77, R.184): hecha, ver arriba. `web.enable` real, guarda contra
    apagar el último canal, interfaces y orígenes por canal (cadena `MGMT`), gestión cerrada
    en la WAN de fábrica (D7), `console_at` y ZMODEM desactivables.
 5. **Clave SFTP por equipo y XML 0.1.0 sin secretos** (b, e; R.189, R.192): ver abajo.
