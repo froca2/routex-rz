@@ -235,6 +235,11 @@ out-of-band). Lista en `memoria/project_functional_requirements.md`.
 
 ### Comprobaciones en equipo
 
+- **Ethernet caída en un arranque** (2026-12, una vez, no reproducido): `ravb` `eth0` con
+  `NETDEV WATCHDOG` y reset a los 665 s, `sfp0` rebota y `page_pool` atascado; volvió al
+  reiniciar. Si se repite, recoger lo de `memoria/project_ravb_tx_timeout.md` antes de
+  reiniciar.
+
 - Avahi y rpcbind fuera de la imagen (2026-09-30): confirmar que `netstat -tuln` ya no
   muestra el 5353/udp ni el 111.
 
