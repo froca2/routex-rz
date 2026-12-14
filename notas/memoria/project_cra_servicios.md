@@ -21,8 +21,8 @@ fusionada en apps (#46, `main` `a3d7ccd`) y en meta-noxium (#18, SRCREV `a3d7ccd
 y fusionada en apps (#48, `main` `7366b97`); meta-noxium PR #19 (`endurecer-fase4`, SRCREV
 `7366b97`, `branch=main`) fusionada en `routex-apps` (`8a1aeb4`): **cerrada**. **Fase 5
 hecha** (2026-12-14): probada en placa y fusionada en apps (#49, `main` `79405d1`);
-meta-noxium rama `endurecer-fase5` (SRCREV `79405d1`, `branch=main`, `8a47d71`) con PR a
-`routex-apps` **por fusionar**. **Siguiente: fase 6.**
+meta-noxium PR #20 y #21 (`endurecer-fase5`, SRCREV `79405d1`, `branch=main`) fusionadas
+en `routex-apps` (`bb4c84a`): **cerrada**. **Siguiente: fase 6.**
 
 ## Fase 5: clave SFTP por equipo y XML sin secretos (hecha, 2026-12-14)
 
