@@ -1,6 +1,6 @@
 ---
 name: project-cra-servicios
-description: CRA hilo 6, endurecimiento de servicios (d, h, e) — propuesta en 6 fases aprobada el 2026-12-03 (D1-D12); fase 1 (dropbear, TLS y cabeceras, SNMP, hashlimit, idle SSH) y fase 2 (sesiones web, CSRF, faillock) y fase 3 (certificado por equipo, huellas, mTLS) y fase 4 (canales de gestión: paquete mgmt, cadena MGMT, guarda, WAN cerrada de fábrica, SMS sin puerta trasera) probadas en placa y fusionadas en apps (#44, #45, #46, #48); siguiente fase 5
+description: CRA hilo 6, endurecimiento de servicios (d, h, e) — propuesta en 6 fases aprobada el 2026-12-03 (D1-D12); fase 1 (dropbear, TLS y cabeceras, SNMP, hashlimit, idle SSH) y fase 2 (sesiones web, CSRF, faillock) y fase 3 (certificado por equipo, huellas, mTLS) y fase 4 (canales de gestión: paquete mgmt, cadena MGMT, guarda, WAN cerrada de fábrica, SMS sin puerta trasera) probadas en placa y fusionadas en apps (#44, #45, #46, #48); fase 5 (clave SFTP por equipo, CA de host, %serial, XML sin secretos que siguen a la imagen) probada y apps #49 fusionada; siguiente fase 6
 metadata:
   type: project
 ---
@@ -8,7 +8,7 @@ metadata:
 Hilo 6 de [[project-cra]] (letras d, h, e). Requisitos: R.77, R.83-84, R.87, R.157-160,
 R.184, R.188-195. Cuentas y roles en [[project-cra-roles]]; la hora en [[project-cra-hora]].
 
-## Estado (2026-12-11)
+## Estado (2026-12-14)
 
 Propuesta aprobada el 2026-12-03 (con D9 cambiada y `MAX_AUTH_TRIES 6`). **Fase 1 hecha**:
 probada en placa y fusionada en apps (#44, `main` `1caeb57`); meta-noxium rama
@@ -19,8 +19,58 @@ con PR a `routex-apps` pendiente. **Fase 3 hecha** (2026-12-09): probada en plac
 fusionada en apps (#46, `main` `a3d7ccd`) y en meta-noxium (#18, SRCREV `a3d7ccd`,
 `routex-apps` `f001bf8`): **cerrada**. **Fase 4 hecha** (2026-12-11): probada en placa
 y fusionada en apps (#48, `main` `7366b97`); meta-noxium PR #19 (`endurecer-fase4`, SRCREV
-`7366b97`, `branch=main`) fusionada en `routex-apps` (`8a1aeb4`): **cerrada**. **Siguiente:
-fase 5** (clave SFTP por equipo y XML 0.1.0 sin secretos).
+`7366b97`, `branch=main`) fusionada en `routex-apps` (`8a1aeb4`): **cerrada**. **Fase 5
+hecha** (2026-12-14): probada en placa y fusionada en apps (#49, `main` `79405d1`);
+meta-noxium rama `endurecer-fase5` (SRCREV `79405d1`, `branch=main`, `8a47d71`) con PR a
+`routex-apps` **por fusionar**. **Siguiente: fase 6.**
+
+## Fase 5: clave SFTP por equipo y XML sin secretos (hecha, 2026-12-14)
+
+Letras b y e; R.189, R.192. Diseño aprobado el 2026-12-14 (P1-P11 con las recomendaciones;
+`sshpass` se queda en la imagen, D9).
+- **Clave del equipo**: `webcert sftp init|pubkey|rekey`, Ed25519 hecha con OpenSSL en
+  formato openssh-key-v1, en `/etc/ssl/private/sftp_ed25519` (0600, bind de
+  `/data/ssl-private`: sobrevive a actualizaciones y a la vuelta a fábrica; no va en UCI ni
+  en el `.nox`). Sin `.pub`: la pública sale de la privada. zinit la crea en el primer
+  arranque; `provision status/done` sacan `sftp ssh-ed25519 SHA256:…` y `sftp-pubkey
+  ssh-ed25519 AAAA… <serie>` (**B4J debe tolerarlas**). Rotación: consola `remote device-key
+  rekey <serie>` y web **New Device Key**, con aviso en el log (vieja y nueva).
+- **remote**: SFTP solo con esa clave (`BatchMode`, `IdentitiesOnly`, sin contraseña ni
+  `sshpass`); fuera `remote.key` (la clave común; netmng borra `/home/root/.ssh/remote_privkey`
+  y `remote.key` desaparece de UCI al guardar). Servidor comprobado por `hostkey` (huella,
+  `KnownHostsCommand`) o `hostca` (`@cert-authority`). **Sin `hostca`, solo claves de host
+  sin certificado** (`HostKeyAlgorithms`): con certificado de host en el servidor, la huella
+  sola fallaba ("REMOTE HOST IDENTIFICATION HAS CHANGED"), fallo de la fase 3 del hilo 4. Con
+  las dos y servidor con certificado, **decide la CA** (comportamiento de OpenSSH; lo dice la
+  ayuda). `%serial` en el usuario (una cuenta por equipo con el mismo `oem.xml`; sin número
+  de serie no conecta); `%%` descartado (un `%` no es usuario válido). Si el servidor rechaza
+  la clave, el log da su huella; aviso con ftp/tftp ("cleartext").
+- Consola `remote`: `hostca` (con o sin comillas), `device-key rekey`, `info` con la clave y
+  el usuario resuelto, `crosscheck` (sftp con dirección necesita `hostkey` o `hostca`). Web
+  System > Remote con la clave, Host CA y ayuda; Remote, Upgrade y Configuration sin campos
+  de clave privada (**Configuration mandaba la contraseña cifrada al navegador**: ahora
+  `dummy`). SNMP: los campos `.encrypt` no se leen (contraseña de `remote` = "").
+- **XML 0.1.0** (factory y oem DEF): sin reglas "Prueba" ni ACL de laboratorio, sin
+  `com2sec`, sin la reserva DHCP, `remote` solo `protocol sftp`, dos APN sin nombre ni
+  credenciales (wanvisor toma las dos primeras secciones como las fijas de cada SIM),
+  banner "Routex W5".
+- **Los XML por defecto siguen a la imagen** (meta-noxium `routex-parameters.init`): antes
+  solo se copiaban en el primer arranque y una actualización no los cambiaba.
+  `factory.xml` se iguala siempre; `oem.xml` y `startup.xml` solo si siguen siendo la copia
+  de la imagen (huellas `.oem.md5` y `.startup.md5` en `/data/parameters`; en los equipos
+  de antes, igual que el factory/oem viejo). Así llegan también a los equipos de almacén;
+  lo guardado en el equipo no se toca (`oem.xml` cambiado: aviso en el log). Corre en
+  `S05`, antes de la hora: las huellas quedan con fecha de 1970.
+- **Prueba en placa** (2026-12-14, contra `boxserver` con usuario `rtxsftp` enjaulado,
+  `AuthorizedKeysFile /etc/ssh/authorized_keys/%u` y certificado de host de una CA de
+  prueba): pasos 0-8 bien (clave, sin y con la pública, huella buena y mala, CA buena y
+  ajena, `%serial` con "Invalid user rtx-<serie>" en el servidor, rotación, SNMP, vuelta a
+  fábrica, actualización con XML viejos). `snmpset` v3 sin probar (sin usuario v3).
+  Incidencia: un `routex-parameters.init` con CRLF (`sh` no lo ejecuta) dejó la placa sin
+  `/data/parameters` montado; `/data` intacto, vuelta a la otra ranura.
+- **Pendiente aparte**: con SNMP apagado, `/etc/snmp/snmpd.conf` se queda del último
+  arranque con SNMP (comunidades y contraseñas v3 en claro, 0600): zinit solo lo escribe si
+  está encendido; debería borrarlo.
 
 ## Fase 4: canales de gestión (hecha, 2026-12-11)
 
