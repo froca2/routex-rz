@@ -3,7 +3,9 @@
 Router industrial con radio móvil sobre Renesas RZ/G2UL (Cortex-A55). Dos mitades con reglas
 distintas: la **imagen Yocto scarthgap** (en luna) y las **aplicaciones propias** (en la VM
 del SDK, en el PC de la oficina). Esta carpeta no tiene código: es el contexto del proyecto,
-compartido por git entre los PC del usuario.
+compartido por git entre los PC del usuario y con Nacho: `origin` = GitHub privado
+`git@github.com:froca2/routex-rz.git` desde el 2026-12-14; el antiguo de luna queda como
+remoto `luna` (ver `notas/memoria/project_notas_github.md`).
 
 ## Al empezar un hilo
 
