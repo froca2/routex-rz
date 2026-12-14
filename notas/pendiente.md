@@ -262,6 +262,9 @@ out-of-band). Lista en `memoria/project_functional_requirements.md`.
 - **Visto en la fase 5 del hilo 6** (2026-12-14): con SNMP apagado, `/etc/snmp/snmpd.conf`
   se queda del último arranque con SNMP (comunidades y contraseñas v3 en claro, 0600); zinit
   debería borrarlo.
+- **SFTP con certificados SSH de usuario** (para más adelante, si un cliente quiere una sola
+  línea de confianza para la flota): `webcert sftp cert import` y `CertificateFile` en `remote`;
+  ver `memoria/project_cra_servicios.md` (fase 5, clave de flota).
 - `AT+CEMODE` no se usa en ninguna parte del árbol.
 - `wanvisor/source/wan_eth.c` — `simActive = 1` escrito a mano.
 - `ztest.c` — mezcla convenciones de numeración de SIM.

@@ -72,6 +72,33 @@ Letras b y e; R.189, R.192. Diseño aprobado el 2026-12-14 (P1-P11 con las recom
   arranque con SNMP (comunidades y contraseñas v3 en claro, 0600): zinit solo lo escribe si
   está encendido; debería borrarlo.
 
+### Si el cliente quiere una sola clave para toda la flota (2026-12-14)
+
+Preguntar antes qué quiere de verdad; tres respuestas, de mejor a peor:
+1. **Una sola cuenta en el servidor** (ya funciona): todos con el mismo usuario y cada uno
+   con su clave; la B4J recoge `sftp-pubkey` de `provision done` y el servidor las acepta
+   en `authorized_keys` o, mejor, con `AuthorizedKeysCommand` contra el inventario de la B4J
+   (baja = quitarla del inventario).
+2. **Una sola línea de confianza: certificados SSH de usuario** (**para más adelante**,
+   cuando un cliente lo pida): el cliente firma la pública de cada equipo con su CA
+   (`ssh-keygen -s ca-flota -I <serie> -n <usuario> -V +2y equipo.pub`) y el servidor pone
+   `TrustedUserCAKeys`; bajas con `RevokedKeys` (KRL) y renovación antes de caducar. Cada
+   equipo conserva su clave. **Falta**: `webcert sftp cert import` (el certificado es
+   público) y que `remote` lo pase con `CertificateFile`. Poco desarrollo, sin secretos.
+3. **Un par compartido** (alternativa de P4, solo si lo exige; decisión y riesgo del
+   cliente, en su análisis de riesgos): se pierde la revocación por equipo y la trazabilidad,
+   y un equipo comprometido entrega la de toda la flota.
+   - **Sin desarrollo, con root** (fábrica o B4J al aprovisionar, nunca el cliente en
+     producción, que no tiene shell): copiar la privada de flota en
+     `/etc/ssl/private/sftp_ed25519` (root, 0600). `webcert` la acepta si es **Ed25519
+     OpenSSH sin contraseña** (otro tipo se descarta y genera una propia sin avisar); no
+     queda marcada como importada; sobrevive a actualizaciones y vuelta a fábrica.
+   - **Para que la cargue el cliente** (1-2 días con prueba en placa, solo si lo pide):
+     `webcert sftp import` (validar, escribir atómico 0600, `LOG_WARNING` con la huella y
+     marca "importada" que `rekey` quita), consola `remote device-key import` y web solo
+     admin, aviso "fleet key imported" en `remote info`, web y `provision status`. Nunca en
+     UCI, `oem.xml` ni `.nox`.
+
 ## Fase 4: canales de gestión (hecha, 2026-12-11)
 
 R.77, R.184, D7. Diseño aprobado el 2026-12-09 (P1-P9 con las recomendaciones).
