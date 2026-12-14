@@ -20,8 +20,9 @@ claves) y le daba una shell en luna.
 2026-12-14, `froca@FOX-PC-05` (`~/.ssh/id_ed25519` de Windows). Antes nunca se había hecho
 push a GitHub desde Windows.
 
+**Nacho añadido como colaborador el 2026-12-14.**
+
 **Pendiente:**
-- Añadir a Nacho como colaborador (Settings → Collaborators).
 - PC de casa: dar de alta su clave pública en `froca2` (o crear una) y
   `git remote set-url origin git@github.com:froca2/routex-rz.git` (y
   `git remote add luna froca@luna.local:git/routex-rz.git` si se quiere el espejo).
