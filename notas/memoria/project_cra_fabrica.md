@@ -27,3 +27,13 @@ Aceptable, y el CRA la espera (letra b, volver al estado original), si:
 - Riesgo que queda: disponibilidad, con acceso físico. Propuesta: pulsación de 10 s o más con
   aviso por LED; mandar el evento al syslog remoto antes de borrar; opcional, botón
   configurable por el administrador (habilitado, solo reinicio o deshabilitado).
+
+## Vuelta a fábrica real (usuario, 2026-12-15)
+
+Hasta ahora "factory" es volver a la configuración `oem`. Falta llevar el equipo a
+`factory.xml` borrando los secretos de usuario, logs, etc. Idea del usuario: una pulsación
+extra prolongada del botón de gestión, y de paso quitar la parte de consola serie del botón,
+que no tiene sentido en el W5. Con la fase 6 del hilo 6 ([[project-cra-servicios]]) los
+secretos van con `cry.key` del equipo (`/data/ssl-private`): decidir si la vuelta a fábrica
+real la regenera (deja ilegible todo lo anterior) y qué pasa con la frase guardada de los
+`.nox` y el `oem-source` de `provision oem`.

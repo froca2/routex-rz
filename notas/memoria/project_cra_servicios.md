@@ -1,6 +1,6 @@
 ---
 name: project-cra-servicios
-description: CRA hilo 6, endurecimiento de servicios (d, h, e) — propuesta en 6 fases aprobada el 2026-12-03 (D1-D12); fase 1 (dropbear, TLS y cabeceras, SNMP, hashlimit, idle SSH) y fase 2 (sesiones web, CSRF, faillock) y fase 3 (certificado por equipo, huellas, mTLS) y fase 4 (canales de gestión: paquete mgmt, cadena MGMT, guarda, WAN cerrada de fábrica, SMS sin puerta trasera) probadas en placa y fusionadas en apps (#44, #45, #46, #48); fase 5 (clave SFTP por equipo, CA de host, %serial, XML sin secretos que siguen a la imagen) probada y apps #49 fusionada; siguiente fase 6
+description: CRA hilo 6, endurecimiento de servicios (d, h, e) — propuesta en 6 fases aprobada el 2026-12-03 (D1-D12); fase 1 (dropbear, TLS y cabeceras, SNMP, hashlimit, idle SSH) y fase 2 (sesiones web, CSRF, faillock) y fase 3 (certificado por equipo, huellas, mTLS) y fase 4 (canales de gestión: paquete mgmt, cadena MGMT, guarda, WAN cerrada de fábrica, SMS sin puerta trasera) probadas en placa y fusionadas en apps (#44, #45, #46, #48); fase 5 (clave SFTP por equipo, CA de host, %serial, XML sin secretos que siguen a la imagen) probada y apps #49 fusionada; fase 6 (cry con clave por equipo, .nox con frase, provision oem, %serial/%unesa en APN) probada y apps #50 fusionada: hilo cerrado
 metadata:
   type: project
 ---
@@ -8,7 +8,7 @@ metadata:
 Hilo 6 de [[project-cra]] (letras d, h, e). Requisitos: R.77, R.83-84, R.87, R.157-160,
 R.184, R.188-195. Cuentas y roles en [[project-cra-roles]]; la hora en [[project-cra-hora]].
 
-## Estado (2026-12-14)
+## Estado (2026-12-15)
 
 Propuesta aprobada el 2026-12-03 (con D9 cambiada y `MAX_AUTH_TRIES 6`). **Fase 1 hecha**:
 probada en placa y fusionada en apps (#44, `main` `1caeb57`); meta-noxium rama
@@ -22,7 +22,55 @@ y fusionada en apps (#48, `main` `7366b97`); meta-noxium PR #19 (`endurecer-fase
 `7366b97`, `branch=main`) fusionada en `routex-apps` (`8a1aeb4`): **cerrada**. **Fase 5
 hecha** (2026-12-14): probada en placa y fusionada en apps (#49, `main` `79405d1`);
 meta-noxium PR #20 y #21 (`endurecer-fase5`, SRCREV `79405d1`, `branch=main`) fusionadas
-en `routex-apps` (`bb4c84a`): **cerrada**. **Siguiente: fase 6.**
+en `routex-apps` (`bb4c84a`): **cerrada**. **Fase 6 hecha** (2026-12-15): probada en placa
+y fusionada en apps (#50, `main` `59b18b6`); meta-noxium `endurecer-fase6` (SRCREV
+`59b18b6`, `branch=main`) PR #22 fusionada en `routex-apps` (`0a4aa55`): **cerrada. Las 6 fases
+hechas.**
+
+## Fase 6: `cry` con clave por equipo y `.nox` con frase (hecha, 2026-12-15)
+
+Letra e; R.192 (y R.191). Diseño aprobado el 2026-12-15 (P1-P16 con las recomendaciones).
+Apps #50 (`main` `59b18b6`); meta-noxium PR #22 (`endurecer-fase6`, SRCREV `59b18b6`,
+`branch=main`) fusionada en `routex-apps` (`0a4aa55`).
+
+- **Clave del equipo**: 32 bytes aleatorios en `/etc/ssl/private/cry.key` (0600, en
+  `/data/ssl-private`, que ya montaba `routex-data` desde la fase 5), índice `0x40`. La crea
+  la librería la primera vez que hace falta y solo si el directorio está montado (otro
+  `st_dev` que `/etc`). Todo lo que se cifra en el equipo la usa (contraseñas, hashes, APN,
+  `remote`, syslog guardado). `cry key status` da su id (SHA-256 truncado, no la clave).
+- **Clave común**: de las 10 de `cry_key_get.c` queda solo la 0, **solo para leer** lo
+  anterior (aviso en el log una vez por proceso); nunca se cifra con ella. **Quitarla antes
+  de la primera release** (P3). Si la clave del equipo no descifra algo (placa sustituida,
+  clave borrada, datos alterados), error en el log una vez por proceso.
+- **`.nox` con frase**: tipo `CONF_KDF` (4), índice `0x41`; scrypt N=2^15 r=8 p=1 y sal de
+  16 bytes en el AAD; frase de 12 a 127 caracteres. Al exportar, los secretos del XML pasan
+  de la clave del equipo a la de la frase (sustitución textual de los valores `"vxFok...`);
+  al importar, a la del equipo que importa (también los heredados con la clave común, y
+  `xml_import` hace lo mismo opción a opción). **Sin frase no se exporta.** Los `.nox`
+  heredados se importan con aviso. Aviso si el XML es de otro número de serie.
+- **Frase**: `parameters -k` la lee por stdin (vacía = la guardada); sin `-k`, la guardada
+  (SNMP). Guardada en `remote.@server[0].nox_passphrase` cifrada con la clave del equipo
+  (consola `remote` → `nox-passphrase`, web System > Remote, solo escritura); viaja dentro
+  del `.nox` (cifrada con la propia frase), así una placa de sustitución la recupera.
+  Consola: `save` con `remote` o `zmodem` pide la frase sin eco (dos veces al exportar,
+  Enter = la guardada). Web: campos en System > Configuration.
+- **`provision oem <fichero.nox>`** (frase por stdin, P15): oem del cliente con los secretos
+  con la clave del equipo, a `startup` y `running`; `provision status` imprime
+  `oem-source sha256:<huella del .nox>` (o `image`). La B4J ya no usa `cry` (P10).
+- **Marcadores** (P16): `%serial` y `%unesa`, con prefijo y sufijo, en usuario y contraseña
+  de las APN (`wanvisor`) y en el usuario de `remote`; sin aprovisionar, error en el log y
+  el valor sin resolver. Para clientes con APN por equipo sin `oem.xml` por equipo.
+- Otros: SNMP ya no devuelve la contraseña de APN en claro (GET vacío); `config` falla si
+  un XML de la imagen lleva valores cifrados; `cry say` enseña la cabecera de un `.nox`
+  con frase; fuera `autopass` y `fautopass`.
+- **Probado en placa** (2026-12-15, bundle dev svn 2, plan `fase6-prueba-en-placa.md` en
+  las notas compartidas): migración al instalar, exportar e importar por web, consola y
+  SFTP, rechazos, placa sustituida recuperada con el `.nox`, `.nox` heredado, frase
+  guardada con las órdenes de SNMP, `provision oem`, marcadores en QMI. Sin probar en placa:
+  el GET SNMP de la contraseña de APN (revisado en el código) y el error de los marcadores
+  con el UNESA de relleno.
+- **Vuelta a fábrica real** (borrar secretos de usuario, logs, etc., hasta `factory.xml`,
+  con una pulsación más larga del botón): al hilo 7 ([[project-cra-fabrica]]).
 
 ## Fase 5: clave SFTP por equipo y XML sin secretos (hecha, 2026-12-14)
 
@@ -237,7 +285,7 @@ Diseño aprobado el 2026-12-04 (P1-P8 con las recomendaciones; P5 con el guardad
    apagar el último canal, interfaces y orígenes por canal (cadena `MGMT`), gestión cerrada
    en la WAN de fábrica (D7), `console_at` y ZMODEM desactivables.
 5. **Clave SFTP por equipo y XML 0.1.0 sin secretos** (b, e; R.189, R.192): ver abajo.
-6. **`cry` con clave por equipo** (e; R.192): plan propio antes de tocar código.
+6. **`cry` con clave por equipo** (e; R.192): hecha, ver arriba.
 
 Fuera: NETCONF/RESTCONF y aprovisionamiento automático (hilo propio, tras el hilo 5);
 separar privilegios de lighttpd y los CGI (análisis de riesgos, hilo 8).
@@ -335,7 +383,7 @@ de fábrica. El hilo 1 solo añadió el paquete `users`.
 
 ## Otros
 
-- **Clave por equipo de `cry`**: hoy común; con ella, un hash cifrado de un `.nox` filtrado se
+- **Clave por equipo de `cry`** (hecho en la fase 6): era común; con ella, un hash cifrado de un `.nox` filtrado se
   descifra y se ataca por fuerza bruta. El `.nox` lleva el paquete `users` con los hashes
   cifrados (fase 1 del hilo 1): valorar la opción de exportar sin cuentas.
 - **Un mismo fichero de configuración para toda la flota sin clave común** (pregunta del
@@ -357,7 +405,8 @@ de fábrica. El hilo 1 solo añadió el paquete `users`.
        la lista. Encaja con U15, R.83-84 y la PKI.
      - c) **Fichero en claro y firmado por canal autenticado** (HTTPS/SFTP con mTLS); no
        sirve para la exportación manual por la web.
-  Propuesta: 1 y 2 siempre; para la flota, a) ahora y b) con U15 y PKI. Sin decidir.
+  Propuesta: 1 y 2 siempre; para la flota, a) ahora y b) con U15 y PKI. **Hechos 2 y a)
+  en la fase 6**; 1 (firma) y b) quedan para U15 y la PKI.
 - **Aprovisionamiento automático, nivel 3 (R.83-84)**: interesa (usuario, 2026-10-21). Sin USB
   accesible en el W5; arranque inicial por la SIM y la red móvil con el APN del `oem.xml`;
   descargar `<serie>.nox` del servidor del `oem.xml` comprobando su clave o su CA, mejor con
