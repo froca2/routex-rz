@@ -178,7 +178,8 @@ bearers), pero no es parte de esta integración.
 4. Al cerrar, actualizar esta nota (comandos probados, sorpresas) y `notas/proyecto.md` §1
    (lista de módems).
 
-**Pruebas en el equipo:** `ssh -i ~/root-key root@192.168.12.1` desde FOX-PC-05. El wanvisor
+**Pruebas en el equipo:** el W5 de Nacho, con su clave de root (ver [[reference-nacho]]; la
+`root-key` de FOX-PC-05 es de froca). El wanvisor
 de prueba con `POWERON_ONLY` ignora `SIGTERM`: `kill -9` y `/etc/init.d/wanvisor start`, o el
 nuevo sale con `EBUSY`.
 

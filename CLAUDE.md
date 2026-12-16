@@ -7,9 +7,22 @@ compartido por git entre los PC del usuario y con Nacho: `origin` = GitHub priva
 `git@github.com:froca2/routex-rz.git` desde el 2026-12-14; el antiguo de luna queda como
 remoto `luna` (ver `notas/memoria/project_notas_github.md`).
 
+## Quién trabaja (leer primero)
+
+Dos personas, cada una con su Claude y **sus propios accesos**:
+- **froca**: responsable del proyecto; decide las fusiones de PR y los cambios de Yocto.
+  Trabaja en FOX-PC-05 (oficina) o en el PC de casa.
+- **Nacho**: en su VM `Nacho` (10.133.2.23). Ahora integra el módem Telit FN920C04
+  (`notas/memoria/project_fn920c04.md`). Sus accesos en `notas/memoria/reference_nacho.md`.
+
+Saber con quién se trabaja (`hostname`, `whoami`, la ruta del clon) y usar **solo los accesos
+de esa persona** (sección "Acceso a las máquinas"). No usar claves, cuentas ni máquinas de la
+otra aunque aparezcan en las notas.
+
 ## Al empezar un hilo
 
-1. `git pull` en esta carpeta (el usuario trabaja desde dos PC: oficina y casa).
+1. `git pull --rebase` en esta carpeta (froca trabaja desde dos PC y Nacho desde su VM: las
+   notas cambian entre sesiones).
 2. Leer `notas/memoria/INDICE.md` y abrir solo las notas que toquen al tema del hilo.
    Detalle amplio en `notas/proyecto.md`, `notas/trabajo-hecho.md` y `notas/pendiente.md`.
 
@@ -20,15 +33,19 @@ tema en `notas/memoria/` con su línea en `INDICE.md`; estado en `pendiente.md`)
 commit + push. **El contexto duradero va en `notas/`, no en la memoria privada de Claude**,
 que es local a cada PC. La memoria privada solo para cosas de ese PC concreto.
 
+Con dos personas escribiendo: cada uno actualiza sobre todo **su nota de tema**; en
+`INDICE.md` y `pendiente.md`, cambios pequeños (son los que chocan). Antes del push,
+`git pull --rebase`; si hay conflicto, resolverlo conservando lo de los dos, nunca pisar.
+
 ## Cómo trabajar
 
 - **Apps y `meta-noxium`: rama y PR** (en `meta-noxium` desde el 2026-10-29). Editar en una
   rama del tema en el clon (`git switch -c <tema>`), compilar (o `bitbake`), commit, push de
   la rama y pasar el enlace de la PR. **Nunca commit ni push a `main`**: la fusión la decide
-  el usuario.
+  froca (también la de las PR de Nacho).
 - **Resto del árbol Yocto: proponer, no editar** (`build/conf/local.conf`, ramas y ficheros de
-  poky, meta-openembedded, meta-arm y meta-renesas): enseñar el diff y que lo aplique el
-  usuario. Solo aplicar directamente cuando haya aprobado **ese** cambio concreto.
+  poky, meta-openembedded, meta-arm y meta-renesas): enseñar el diff y que lo aplique froca.
+  Solo aplicar directamente cuando haya aprobado **ese** cambio concreto.
 - Investigar en solo lectura (grep, find, dmesg, qmicli…) siempre está bien. Las notas de
   esta carpeta sí se editan libremente.
 - Contestar en castellano.
@@ -36,6 +53,14 @@ que es local a cada PC. La memoria privada solo para cosas de ese PC concreto.
   `notas/memoria/project_functional_requirements.md`.
 
 ## Acceso a las máquinas
+
+### Nacho
+
+Ver `notas/memoria/reference_nacho.md`: VM `Nacho` con su clon de las apps y su SDK, su
+cuenta de GitHub y su W5. **Sin acceso a luna ni a la VM `sbox-rz`** por ahora: lo que
+necesite de allí (bitbake, imágenes, ficheros), pedirlo a froca.
+
+### froca
 
 - **Desde casa, lo normal es escritorio remoto a FOX-PC-05**: misma sesión de Claude y mismo
   acceso a luna y a la VM que en la oficina. La alternativa es trabajar en el PC de casa por

@@ -198,6 +198,11 @@ encendido por nivel; falta esperar ~1 s entre bajar `pkey` y cortar `power` al a
 (pines 20 y 67 del M.2 al aire en el W5: correcto).
 Manuales en `doc/FN920C04/` del PC de la oficina (sin subir).
 
+### W5 de Nacho — por preparar; ver `memoria/reference_nacho.md`
+
+Arranca de SD con una versión antigua: bootloader propio en la SPI, `.wic` a la eMMC,
+`provision` y el `.nox` del W5 de froca (con frase). Nacho: clave SSH en su cuenta de GitHub.
+
 ### Registro de una SIM TGEL con el FG132-GL — a la espera de Fibocom
 
 La SIM (`iot.tgel.es`, Vodafone GDSP) acampa con `+CEREG: 3,2` sin causa de rechazo; registra
