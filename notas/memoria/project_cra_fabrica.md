@@ -1,13 +1,13 @@
 ---
 name: project-cra-fabrica
-description: CRA hilo 7, registro y vuelta a fábrica — fase 1 (vuelta a fábrica real por botón, consola y web; botón con tiempos y LED; system.button) probada en placa y apps #52 fusionada (2026-12-17), con tres arreglos de la prueba (salud de la ranura sin WAN, mTLS tras importar, aviso de importar); fase 2 (registro, letra l) por empezar con dos hallazgos
+description: CRA hilo 7, registro y vuelta a fábrica — fase 1 (vuelta a fábrica real por botón, consola y web; botón con tiempos y LED; system.button) probada en placa y apps #52 fusionada y meta-noxium #23 (2026-12-17), con tres arreglos de la prueba (salud de la ranura sin WAN, mTLS tras importar, aviso de importar); fase 2 (registro, letra l) por empezar con dos hallazgos
 metadata:
   type: project
 ---
 
 **Estado (2026-12-17): fase 1 probada en placa y apps #52 fusionada** (`main` `0f09840`);
-meta-noxium rama `fabrica-real` (`d06bc64` init + `c58a151` SRCREV `0f09840`, `branch=main`)
-**con PR a `routex-apps` por abrir/fusionar**. Siguiente: **fase 2, registro (letra l)**.
+meta-noxium PR #23 (`fabrica-real`, `d06bc64` init + SRCREV `0f09840`, `branch=main`)
+fusionada en `routex-apps` (`05ef3df`): **fase 1 cerrada**. Siguiente: **fase 2, registro (letra l)**.
 Hilo 7 de [[project-cra]] (letras b, l, m; R.159-165, R.184). Propuesta aprobada el
 2026-12-15 (P1-P13; el detalle quedó en las notas compartidas de la sesión, `hilo7-diseno.md`,
 `hilo7-prueba-en-placa.md` y `hilo7-prs.md`). Los logs de cuentas están en
