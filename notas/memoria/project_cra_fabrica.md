@@ -101,7 +101,11 @@ Tres PR seguidas: 2a persistencia + historial, 2b formato y SIEM, 2c eventos.
   reposo y 1,36 s con carga; 64 KB + fsync en 28-61 ms. En placa, con carga, la última línea
   se guarda 13 ms antes del POWER_FAIL y llega a guardarse la parada.
 - **Desgaste de la eMMC** (Kioxia 4 GB, medido): `/data` ~32 MB/día, casi todo de
-  `/data/timestamp` (cada ~2 min); `timestamp` cada hora propuesto, **sin decidir**.
+  `/data/timestamp` (cada ~2 min). **`timestamp` cada hora** (decidido el 2026-12-18):
+  `set_hw_clock_periodic()` en la sincronización NTP y la de red móvil solo lo reescribe si
+  la última escritura tiene más de una hora (mtime) o está en el futuro; reinicio, apagado,
+  POWER_FAIL y la hora de la web siempre. Probado en placa (zcrond; wanvisor solo
+  compilado). Apps #54 (`main` `f82a47e`) y meta-noxium #25 (`srcrev-timestamp`) fusionadas.
 
 Probado en placa el 2026-12-18 (pasos 0-12; el 5, apagado sucio, solo en el primer arranque:
 sin sysrq y el watchdog actual tarda más de 14 min). Tres arreglos de la prueba: rsyslog con
