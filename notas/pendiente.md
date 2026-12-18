@@ -190,10 +190,11 @@ Falta la parte modelada de OSPF/BGP (hoy solo el "modo experto" en base64) y VRF
   en SA llega antes con `redcap_search_timer` a 10 s.
 - Dos propuestas sin decidir sobre el encendido en placas sin M.2 (en la nota).
 
-### Telit FN920C04 — sin empezar, lo integra Nacho; ver `memoria/project_fn920c04.md`
+### Telit FN920C04 — conecta en placa, lo integra Nacho; ver `memoria/project_fn920c04.md`
 
-M.2 5G RedCap con QMI. El kernel CIP ya lo reconoce; falta todo en wanvisor (identificación,
-filtro de VID en `mdm_model_find()` y funciones por fabricante). Hardware Design leído:
+M.2 5G RedCap con QMI. El kernel CIP ya lo reconoce. Apps rama `telit-fn920c04` (sin fusionar):
+wanvisor lo enciende, identifica, registra y conecta por QMI (2026-12-18). Falta info de
+celda, SMS largos, CCLK sin NITZ, probar SIM2 y el bloqueo de roaming. Hardware Design leído:
 encendido por nivel; falta esperar ~1 s entre bajar `pkey` y cortar `power` al apagar
 (pines 20 y 67 del M.2 al aire en el W5: correcto).
 Manuales en `doc/FN920C04/` del PC de la oficina (sin subir).

@@ -1,6 +1,6 @@
 ---
 name: project-fn920c04
-description: "Telit FN920C04 (M.2, 5G RedCap, Qualcomm, QMI) en el W5: punto de partida para integrarlo en wanvisor (lo hace Nacho); kernel ya listo, qué tocar, equivalencias AT y qué medir antes"
+description: "Telit FN920C04 (M.2, 5G RedCap, Qualcomm, QMI) en el W5: lo integra Nacho; conecta con wanvisor en placa (2026-12-18, rama telit-fn920c04); trampas CFUN=0, #HSEN y #PDPAUTH; qué falta"
 metadata:
   type: project
 ---
@@ -9,6 +9,45 @@ metadata:
 recoge lo que ya se sabe del módulo, del kernel y de wanvisor para no repetir lo que costó con
 el RG255C-GL y el FG132-GL. Todo lo que dice "verificar" está sacado del manual o del código,
 **no probado en placa**.
+
+## 0. Estado en placa (2026-12-18): conecta con wanvisor
+
+Rama **`telit-fn920c04`** de apps (sin PR fusionada; froca decide). W5 de Nacho, firmware del
+módulo `M0V.060001`, SIM Digi (`internet.digimobil.es`). wanvisor enciende, identifica, deja la
+SIM `READY`, registra y conecta por QMI. Lo que hay en la rama para Telit:
+identificación (VID `1bc7`, PID `10a0`/`10a4`/`10a9`, filtro de `mdm_model_find()`), ICCID
+(`AT#CCID`), contexto (`AT#PDPAUTH`, AUTO → CHAP, sin credenciales → 0), dual SIM
+(`AT#SIMSELECT`), RAT (`AT+WS46` 28/36/37), MBN (`AT#FWAUTOSIM`), IMS sin tocar (decidido),
+roaming bloqueado por software (registro con stat 5 y APN con roaming off = no registrado, en
+`mdm_reg_now()`; decidido), `CFUN=4` y `#HSEN=0` (abajo).
+
+**Visto en placa** (sustituye a lo "por verificar" de abajo donde choque):
+- Composición de fábrica `10a0`: interfaz 0 `wwan0` + `cdc-wdm0`; 1, 2 y 3 → `ttyUSB0` (NMEA),
+  `ttyUSB1` (**AT**) y `ttyUSB2` (DIAG). Enumera unos 15-20 s después de encender y el primer
+  `AT` responde a los ~15 s de enumerar (los `rx tout` iniciales son normales).
+- **`CFUN=0` apaga la SIM**: `AT+CGDCONT`, `AT#PDPAUTH`, `AT+CPIN?` y `AT+CMGD` dan `ERROR`
+  ("SIM Presence: Required"). wanvisor usa **`CFUN=4`** (solo radio) con Telit en
+  `mdm_set_cfun()`.
+- **Hot-swap de fábrica activo** (`#HSEN: 1,0` y `1,1`, `#SIMINCFG` activo alto) y en el W5 el
+  pin SIMIN no dice que haya SIM (`#SIMPR: 0,0,0`): `+CPIN?` → `SIM not inserted` con la SIM
+  puesta. wanvisor pone `AT#HSEN=0,0` y `0,1` (la presencia la mira él por GPIO, como con
+  Quectel); vale tras arrancar de nuevo el módulo, así que la primera vez lo apaga y vuelve a
+  empezar (`SIM detection disabled in the modem, restarting it to apply`). Se guarda en el
+  módulo. Su `#SIMDET` elige ranura: no usarlo para esto.
+- `AT#PDPAUTH=<cid>,2,"",""` da `ERROR`: sin usuario ni contraseña se manda `<cid>,0`.
+- Trae el cid 2 `ims` y `AT+CGDCONT=2` (borrarlo) da `ERROR`: se ignora.
+- Con Digi registra con `+CEREG: 5` (roaming): con el roaming de la APN en off no hay datos.
+
+**Herramientas de prueba**: `box modem verboseon` vuelca cada AT y su respuesta al log
+(`verboseoff` para quitarlo; ojo, saca la contraseña del APN en `AT#PDPAUTH`).
+`touch /tmp/wanvisor-noreboot` (de root; se borra al reiniciar) evita que `state_fail`
+reinicie el equipo al tercer fallo seguido: solo desarrollo, también en la rama.
+
+**Falta**: info de celda (`#RFSTS` para LTE/ENDC, `#NRDS` para NR SA, que no da CID ni TAC en
+`#RFSTS`); SMS largos (`+CMGS` en texto concatena hasta 16 según el manual) y recepción; filtro
+de `+CCLK` sin NITZ (busca el `80/01/06` de Quectel); probar el cambio a SIM2; probar el bloqueo
+de roaming; pausa al apagar entre `pkey` y `power`; `mdm_qmi.c` saca la contraseña del APN en
+claro en el log (de antes, para otra PR).
 
 No hay R.xx del cliente para esto: es trabajo de plataforma (otro módem soportado).
 
