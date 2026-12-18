@@ -1,13 +1,15 @@
 ---
 name: project-cra-fabrica
-description: CRA hilo 7, registro y vuelta a fábrica — fase 1 (vuelta a fábrica real por botón, consola y web; botón con tiempos y LED; system.button) probada en placa y apps #52 fusionada y meta-noxium #23 (2026-12-17), con tres arreglos de la prueba (salud de la ranura sin WAN, mTLS tras importar, aviso de importar); fase 2 (registro, letra l) por empezar con dos hallazgos
+description: CRA hilo 7, registro y vuelta a fábrica — fase 1 (vuelta a fábrica real por botón, consola y web; botón con tiempos y LED; system.button) probada en placa y apps #52 fusionada y meta-noxium #23 (2026-12-17), con tres arreglos de la prueba (salud de la ranura sin WAN, mTLS tras importar, aviso de importar); fase 2a (log guardado en trozos cifrados, retención, volcado al apagar, historial de ranuras) probada en placa y apps #53 y meta-noxium #24 fusionadas (2026-12-18); siguen 2b (formato y SIEM) y 2c (eventos)
 metadata:
   type: project
 ---
 
-**Estado (2026-12-17): fase 1 probada en placa y apps #52 fusionada** (`main` `0f09840`);
-meta-noxium PR #23 (`fabrica-real`, `d06bc64` init + SRCREV `0f09840`, `branch=main`)
-fusionada en `routex-apps` (`05ef3df`): **fase 1 cerrada**. Siguiente: **fase 2, registro (letra l)**.
+**Estado (2026-12-18): fase 2a cerrada**: apps #53 fusionada (`main` `042af2a`) y meta-noxium
+#24 (`logging`, K19syslog-store + SRCREV `042af2a`, `branch=main`) fusionada en `routex-apps`
+(`044d0ef`). Siguiente: **2b (formato y SIEM: L9-L11, L13-L15; P1 = número de serie como
+HOSTNAME, P3 = `anon` con aviso)** y luego **2c (eventos: L12, L16 con lecturas, L17)**.
+Fase 1 cerrada el 2026-12-17 (apps #52, meta-noxium #23, `05ef3df`).
 Hilo 7 de [[project-cra]] (letras b, l, m; R.159-165, R.184). Propuesta aprobada el
 2026-12-15 (P1-P13; el detalle quedó en las notas compartidas de la sesión, `hilo7-diseno.md`,
 `hilo7-prueba-en-placa.md` y `hilo7-prs.md`). Los logs de cuentas están en
@@ -71,7 +73,45 @@ Hilo 7 de [[project-cra]] (letras b, l, m; R.159-165, R.184). Propuesta aprobada
 5. "no daemon failures for 600 secs" es inexacto cuando hubo caídas de wanvisor no contadas.
 6. Una línea en la ayuda sobre Firefox y el certificado de cliente.
 
-## Fase 2 (registro, letra l): hallazgos de la prueba
+## Fase 2a (registro, letra l; R.159, R.161, R.163, R.164): qué hace
+
+Diseño L1-L19 / P1-P8 aprobado el 2026-12-17 en las notas compartidas de la sesión
+(`hilo7-fase2-diseno.md`, `hilo7-fase2-prueba.md`, `hilo7-fase2-prs.md`, `pfmeter.md`).
+Tres PR seguidas: 2a persistencia + historial, 2b formato y SIEM, 2c eventos.
+
+- **Trozos cifrados** `sys.NNNNNN.log` (AES-256-GCM, clave del equipo, 0600) en
+  `/data/nox/log`: cada rotación de rsyslog (64 KB, `rotation.sizeLimitCommand` =
+  `syslogstore rotate`) y cada volcado van a un trozo nuevo; `first`/`seq` detectan huecos
+  (`LOG_GAP` al arrancar). Si no se puede guardar, `LOG_STORE_FAIL` y rsyslog sigue (si el
+  comando falla, rsyslog desactiva la acción: por eso `syslogstore` siempre vacía el fichero).
+- **Retención**: `syslog.local.retention` 48-2160 h (168) y `max_size` 1-256 MB (32);
+  por tiempo solo con hora fiable. Consola (`retention`, `max-size`), web y XML. Migración
+  `level -> log_level`, fuera `log_size` (se apunta en cada arranque hasta guardar
+  `startup.xml`: migra en memoria).
+- **Volcado** en `sys_reboot`, `sys_halt`, POWER_FAIL (la hora primero) y `K19syslog-store`
+  (rc0/rc6, antes de K20syslog; meta-noxium), con marca `clean` del motivo:
+  `SYS_BOOT slot= fw= previous_shutdown=reboot|halt|power_fail|shutdown|unclean emmc_life=
+  emmc_pre_eol=` (zinit; `EMMC_WEAR` si sube PRE_EOL).
+- **Historial de ranuras** (`/data/upgrade/booted`): `switch` (cambio sin pending, con
+  BOOT_ORDER y contadores) y `marked` (primera marca sin pending); `FW_<evento>` en el syslog.
+- **`syslogread`** `-b`, `-h <n>`, `-s` (sale con 1 si hay huecos o fallos), `-f`/`-F`;
+  web Logs > Syslog con rango boot/day/all. Fuera `syslogsave/restore/clear` y
+  `syslog-compact`.
+- **Supercondensador** (TPS3840DL40, umbral 4,0 V; herramienta `pfmeter`): 2,4 s útiles en
+  reposo y 1,36 s con carga; 64 KB + fsync en 28-61 ms. En placa, con carga, la última línea
+  se guarda 13 ms antes del POWER_FAIL y llega a guardarse la parada.
+- **Desgaste de la eMMC** (Kioxia 4 GB, medido): `/data` ~32 MB/día, casi todo de
+  `/data/timestamp` (cada ~2 min); `timestamp` cada hora propuesto, **sin decidir**.
+
+Probado en placa el 2026-12-18 (pasos 0-12; el 5, apagado sucio, solo en el primer arranque:
+sin sysrq y el watchdog actual tarda más de 14 min). Tres arreglos de la prueba: rsyslog con
+la configuración de serie en una ranura recién instalada (se reinicia en el arranque si cambia
+la base), `int` y no `integer` en `revalidate`, y `syslogread` sin el aviso genérico de `cry`.
+Para la 2b, vistos: la web de syslog ofrece `cert` pero el código espera `certvalid`; guarda
+remote sin `enable`; la MIB SNMP usa `syslog.@setting[0]`, que no existe; `mod_status.c`
+busca `syslogd`.
+
+## Fase 2: hallazgos de la prueba de la fase 1 (resueltos en la 2a)
 
 - **`upgradefw history`**: `marked` sin `pending` no deja línea, y un cambio de ranura no
   pedido (vuelta a la otra por intentos agotados) no se registra. Decidido arreglarlo aquí.
