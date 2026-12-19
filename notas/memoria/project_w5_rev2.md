@@ -156,6 +156,47 @@ de la oficina, sin subir). Lo que importa para el W5:
   **el BSP de TRIA aún no tiene kernel 6.12**: lo nuestro sería CIP 6.12 + DT propio, con el
   firmware ELE de NXP. Solo arranca desde el A55 (sin M33), sin importancia para nosotros.
 
+## Identificador de placa y EEPROM (propuesta, 2026-12-19)
+
+**Hardware**: lo que describe el hardware (revisión y variante de montaje) en **resistencias**, a
+GPIO o, si faltan pines, en un divisor a ADC_0/ADC_1 (ref. 1,8 V; resistencias al 1 %; comprobar
+el ADC en el u-boot del i.MX93); lo de cada equipo (número de serie, MAC) en la **EEPROM de la
+placa**. No usar la EEPROM del módulo (identifica al módulo, no a la placa). Ejemplo de 5 bits:
+0-2 revisión (000 = sin identificar), 3 = ETH_B poblado, 4 reservado.
+
+**Software**:
+- **FIT firmada** con kernel, todos los DT y overlays por variante (hace falta también para el
+  arranque seguro, hilo 5); en Yocto `KERNEL_IMAGETYPE = "fitImage"` y `kernel-fitimage`.
+- **u-boot** lee el ID en `board_late_init` y arranca `bootm ${loadaddr}#conf-routex-w5-rev2`
+  (+ `#overlay-ethb`). La elección se calcula en código, **no en el entorno** (respeta la lista
+  blanca de `BOOT_*`). ID desconocido: DT más conservador, aviso y anotación para Linux. ID en
+  bruto a Linux (`/chosen` o `bootargs`).
+- **Linux y apps**: `compatible` (`"noxium,routex-w5-rev2"`) y `model` por DT; la tabla de
+  `sysi_hw.h` (`SYSI_HWID_*`, `wdit`) se asocia al `compatible`; revisión en `status`, web y SNMP.
+- **RAUC**: un solo `compatible` por familia, un solo bundle para todas las revisiones.
+- Límite: solo entre revisiones con i.MX93. Los prototipos RZ/G2UL son otro `MACHINE` y otro
+  `compatible` de RAUC. El ID tiene que estar desde la primera placa con i.MX93.
+
+**Reparto de los I2C del OSM** (todos a 1,8 V con pull-ups de 2,2 kΩ en el módulo: no añadir más
+en la placa):
+
+| Bus | En el módulo | Para la placa |
+|---|---|---|
+| I2C_A (estándar) | EEPROM módulo 0x50-0x53, RTC 0x32 | **EEPROM de la placa en 0x54** |
+| I2C_B (estándar) | PMIC 0x25 | nada |
+| I2C_CAM (estándar) | expansores 0x20/0x21 | SFP por aislador, sensor de temperatura |
+| I2C_LCD (propio de TRIA, D6/D7) | nada | evitarlo: no estaría en otros OSM |
+
+- **EEPROM**: **24AA025E48** (A0-A2: A2 = 1 → 0x54; la 24AA02E48 está fija en 0x50 y choca),
+  alimentada a **1,8 V** del LDO de la placa (a 3,3 V no reconoce los niveles altos del bus; nunca
+  de los `VCC_x_TEST`). Nada más en I2C_A (si algo bloquea la EEPROM del módulo, no arranca).
+  Protección: pin WP si el encapsulado lo tiene (punto de prueba para fábrica), si no
+  `read-only` en el DT. u-boot la lee en `board_late_init`; Linux con `at24` y celdas `nvmem`
+  enlazadas con `nvmem-cells` a la Ethernet: MAC sin `ethaddr` en el entorno.
+- **SFP**: su EEPROM está en 0x50/0x51, su I2C es de 3,3 V y se enchufa en caliente: en I2C_CAM
+  tras un **TCA9543A** (canal 0 SFP con pull-ups a 3,3 V, canal 1 de reserva) o un **PCA9306** con
+  habilitación; el driver `sfp` con `i2c-bus` al canal.
+
 ## Otras sugerencias de hardware
 
 - **Watchdog/reset**: puente en SET1 con su estado leído por GPIO; CWD 1 µF; WDI con
