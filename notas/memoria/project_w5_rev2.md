@@ -213,5 +213,10 @@ en la placa):
   puntos de prueba en WDI, RESET y raíles.
 - **Sensores**: temperatura junto a los módems; tensión de entrada y aviso de corte con retención.
 
+**Resumen para HW (2026-12-19)**: documento compartible de Claude «Routex W5: propuesta para la
+nueva placa» (https://claude.ai/artifact/DBVRNRKtXqPvs6Ru5aYcCQ) y su exportación a PDF en
+`doc/Routex W5 propuesta para la nueva placa.pdf` (A4, 6 páginas; solo en el PC de la oficina,
+sin subir a git). Si cambia el documento, volver a exportar el PDF.
+
 **Por hacer**: resultado de la prueba del PMIC; hablar con HW; pedir datos a TRIA (y precio a
 otros proveedores OSM-SF i.MX93).
