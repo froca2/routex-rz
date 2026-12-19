@@ -70,7 +70,8 @@ compensa: SFP en el SGMII del LAN9646 y CPU a 1 Gbit/s.
 
 - Por qué i.MX93: kernel (CIP 6.12), ~3,4× de CPU (IPsec, QoS, FRR), arranque seguro sin
   depender de una variante (confirmar con el número de pieza), GPIO con IRQ en los dos flancos
-  (adiós sondeo de `mod-def0` y apaño de [[project-gpio]]), varios proveedores OSM-SF
+  en los pines nativos del SoC (adiós sondeo de `mod-def0` y apaño de [[project-gpio]]; ojo: la
+  mayoría de los GPIO del OSM de TRIA van por expansores I2C, ver abajo), varios proveedores OSM-SF
   (TRIA, Toradex, Ezurio, F&S): diseñar ceñido al estándar OSM 1.1 Size-S.
 - Coste en software: imx-boot (ELE + TF-A + u-boot de NXP), rehacer A/B, contador, lista blanca
   y arranque seguro; DT nuevo y meta-freescale; `fec`/`stmmac` en vez de `ravb`; grabación por
@@ -81,6 +82,50 @@ compensa: SFP en el SGMII del LAN9646 y CPU a 1 Gbit/s.
 - **Común a los tres**: solo USB 2.0 y sin PCIe: un 5G puro se queda en ~300 Mbit/s reales.
   5G a pleno: i.MX8M Plus o i.MX95 (TRIA OSM-LF-IMX95), más grande y caro. Decidir qué
   velocidad por módem se pide.
+
+## Manual de TRIA leído (2026-12-19)
+
+`doc/TRIA/TRIA OSM-SF-IMX93_IMX91 User Manual-v4` (feb. 2026, uno para los dos; solo en el PC
+de la oficina, sin subir). Lo que importa para el W5:
+- **Size-S, 30×30 mm**, OSM 1.1, 322 pines (el "OSM-MF" de la tabla técnica es una errata). 5 V
+  ±5 % de entrada única, 0,5 W en reposo y ~2 W a plena carga (i.MX 9352).
+- **i.MX91: solo muestras de ingeniería bajo pedido** (115534, ES1). Otro motivo para el i.MX93.
+- **Variantes i.MX93 "PV"**: 111852 (9352, 2 GB, 16 GB eMMC, −40..85 °C) y 111801 (9352, 1 GB,
+  8 GB). Hay 9332 sin NPU (DCL, −25..85) bajo pedido o PV; para un router sobra la NPU: preguntar
+  precio del 9332 industrial. Inline ECC desactivado por defecto (pedirlo a TRIA). eMMC MLC salvo
+  la de 64 GB (20 GB en pSLC).
+- **Ethernet**: ETH_A = ENET1 y ETH_B = ENET2, RGMII a 1 Gbit/s con **MDIO separado** para cada
+  una. **`ETH_IOPWR` (M17) da 1,8 V a la placa para la Ethernet, máx. 100 mA**: es lo que quería
+  el usuario (misma tensión a los dos lados), pero 100 mA puede no llegar para todo el VDDIO del
+  LAN9646 + 88E1512; usarlo si el consumo de los dominios RGMII cabe, si no LDO propio
+  habilitado por `CARRIER_PWR_EN`.
+- **Toda la E/S a 1,8 V** (SPI, I2C, UART, GPIO, JTAG): el SPI del switch, la SFP, el TPS3851,
+  los módems (power/powerkey) y la consola necesitan 1,8 V o adaptadores de nivel.
+- **USB**: 2× USB 2.0; **solo USB_A tiene OTG** y es el de `uuu` (serial downloader). Con dos
+  módems: o un módem en USB_B y el otro en USB_A con un conmutador USB hacia un conector de
+  servicio, o un hub en USB_B para los dos (comparten 480 Mbit/s) y USB_A libre para servicio.
+- **GPIO**: de los 20 "GPIO" OSM, 16 son de dos expansores **PCAL6408A** por I2C (0x20/0x21,
+  sin línea de interrupción documentada: preguntar) y solo 4 nativos (GPIO_A_4..7, dos
+  compartidos con SPI CS1). Pines nativos aprovechables como GPIO si no se usan sus funciones:
+  UART_A RTS/CTS, UART_B, PWM_0/1, CAN_A/B, I2S, SPI_B. Ojo: UART_CON_TX, UART_C_TX, I2S_LRCLK e
+  I2S_A_DATA_OUT son **straps de arranque** (sin pull-up/down en la placa). Lo que necesita
+  interrupción por flanco (SFP, botón) a pines nativos; lo lento (LED, power de los módems) puede
+  ir a los expansores.
+- **Arranque**: `BOOT_SEL0#/1#` (eMMC o SD), `FORCE_RECOVERY#` a GND = USB serial downloader
+  (`uuu`), `TEST_GENERIC`; todos en drenador abierto, sin resistencias en la placa. Si falla el
+  medio de arranque, entra solo en serial downloader. Puente para `FORCE_RECOVERY#` en la placa.
+- **Reset y alimentación**: `SYS_RST#` (U17, POR_B, drenador abierto, la placa puede resetear el
+  SoC), `PWR_BTN#`, `CARRIER_PWR_EN` (V17, la placa no debe alimentar nada antes). Watchdog del
+  SoC programable 1-600 s.
+- **RTC**: RV-8803-C7 opcional en el módulo (I2C_A 0x32), `RTC_PWR` (W17) para supercondensador:
+  el módulo da 3,3 V siempre encendidos para cargarlo. Confirmar que la variante pedida lo lleva.
+  Cubre lo de [[project-cra-hora]].
+- **EEPROM** del módulo en I2C_A 0x50-0x53: no poner nada más en esas direcciones; desde 0x80
+  libre para nosotros (¿MAC, número de serie?).
+- **SDIO_A** 1,8/3,3 V (SD de la placa), SDIO_B solo 1,8 V. PMIC en I2C_B 0x25.
+- **Problemas conocidos**: silicio A2 del i.MX93 necesita firmware ELE 2.0.2 (BSP LF6.12.20) y
+  **el BSP de TRIA aún no tiene kernel 6.12**: lo nuestro sería CIP 6.12 + DT propio, con el
+  firmware ELE de NXP. Solo arranca desde el A55 (sin M33), sin importancia para nosotros.
 
 ## Otras sugerencias de hardware
 
