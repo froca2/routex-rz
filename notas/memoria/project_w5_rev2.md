@@ -1,11 +1,12 @@
 ---
 name: project-w5-rev2
-description: Nueva revisión de la placa W5 (2026-12-18) — cambios pedidos, switch (seguir con LAN9646), SFP en la segunda MAC con PHY puente, módulo OSM (OSM-SF-IMX93 de TRIA frente al i.MX91 y al Aries), RGMII a 100 por tensiones de E/S, sugerencias de hardware
+description: Nueva revisión de la placa W5 (2026-12-18) — cambios pedidos, switch (seguir con LAN9646), propuesta del usuario: una sola MAC con la SFP en el SGMII del switch y ETH_B opcional, módulo OSM (OSM-SF-IMX93 de TRIA frente al i.MX91 y al Aries), RGMII a 100 por tensiones de E/S, sugerencias de hardware
 metadata:
   type: project
 ---
 
-**Estado (2026-12-18)**: análisis hecho con el usuario; nada decidido con HW todavía. Toca a
+**Estado (2026-12-19)**: análisis hecho con el usuario; nada decidido con HW todavía. El usuario
+propondrá a HW **LAN9646 y una sola MAC** (ver "Propuesta para HW"). Toca a
 R.72 (arranque seguro), R.85/R.159 (watchdog, actualización), R.160/R.189 (hora) y a la
 WAN (SFP y módems).
 
@@ -16,7 +17,8 @@ WAN (SFP y módems).
    `wdit = 60`, refresco temprano en zinit).
 2. **Conector M.2 de los módems girado, en el borde**: latiguillos de antena más cortos y sitio
    para módems 5G "puros" (M.2 3052, más largos que los RedCap 3042).
-3. **Las dos MAC de la MPU**: una para la SFP y otra para el switch.
+3. **Las dos MAC de la MPU**: una para la SFP y otra para el switch. *Cambiado el 2026-12-19:
+   una sola MAC, ver "Propuesta para HW".*
 4. **GPIO al pin 3 (TX_DISABLE) de la jaula SFP**: hoy `sfp: No tx_disable pin` y emite siempre.
 5. **Posible cambio de módulo OSM**: el MRZG2LS-BAA de Aries ha triplicado su precio (RAM) y
    anuncian 24 meses de plazo. Un proveedor ofrece OSM-IMX91 y OSM-IMX93 de TRIA a buen precio.
@@ -58,6 +60,33 @@ revisión en ago-2026: pronto).
 `marvell` de mainline; alternativa TI DP83869). Ventaja: la WAN no pasa por el switch de la LAN
 (aislamiento; un fallo de `eth0` no tumba `sfp0`, ver [[project-ravb-tx-timeout]]). Si no
 compensa: SFP en el SGMII del LAN9646 y CPU a 1 Gbit/s.
+
+Alternativas al par LAN9646 + 88E1512 (2026-12-19), por las funciones que sobran: casi no cuestan
+(el driver no las usa y el LAN9646 ya es el barato de su familia); lo que manda es driver en
+mainline, temperatura industrial y RGMII a 1,8 V. Switch: RTL8365MB (4 PHY + RGMII, `rtl8365mb`,
+sin PTP; sin confirmar rango industrial ni 1,8 V), Marvell 88E6141 (NDA, no más simple). Puente:
+TI DP83869HM (industrial, pero su soporte de SFP en Linux seguía en revisión en jun-2026: habría
+que mantener un parche), RTL8211FS(I) (soporte de fibra dudoso). Un switch sin gestión no sirve
+(`lanN`, VLAN, L2TP por puerto, QoS).
+
+## Propuesta para HW (usuario, 2026-12-19)
+
+**LAN9646 y una sola MAC**: la CPU por ETH_A a 1 Gbit/s al puerto RGMII del switch y la SFP en su
+SGMII, como hoy (`sfp0` como puerto DSA, sin software nuevo). Sin 88E1512. Se pierde el
+aislamiento WAN/LAN; el i.MX93 tampoco enrutaría mucho más de 1 Gbit/s.
+
+- **Otros OSM con una sola MAC**: el estándar admite 0-2 Ethernet; usando solo ETH_A vale
+  cualquier OSM-S que la saque (comprobarlo en cada hoja, igual que la tensión de la RGMII y qué
+  controlador va a ETH_A: en el i.MX93 uno es el eQoS/`stmmac` con TSN y otro el FEC; TRIA dice
+  ETH_A = ENET1, mirar en el manual de NXP cuál es). Cambiar de SoC cuesta bootloader, DT, drivers,
+  arranque seguro y A/B: la ventaja realista es la **segunda fuente del mismo i.MX93** (Toradex,
+  Ezurio, F&S). Sin funciones propias del fabricante (p. ej. la LVDS de TRIA en los pines RGB).
+- **Segunda MAC (ETH_B) como variante de montaje**: huella de un PHY de cobre (88E1512, DP83867…)
+  y RJ45 propio, sin poblar en la versión base. Usos: **WAN Ethernet** que no pasa por el switch
+  (recupera el aislamiento) o **puerto de gestión fuera de banda** (encaja con el paquete `mgmt`
+  de [[project-cra-servicios]] fase 4; argumento para el CRA). Uno u otro según configuración.
+  El DT de cada variante habilita ETH_B; el ID de revisión de placa sirve también para la
+  variante. Ese PHY a 1,8 V cuenta contra los 100 mA de `ETH_IOPWR`: otro motivo para LDO propio.
 
 ## Módulo: recomendación OSM-SF-IMX93 (TRIA), no el i.MX91
 

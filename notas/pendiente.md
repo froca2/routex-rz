@@ -201,7 +201,8 @@ Manuales en `doc/FN920C04/` del PC de la oficina (sin subir).
 
 ### Nueva placa W5 (rev. 2) — ver `memoria/project_w5_rev2.md`
 
-Análisis hecho (2026-12-18): switch, módulo OSM y sugerencias. Falta: prueba del PMIC a 3,3 V
+Análisis hecho (2026-12-18): switch, módulo OSM y sugerencias; manual de TRIA leído; propuesta a HW:
+LAN9646 y una sola MAC, ETH_B opcional (2026-12-19). Falta: prueba del PMIC a 3,3 V
 (RGMII a 1000; antes confirmar con Aries qué cuelga del raíl), hablar con HW y pedir datos a TRIA.
 
 ### W5 de Nacho — por preparar; ver `memoria/reference_nacho.md`
